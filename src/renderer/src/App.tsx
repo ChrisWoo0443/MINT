@@ -270,7 +270,11 @@ function MainApp(): React.JSX.Element {
       <main className="main-content" ref={mainRef} tabIndex={-1}>
         {isRecording && recordingMeetingId && (
           <div className="live-recording-host" hidden={view !== 'recording'}>
-            <LiveRecording meetingId={recordingMeetingId} onStop={stopRecording} />
+            <LiveRecording
+              meetingId={recordingMeetingId}
+              onStop={stopRecording}
+              isActive={view === 'recording'}
+            />
           </div>
         )}
         {renderContent()}

@@ -235,6 +235,38 @@ describe('component markup', () => {
     expect(markup).toMatch(/class="tag-label"[^>]*>.*Yellow/)
   })
 
+  it('MeetingCard exposes the meeting date to assistive tech', async () => {
+    const { MeetingCard } = await import('../src/renderer/src/components/MeetingCard')
+    const markup = render(MeetingCard, {
+      meeting: sampleMeeting,
+      availableTags: sampleTags,
+      onClick: () => {},
+      onDelete: () => {},
+      onToggleTag: () => {}
+    })
+    const dateMarkup = markup.match(/<div class="meeting-card-date"[^>]*>/)![0]
+    expect(dateMarkup).not.toContain('aria-hidden')
+  })
+
+  it('MeetingList offers a way back to an active recording instead of a second start', async () => {
+    const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
+    const markup = render(MeetingList, {
+      onSelectMeeting: () => {},
+      onStartRecording: () => {},
+      onContinueInAsk: () => {},
+      isRecording: true,
+      onReturnToRecording: () => {}
+    })
+    expect(markup).toMatch(/<button[^>]*>Return to Recording<\/button>/)
+    expect(markup).not.toContain('>Start Recording</button>')
+  })
+
+  it('keeps a visible focus ring on custom toggles and choice cards', () => {
+    expect(stylesheet).toMatch(
+      /\.toggle-row input:focus-visible,\s*\.choice-card input:focus-visible\s*\{[^}]*outline:\s*2px solid/
+    )
+  })
+
   it('TagPicker exposes its expanded state', async () => {
     const { TagPicker } = await import('../src/renderer/src/components/TagPicker')
     const markup = render(TagPicker, {

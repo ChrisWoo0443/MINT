@@ -2507,6 +2507,12 @@ span.meeting-section-label {
   top: 16px;
 }
 
+.toggle-row input:focus-visible,
+.choice-card input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .choice-card-label {
   font-size: 13.5px;
   font-weight: 600;
@@ -3015,7 +3021,7 @@ span.meeting-section-label {
   }
 
   .meeting-card-tags {
-    display: none;
+    max-width: 140px;
   }
 }
 

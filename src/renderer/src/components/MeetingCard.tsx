@@ -93,7 +93,7 @@ export function MeetingCard({
       >
         <span className="drag-dots" />
       </div>
-      <div className="meeting-card-date" aria-hidden="true">
+      <div className="meeting-card-date">
         <span className="meeting-card-month">{month}</span>
         <span className="meeting-card-day">{day}</span>
       </div>

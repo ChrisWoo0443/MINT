@@ -20,9 +20,14 @@ type DegradationBySource = Partial<Record<TranscriptionDegradedSource, Degradati
 interface LiveRecordingProps {
   meetingId: string
   onStop: () => void
+  isActive?: boolean
 }
 
-export function LiveRecording({ meetingId, onStop }: LiveRecordingProps): React.JSX.Element {
+export function LiveRecording({
+  meetingId,
+  onStop,
+  isActive = true
+}: LiveRecordingProps): React.JSX.Element {
   const [title, setTitle] = useState(`Meeting — ${new Date().toLocaleString()}`)
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
@@ -87,9 +92,10 @@ export function LiveRecording({ meetingId, onStop }: LiveRecordingProps): React.
     }
   }, [])
 
+  // Hidden views lose their scroll position, so jump back to the latest line on return.
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView()
-  }, [transcript])
+    if (isActive) transcriptEndRef.current?.scrollIntoView()
+  }, [transcript, isActive])
 
   const formatTime = (seconds: number): string => {
     const minutes = Math.floor(seconds / 60)
