@@ -24,6 +24,7 @@ interface CustomSection {
 interface MeetingListProps {
   onSelectMeeting: (meetingId: string, searchQuery?: string) => void
   onStartRecording: () => void
+  startError?: string | null
 }
 
 function getDateSection(dateStr: string): string {
@@ -60,7 +61,8 @@ function saveJson(key: string, value: unknown): void {
 
 export function MeetingList({
   onSelectMeeting,
-  onStartRecording
+  onStartRecording,
+  startError = null
 }: MeetingListProps): React.JSX.Element {
   const [meetings, setMeetings] = useState<Meeting[]>([])
   const [availableTags, setAvailableTags] = useState<TagDefinition[]>([])
@@ -327,18 +329,25 @@ export function MeetingList({
       <div className="meeting-list-header">
         <h2>Meetings</h2>
         <div className="meeting-list-actions">
-          <button className="add-section-button" onClick={addCustomSection} title="New section">
+          <button
+            className="add-section-button"
+            onClick={addCustomSection}
+            title="New section"
+            aria-label="New section"
+          >
             +
           </button>
-          <button
-            onClick={onStartRecording}
-            disabled={!canRecord}
-            title={canRecord ? undefined : 'Set a Deepgram API key in Settings or switch to Local provider'}
-          >
+          <button onClick={onStartRecording} disabled={!canRecord}>
             Start Recording
           </button>
         </div>
       </div>
+      {!canRecord && (
+        <div className="settings-hint">
+          To record, add a Deepgram API key in Settings or switch to the Local provider.
+        </div>
+      )}
+      <div role="alert">{startError && <p className="error">{startError}</p>}</div>
       <div className="meeting-search">
         <input
           type="search"
@@ -368,6 +377,9 @@ export function MeetingList({
                 onClick={() => onSelectMeeting(meeting.id, searchQuery.trim())}
                 onDelete={handleDeleteMeeting}
                 onToggleTag={handleToggleTag}
+                moveTargets={customSections}
+                currentSectionId={sectionAssignments[meeting.id]}
+                onMove={moveMeeting}
               />
             ))}
           </div>
@@ -391,6 +403,7 @@ export function MeetingList({
                   className="meeting-section-toggle"
                   onClick={() => toggleCollapse(section)}
                   aria-expanded={!isCollapsed}
+                  aria-label={name}
                 >
                   <span className={`section-chevron ${isCollapsed ? 'collapsed' : ''}`} />
                 </button>
@@ -405,15 +418,17 @@ export function MeetingList({
                       if (e.key === 'Escape') setEditingSection(null)
                     }}
                     autoFocus
+                    aria-label="Section name"
                   />
                 ) : (
-                  <span
+                  <button
+                    type="button"
                     className="meeting-section-label"
-                    onDoubleClick={() => startRename(section, name)}
-                    title="Double-click to rename"
+                    onClick={() => startRename(section, name)}
+                    title="Rename section"
                   >
                     {name}
-                  </span>
+                  </button>
                 )}
                 <span className="meeting-section-count">{sectionMeetings.length}</span>
                 {isCustom && (
@@ -421,6 +436,7 @@ export function MeetingList({
                     className="section-delete-button"
                     onClick={() => deleteCustomSection(section)}
                     title="Delete section"
+                    aria-label="Delete section"
                   >
                     ✕
                   </button>
@@ -435,6 +451,9 @@ export function MeetingList({
                     onClick={() => onSelectMeeting(meeting.id)}
                     onDelete={handleDeleteMeeting}
                     onToggleTag={handleToggleTag}
+                    moveTargets={customSections}
+                    currentSectionId={sectionAssignments[meeting.id]}
+                    onMove={moveMeeting}
                   />
                 ))}
             </div>

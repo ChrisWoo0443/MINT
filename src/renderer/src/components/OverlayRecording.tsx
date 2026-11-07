@@ -33,7 +33,7 @@ export function OverlayRecording(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    transcriptEndRef.current?.scrollIntoView()
   }, [transcript])
 
   const formatTime = (seconds: number): string => {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 
 interface AudioSetupProps {
   onComplete: (displayName: string) => void
@@ -8,6 +8,7 @@ export function AudioSetup({ onComplete }: AudioSetupProps): React.JSX.Element {
   const [displayName, setDisplayName] = useState('')
   const [storagePath, setStoragePath] = useState('')
   const [error, setError] = useState('')
+  const displayNameRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     window.mintAPI.getStoragePath().then(setStoragePath)
@@ -23,7 +24,8 @@ export function AudioSetup({ onComplete }: AudioSetupProps): React.JSX.Element {
 
   const handleSubmit = (): void => {
     if (!displayName.trim()) {
-      setError('Please enter your name.')
+      setError('Enter your name to continue.')
+      displayNameRef.current?.focus()
       return
     }
     onComplete(displayName)
@@ -40,10 +42,16 @@ export function AudioSetup({ onComplete }: AudioSetupProps): React.JSX.Element {
 
             <label htmlFor="display-name">Your Name</label>
             <input
+              ref={displayNameRef}
               id="display-name"
               type="text"
               value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
+              onChange={(e) => {
+                setDisplayName(e.target.value)
+                setError('')
+              }}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'display-name-error' : undefined}
               placeholder="Enter your display name"
               onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
             />
@@ -66,10 +74,12 @@ export function AudioSetup({ onComplete }: AudioSetupProps): React.JSX.Element {
 
             <p className="setup-disclaimer">Headphones are highly recommended. Without them, your microphone may pick up speaker audio and cause duplicate transcriptions.</p>
           </div>
-          {error && <p className="error">{error}</p>}
-          <button onClick={handleSubmit} disabled={!displayName.trim()}>
-            Get Started
-          </button>
+          {error && (
+            <p id="display-name-error" className="error">
+              {error}
+            </p>
+          )}
+          <button onClick={handleSubmit}>Get Started</button>
         </div>
       </div>
     </div>

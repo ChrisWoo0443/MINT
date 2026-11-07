@@ -131,7 +131,7 @@ export function MeetingDetail({
     if (!activeHighlight) return
     const frame = requestAnimationFrame(() => {
       const firstMatch = contentRef.current?.querySelector('.search-highlight')
-      firstMatch?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      firstMatch?.scrollIntoView({ block: 'center' })
     })
     return () => cancelAnimationFrame(frame)
   }, [activeHighlight, activeTab, notes, transcripts])
@@ -235,17 +235,26 @@ export function MeetingDetail({
             if (e.key === 'Enter') commitRename()
             if (e.key === 'Escape') setIsEditingTitle(false)
           }}
+          aria-label="Meeting title"
         />
       ) : (
-        <h2 className="editable-title" onDoubleClick={startRename}>
-          {meeting.title}
+        <h2>
+          <button
+            type="button"
+            className="editable-title-button"
+            onClick={startRename}
+            title="Rename meeting"
+          >
+            {meeting.title}
+          </button>
         </h2>
       )}
       <div className="detail-tags-row">
         {availableTags
           .filter((t) => (meeting.tags ?? []).includes(t.id))
           .map((tag) => (
-            <span key={tag.id} className="tag-badge" style={{ background: tag.color }}>
+            <span key={tag.id} className="tag-label">
+              <span className="tag-dot" style={{ background: tag.color }} />
               {tag.name}
             </span>
           ))}
@@ -261,12 +270,14 @@ export function MeetingDetail({
       <div className="tabs">
         <button
           className={`tab ${activeTab === 'summary' ? 'tab-active' : ''}`}
+          aria-pressed={activeTab === 'summary'}
           onClick={() => setActiveTab('summary')}
         >
           Summary
         </button>
         <button
           className={`tab ${activeTab === 'transcript' ? 'tab-active' : ''}`}
+          aria-pressed={activeTab === 'transcript'}
           onClick={() => setActiveTab('transcript')}
         >
           Transcript

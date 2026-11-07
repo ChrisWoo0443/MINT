@@ -19,6 +19,7 @@ export function TagPicker({
 }: TagPickerProps): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false)
   const pickerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent): void => {
@@ -26,16 +27,28 @@ export function TagPicker({
         setIsOpen(false)
       }
     }
+    const handleEscape = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setIsOpen(false)
+        triggerRef.current?.focus()
+      }
+    }
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside)
+      document.addEventListener('keydown', handleEscape)
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
   }, [isOpen])
 
   return (
     <div className="tag-picker" ref={pickerRef}>
       <button
+        ref={triggerRef}
         className="tag-picker-button"
+        aria-expanded={isOpen}
         onClick={(e) => {
           e.stopPropagation()
           setIsOpen(!isOpen)
@@ -55,6 +68,7 @@ export function TagPicker({
               <button
                 key={tag.id}
                 className={`tag-picker-option ${isSelected ? 'selected' : ''}`}
+                aria-pressed={isSelected}
                 onClick={(e) => {
                   e.stopPropagation()
                   onToggleTag(tag.id)
@@ -62,7 +76,11 @@ export function TagPicker({
               >
                 <span className="tag-dot" style={{ background: tag.color }} />
                 <span className="tag-option-name">{tag.name}</span>
-                {isSelected && <span className="tag-check">✓</span>}
+                {isSelected && (
+                  <span className="tag-check" aria-hidden="true">
+                    ✓
+                  </span>
+                )}
               </button>
             )
           })}

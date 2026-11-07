@@ -1,0 +1,273 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createElement, type ComponentType } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+const stylesheet = readFileSync(join(__dirname, '../src/renderer/src/styles/global.css'), 'utf8')
+
+// ---------- CSS helpers ----------
+
+function readToken(tokenName: string): string {
+  const match = stylesheet.match(new RegExp(`${tokenName}:\\s*([^;]+);`))
+  if (!match) throw new Error(`token ${tokenName} not found`)
+  return match[1].trim()
+}
+
+function readRule(selector: string): string {
+  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = stylesheet.match(new RegExp(`(^|\\n)${escapedSelector}\\s*\\{([^}]*)\\}`))
+  if (!match) throw new Error(`rule ${selector} not found`)
+  return match[2]
+}
+
+type Rgba = [number, number, number, number]
+
+function parseColor(colorValue: string): Rgba {
+  const hexMatch = colorValue.match(/^#([0-9a-f]{6})$/i)
+  if (hexMatch) {
+    const hex = hexMatch[1]
+    return [0, 2, 4].map((offset) => parseInt(hex.slice(offset, offset + 2), 16)).concat(1) as Rgba
+  }
+  const rgbaMatch = colorValue.match(/rgba?\(([^)]+)\)/)
+  if (!rgbaMatch) throw new Error(`cannot parse color ${colorValue}`)
+  const channels = rgbaMatch[1]
+    .split(/[\s,/]+/)
+    .filter(Boolean)
+    .map(Number)
+  return [channels[0], channels[1], channels[2], channels[3] ?? 1]
+}
+
+function flatten(foreground: Rgba, background: Rgba): Rgba {
+  const alpha = foreground[3]
+  return [0, 1, 2]
+    .map((index) => Math.round(foreground[index] * alpha + background[index] * (1 - alpha)))
+    .concat(1) as Rgba
+}
+
+function relativeLuminance([red, green, blue]: Rgba): number {
+  const linear = (channel: number): number => {
+    const scaled = channel / 255
+    return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+}
+
+function contrastRatio(foregroundValue: string, backgroundValue: string): number {
+  const background = parseColor(backgroundValue)
+  const foreground = flatten(parseColor(foregroundValue), background)
+  const [lighter, darker] = [relativeLuminance(foreground), relativeLuminance(background)].sort(
+    (first, second) => second - first
+  )
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
+function tintOver(tintValue: string, alpha: number, backgroundValue: string): string {
+  const [red, green, blue] = flatten(
+    [...parseColor(tintValue).slice(0, 3), alpha] as Rgba,
+    parseColor(backgroundValue)
+  )
+  return `rgb(${red}, ${green}, ${blue})`
+}
+
+function stripReducedMotionBlocks(css: string): string {
+  const openingMarker = '@media (prefers-reduced-motion: no-preference)'
+  let remaining = css
+  let markerIndex = remaining.indexOf(openingMarker)
+  while (markerIndex !== -1) {
+    let depth = 0
+    let cursor = remaining.indexOf('{', markerIndex)
+    for (; cursor < remaining.length; cursor++) {
+      if (remaining[cursor] === '{') depth++
+      if (remaining[cursor] === '}' && --depth === 0) break
+    }
+    remaining = remaining.slice(0, markerIndex) + remaining.slice(cursor + 1)
+    markerIndex = remaining.indexOf(openingMarker)
+  }
+  return remaining
+}
+
+// ---------- CSS assertions ----------
+
+describe('stylesheet contrast', () => {
+  const backgroundPrimary = readToken('--color-bg-primary')
+
+  it('tertiary text passes 4.5:1 on every surface', () => {
+    for (const surface of [
+      '--color-bg-primary',
+      '--color-bg-secondary',
+      '--color-bg-elevated',
+      '--color-bg-input'
+    ]) {
+      expect(
+        contrastRatio(readToken('--color-text-tertiary'), readToken(surface))
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('default button text passes on accent and accent hover', () => {
+    expect(readRule('button')).toMatch(/color:\s*var\(--color-text-inverse\)/)
+    const inverseText = readToken('--color-text-inverse')
+    expect(contrastRatio(inverseText, readToken('--color-accent'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(inverseText, readToken('--color-accent-hover'))).toBeGreaterThanOrEqual(
+      4.5
+    )
+  })
+
+  it('red fills use a fill token that passes with white text', () => {
+    expect(contrastRatio('#ffffff', readToken('--color-danger-fill'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio('#ffffff', readToken('--color-danger-fill-hover'))).toBeGreaterThanOrEqual(
+      4.5
+    )
+    for (const selector of ['.stop-button', '.danger-button', '.overlay-stop-button']) {
+      expect(readRule(selector)).toMatch(/background:\s*var\(--color-danger-fill\)/)
+    }
+  })
+
+  it('red text passes on plain and tinted backgrounds', () => {
+    const errorTint = tintOver('#ef4444', 0.1, backgroundPrimary)
+    expect(contrastRatio(readToken('--color-danger'), backgroundPrimary)).toBeGreaterThanOrEqual(
+      4.5
+    )
+    expect(contrastRatio(readToken('--color-danger'), errorTint)).toBeGreaterThanOrEqual(4.5)
+    const badgeTint = tintOver('#ef4444', 0.15, readToken('--color-bg-secondary'))
+    expect(contrastRatio(readToken('--color-status-failed'), badgeTint)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(readToken('--color-status-recording'), badgeTint)).toBeGreaterThanOrEqual(
+      4.5
+    )
+  })
+
+  it('search highlight uses dark text on a solid fill with no animation', () => {
+    const highlightRule = readRule('.search-highlight')
+    expect(highlightRule).toMatch(/color:\s*var\(--color-text-inverse\)/)
+    expect(highlightRule).not.toMatch(/animation/)
+    const fill = highlightRule.match(/background:\s*([^;]+);/)![1]
+    expect(contrastRatio(readToken('--color-text-inverse'), fill)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('input borders reach 3:1 against the page', () => {
+    expect(
+      contrastRatio(readToken('--color-border-strong'), backgroundPrimary)
+    ).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('stylesheet behavior', () => {
+  it('keeps text selectable', () => {
+    expect(readRule('body')).not.toMatch(/user-select/)
+  })
+
+  it('gates every animation and movement behind prefers-reduced-motion', () => {
+    const ungatedCss = stripReducedMotionBlocks(stylesheet)
+    expect(ungatedCss).not.toMatch(/animation:/)
+    expect(ungatedCss).not.toMatch(/transition:\s*transform/)
+    expect(ungatedCss).not.toMatch(/scroll-behavior:\s*smooth/)
+  })
+
+  it('reveals the section delete button on keyboard focus', () => {
+    expect(stylesheet).toContain('.meeting-section-header:focus-within .section-delete-button')
+  })
+})
+
+// ---------- Markup assertions ----------
+
+const storage = new Map<string, string>()
+
+function render<Props extends object>(component: ComponentType<Props>, props: Props): string {
+  return renderToStaticMarkup(createElement(component, props))
+}
+
+const sampleTags = [
+  { id: 'yellow', name: 'Yellow', color: '#FFCC00' },
+  { id: 'blue', name: 'Blue', color: '#007AFF' }
+]
+const sampleMeeting = {
+  id: 'meeting-1',
+  title: 'Planning sync',
+  startedAt: '2026-11-01T10:00:00.000Z',
+  endedAt: '2026-11-01T10:30:00.000Z',
+  status: 'completed',
+  tags: ['yellow']
+}
+
+describe('component markup', () => {
+  beforeAll(() => {
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, String(value)),
+      removeItem: (key: string) => storage.delete(key),
+      clear: () => storage.clear()
+    })
+    vi.stubGlobal('location', { search: '' })
+    vi.stubGlobal('window', globalThis)
+  })
+
+  beforeEach(() => storage.clear())
+
+  it('MeetingCard opens via a button, names its controls and shows tag names', async () => {
+    const { MeetingCard } = await import('../src/renderer/src/components/MeetingCard')
+    const markup = render(MeetingCard, {
+      meeting: sampleMeeting,
+      availableTags: sampleTags,
+      moveTargets: [{ id: 'section-1', name: 'Clients' }],
+      currentSectionId: undefined,
+      onClick: () => {},
+      onDelete: () => {},
+      onToggleTag: () => {},
+      onMove: () => {}
+    })
+    expect(markup).toMatch(/<button[^>]*class="meeting-card-title"[^>]*>Planning sync<\/button>/)
+    expect(markup).toContain('aria-label="Delete meeting"')
+    expect(markup).toMatch(/<select[^>]*aria-label="Move to section"/)
+    expect(markup).toMatch(/class="tag-label"[^>]*>.*Yellow/)
+  })
+
+  it('TagPicker exposes its expanded state', async () => {
+    const { TagPicker } = await import('../src/renderer/src/components/TagPicker')
+    const markup = render(TagPicker, {
+      tags: sampleTags,
+      selectedTagIds: [],
+      onToggleTag: () => {}
+    })
+    expect(markup).toContain('aria-expanded="false"')
+  })
+
+  it('MeetingList names its header controls and surfaces errors and recording blockers', async () => {
+    storage.set('transcriptionProvider', 'deepgram')
+    const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
+    const markup = render(MeetingList, {
+      onSelectMeeting: () => {},
+      onStartRecording: () => {},
+      startError: 'Unable to start recording.'
+    })
+    // Section headers only render once meetings load in an effect, which SSR never runs.
+    expect(markup).toContain('aria-label="New section"')
+    expect(markup).toMatch(/role="alert"[^>]*>.*Unable to start recording\./)
+    expect(markup).toContain('add a Deepgram API key in Settings')
+  })
+
+  it('LiveRecording labels the title input', async () => {
+    const { LiveRecording } = await import('../src/renderer/src/components/LiveRecording')
+    expect(render(LiveRecording, { onStop: () => {} })).toContain('aria-label="Meeting title"')
+  })
+
+  it('Settings binds the meetings folder label to its input', async () => {
+    const { Settings } = await import('../src/renderer/src/components/Settings')
+    const markup = render(Settings, { onRerunOnboarding: () => {}, onResetApp: () => {} })
+    expect(markup).toContain('for="meetings-folder"')
+    expect(markup).toContain('id="meetings-folder"')
+  })
+
+  it('AudioSetup keeps Get Started enabled and validates on submit', async () => {
+    const { AudioSetup } = await import('../src/renderer/src/components/AudioSetup')
+    const markup = render(AudioSetup, { onComplete: () => {} })
+    expect(markup).toMatch(/<button[^>]*>Get Started<\/button>/)
+    expect(markup).not.toMatch(/<button[^>]*disabled[^>]*>Get Started/)
+  })
+
+  it('App marks the current sidebar view', async () => {
+    storage.set('onboardingComplete', 'true')
+    const { default: App } = await import('../src/renderer/src/App')
+    expect(render(App, {})).toMatch(/<button[^>]*aria-current="page"[^>]*>Meetings<\/button>/)
+  })
+})

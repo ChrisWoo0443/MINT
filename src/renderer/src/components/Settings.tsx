@@ -43,6 +43,7 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
   )
   const [whisperStatus, setWhisperStatus] = useState<WhisperModelStatus>('not-downloaded')
   const [whisperDownloadPct, setWhisperDownloadPct] = useState<number | null>(null)
+  const [whisperError, setWhisperError] = useState<string | null>(null)
   const [notesProvider, setNotesProvider] = useState<'openai' | 'ollama'>(
     () => (localStorage.getItem('notesProvider') as 'openai' | 'ollama') || 'openai'
   )
@@ -193,12 +194,14 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
   const handleDownloadWhisperModel = async (): Promise<void> => {
     setWhisperStatus('downloading')
     setWhisperDownloadPct(0)
+    setWhisperError(null)
     try {
       await window.mintAPI.whisper.downloadModel(whisperModel)
       setWhisperStatus('ready')
     } catch (error) {
       console.error('[MINT] Whisper download failed:', error)
       setWhisperStatus('not-downloaded')
+      setWhisperError('Unable to download the model. Check your connection and try again.')
     } finally {
       setWhisperDownloadPct(null)
     }
@@ -312,6 +315,7 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
                 </span>
               )}
             </div>
+            <div role="alert">{whisperError && <p className="error">{whisperError}</p>}</div>
           </>
         )}
 
@@ -470,6 +474,7 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
               <span className="tag-dot-large" style={{ background: tag.color }} />
               <input
                 type="text"
+                aria-label={`Name for ${tag.id} tag`}
                 value={tag.name}
                 onChange={(e) => handleTagRename(tag.id, e.target.value)}
               />
@@ -480,9 +485,9 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
 
       <section>
         <h3>Storage</h3>
-        <label>Meetings Folder</label>
+        <label htmlFor="meetings-folder">Meetings Folder</label>
         <div className="storage-picker">
-          <input type="text" value={storagePath} readOnly />
+          <input id="meetings-folder" type="text" value={storagePath} readOnly />
           <button type="button" onClick={handlePickFolder}>
             Browse
           </button>

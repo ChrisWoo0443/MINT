@@ -34,6 +34,7 @@ function MainApp(): React.JSX.Element {
   const [highlightQuery, setHighlightQuery] = useState<string | null>(null)
   const [meetingListKey, setMeetingListKey] = useState(0)
   const [isRecording, setIsRecording] = useState(false)
+  const [startError, setStartError] = useState<string | null>(null)
   const [onboardingComplete, setOnboardingComplete] = useState(
     () => localStorage.getItem('onboardingComplete') === 'true'
   )
@@ -122,7 +123,9 @@ function MainApp(): React.JSX.Element {
           setHighlightQuery(searchQuery && searchQuery.length > 0 ? searchQuery : null)
           setView('detail')
         }}
+        startError={startError}
         onStartRecording={async () => {
+          setStartError(null)
           try {
             const defaultTitle = `Meeting — ${new Date().toLocaleString()}`
             const userName = localStorage.getItem('displayName') || 'You'
@@ -153,26 +156,31 @@ function MainApp(): React.JSX.Element {
             setView('recording')
           } catch (error) {
             console.error('Failed to start recording:', error)
+            setStartError(
+              'Unable to start recording. Check microphone access and your transcription settings, then try again.'
+            )
           }
         }}
       />
     )
   }
 
+  const isMeetingsView = view === 'meetings' || view === 'detail' || view === 'recording'
+
   return (
     <>
       <div className="app-layout">
         <nav className="sidebar">
           <button
-            className={
-              view === 'meetings' || view === 'detail' || view === 'recording' ? 'active' : ''
-            }
+            className={isMeetingsView ? 'active' : ''}
+            aria-current={isMeetingsView ? 'page' : undefined}
             onClick={() => setView('meetings')}
           >
             Meetings
           </button>
           <button
             className={view === 'settings' ? 'active' : ''}
+            aria-current={view === 'settings' ? 'page' : undefined}
             onClick={() => setView('settings')}
           >
             Settings

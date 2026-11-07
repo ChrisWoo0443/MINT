@@ -82,7 +82,7 @@ export function LiveRecording({ onStop }: LiveRecordingProps): React.JSX.Element
   }, [])
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    transcriptEndRef.current?.scrollIntoView()
   }, [transcript])
 
   const formatTime = (seconds: number): string => {
@@ -134,6 +134,7 @@ export function LiveRecording({ onStop }: LiveRecordingProps): React.JSX.Element
       <div className="recording-header">
         <input
           className="meeting-title-input"
+          aria-label="Meeting title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />

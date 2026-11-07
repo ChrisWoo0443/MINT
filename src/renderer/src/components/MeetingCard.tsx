@@ -16,20 +16,31 @@ interface Meeting {
   tags?: string[]
 }
 
+interface SectionOption {
+  id: string
+  name: string
+}
+
 interface MeetingCardProps {
   meeting: Meeting
   availableTags: TagDefinition[]
+  moveTargets: SectionOption[]
+  currentSectionId: string | undefined
   onClick: () => void
   onDelete: (meetingId: string) => void
   onToggleTag: (meetingId: string, tagId: string) => void
+  onMove: (meetingId: string, sectionId: string | null) => void
 }
 
 export function MeetingCard({
   meeting,
   availableTags,
+  moveTargets,
+  currentSectionId,
   onClick,
   onDelete,
-  onToggleTag
+  onToggleTag,
+  onMove
 }: MeetingCardProps): React.JSX.Element {
   const date = new Date(meeting.startedAt).toLocaleDateString()
   const duration = meeting.endedAt
@@ -37,6 +48,9 @@ export function MeetingCard({
     : 'In progress'
 
   const meetingTags = meeting.tags ?? []
+  const selectedMoveTarget = moveTargets.some((section) => section.id === currentSectionId)
+    ? currentSectionId
+    : ''
   const assignedTags = availableTags.filter((t) => meetingTags.includes(t.id))
 
   const didDrag = useRef(false)
@@ -90,25 +104,49 @@ export function MeetingCard({
       <div className="meeting-card-header">
         <div className="meeting-card-tags">
           {assignedTags.map((tag) => (
-            <span
-              key={tag.id}
-              className="tag-dot"
-              style={{ background: tag.color }}
-              title={tag.name}
-            />
+            <span key={tag.id} className="tag-label">
+              <span className="tag-dot" style={{ background: tag.color }} />
+              {tag.name}
+            </span>
           ))}
         </div>
-        <h3>{meeting.title}</h3>
+        <h3>
+          {/* Keyboard activation fires a click that bubbles to the card's onClick. */}
+          <button type="button" className="meeting-card-title">
+            {meeting.title}
+          </button>
+        </h3>
       </div>
       <p>{date}</p>
       <p>{duration}</p>
       <span className={`status-badge status-${meeting.status}`}>{meeting.status}</span>
+      {moveTargets.length > 0 && (
+        <select
+          className="meeting-card-move"
+          aria-label="Move to section"
+          value={selectedMoveTarget}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => onMove(meeting.id, e.target.value || null)}
+        >
+          <option value="">By date</option>
+          {moveTargets.map((section) => (
+            <option key={section.id} value={section.id}>
+              {section.name}
+            </option>
+          ))}
+        </select>
+      )}
       <TagPicker
         tags={availableTags}
         selectedTagIds={meetingTags}
         onToggleTag={(tagId) => onToggleTag(meeting.id, tagId)}
       />
-      <button className="delete-button" onClick={handleDelete} title="Delete meeting">
+      <button
+        className="delete-button"
+        onClick={handleDelete}
+        title="Delete meeting"
+        aria-label="Delete meeting"
+      >
         ✕
       </button>
     </div>
