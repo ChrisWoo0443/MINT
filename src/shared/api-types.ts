@@ -74,6 +74,12 @@ export interface TranscriptEntryData {
   timestampEnd: number
 }
 
+export interface ExportMeetingArgs {
+  meetingId: string
+  includeTranscript: boolean
+  format: 'clipboard' | 'markdown' | 'pdf'
+}
+
 export interface TagDefinition {
   id: string
   name: string
@@ -131,6 +137,7 @@ export interface MintAPI {
   startRecording: (args: StartRecordingArgs) => Promise<string>
   getMyNotes: (meetingId: string) => Promise<string>
   saveMyNotes: (meetingId: string, text: string) => Promise<void>
+  exportMeeting: (args: ExportMeetingArgs) => Promise<{ saved: boolean; path?: string }>
   stopRecording: () => Promise<void>
   onTranscriptChunk: (callback: (chunk: TranscriptChunk) => void) => () => void
   onRecordingStatus: (callback: (status: string) => void) => () => void

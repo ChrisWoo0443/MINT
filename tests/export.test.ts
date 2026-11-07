@@ -1,0 +1,50 @@
+import { describe, it, expect } from 'vitest'
+import { buildExportMarkdown, markdownToHtml } from '../src/main/services/export'
+
+const base = {
+  title: 'Standup',
+  startedAt: '2026-11-06T10:00:00.000Z',
+  myNotes: '',
+  notesMarkdown: '# Notes — Standup\n\n## Summary\n\nAll good.\n'
+}
+
+describe('buildExportMarkdown', () => {
+  it('includes my notes section only when non-empty', () => {
+    expect(buildExportMarkdown(base)).not.toContain('## My Notes')
+    const withNotes = buildExportMarkdown({ ...base, myNotes: 'my thoughts' })
+    expect(withNotes).toContain('## My Notes\n\nmy thoughts')
+  })
+
+  it("drops the notes file's own # Notes title line", () => {
+    const markdown = buildExportMarkdown(base)
+    expect(markdown).not.toContain('# Notes — Standup')
+    expect(markdown.startsWith('# Standup')).toBe(true)
+    expect(markdown).toContain('## Summary')
+  })
+
+  it('includes transcript only when provided', () => {
+    expect(buildExportMarkdown(base)).not.toContain('## Transcript')
+    const markdown = buildExportMarkdown({
+      ...base,
+      transcript: [{ speaker: 'Ann', content: 'hi', timestampStart: 65, timestampEnd: 66 }]
+    })
+    expect(markdown).toContain('## Transcript')
+    expect(markdown).toContain('[01:05] **Ann**: hi')
+  })
+})
+
+describe('markdownToHtml', () => {
+  it('converts headings bullets and tasks to html', () => {
+    expect(markdownToHtml('## A')).toBe('<h2>A</h2>')
+    expect(markdownToHtml('- b')).toBe('<ul><li>b</li></ul>')
+    expect(markdownToHtml('- [ ] c')).toContain('<li><input type="checkbox" disabled> c</li>')
+    expect(markdownToHtml('- [x] d')).toContain(
+      '<li><input type="checkbox" disabled checked> d</li>'
+    )
+    expect(markdownToHtml('**X**')).toBe('<p><strong>X</strong></p>')
+  })
+
+  it('escapes html special characters', () => {
+    expect(markdownToHtml('<script>&')).toBe('<p>&lt;script&gt;&amp;</p>')
+  })
+})

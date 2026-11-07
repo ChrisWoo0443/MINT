@@ -92,6 +92,10 @@ export function MeetingDetail({
   const [activeHighlight, setActiveHighlight] = useState<string | null>(highlightQuery)
   const [myNotes, setMyNotes] = useState('')
   const [addedMessage, setAddedMessage] = useState('')
+  const [isExportOpen, setIsExportOpen] = useState(false)
+  const [includeTranscript, setIncludeTranscript] = useState(false)
+  const [exportStatus, setExportStatus] = useState('')
+  const [exportError, setExportError] = useState('')
   const myNotesSaverRef = useRef<DebouncedSaver>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -99,13 +103,13 @@ export function MeetingDetail({
   const loadMeetingData = useCallback(async (): Promise<void> => {
     const [meetingData, notesData, transcriptsData, tagsData, templatesData, myNotesData] =
       await Promise.all([
-      window.mintAPI.getMeeting(meetingId),
-      window.mintAPI.getMeetingNotes(meetingId),
-      window.mintAPI.getMeetingTranscripts(meetingId),
-      window.mintAPI.getTags(),
-      window.mintAPI.listTemplates(),
-      window.mintAPI.getMyNotes(meetingId)
-    ])
+        window.mintAPI.getMeeting(meetingId),
+        window.mintAPI.getMeetingNotes(meetingId),
+        window.mintAPI.getMeetingTranscripts(meetingId),
+        window.mintAPI.getTags(),
+        window.mintAPI.listTemplates(),
+        window.mintAPI.getMyNotes(meetingId)
+      ])
     setMyNotes(myNotesData)
 
     setMeeting(meetingData)
@@ -117,6 +121,17 @@ export function MeetingDetail({
       meetingData.templateId ?? localStorage.getItem('defaultTemplateId') ?? 'general'
     )
   }, [meetingId])
+
+  const runExport = async (format: 'clipboard' | 'markdown' | 'pdf'): Promise<void> => {
+    setExportStatus('')
+    setExportError('')
+    try {
+      const result = await window.mintAPI.exportMeeting({ meetingId, includeTranscript, format })
+      if (result.saved) setExportStatus(format === 'clipboard' ? 'Copied' : 'Saved')
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Export failed')
+    }
+  }
 
   useEffect(() => {
     loadMeetingData()
@@ -260,21 +275,62 @@ export function MeetingDetail({
         <button className="back-button" onClick={onBack}>
           Back to Meetings
         </button>
-        <button
-          className="delete-button"
-          onClick={async () => {
-            const confirmed = await window.mintAPI.confirm({
-              message: `Delete “${meeting.title}”?`,
-              detail: 'Its transcript and notes will be permanently deleted.',
-              confirmLabel: 'Delete Meeting'
-            })
-            if (!confirmed) return
-            await window.mintAPI.deleteMeeting(meetingId)
-            onBack()
-          }}
-        >
-          Delete
-        </button>
+        <div className="detail-header-right">
+          <div className="export-menu">
+            <button
+              className="export-button"
+              aria-expanded={isExportOpen}
+              aria-controls="export-popover"
+              onClick={() => setIsExportOpen((wasOpen) => !wasOpen)}
+            >
+              Export
+            </button>
+            {isExportOpen && (
+              <div
+                id="export-popover"
+                className="export-popover"
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setIsExportOpen(false)
+                }}
+              >
+                <label className="export-option">
+                  <input
+                    type="checkbox"
+                    checked={includeTranscript}
+                    onChange={(event) => setIncludeTranscript(event.target.checked)}
+                  />
+                  Include transcript
+                </label>
+                <button onClick={() => runExport('clipboard')}>Copy</button>
+                <button onClick={() => runExport('markdown')}>Save as Markdown…</button>
+                <button onClick={() => runExport('pdf')}>Save as PDF…</button>
+                <p role="status" className="export-status">
+                  {exportStatus}
+                </p>
+                {exportError && (
+                  <p role="alert" className="export-error">
+                    {exportError}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+          <button
+            className="delete-button"
+            onClick={async () => {
+              const confirmed = await window.mintAPI.confirm({
+                message: `Delete “${meeting.title}”?`,
+                detail: 'Its transcript and notes will be permanently deleted.',
+                confirmLabel: 'Delete Meeting'
+              })
+              if (!confirmed) return
+              await window.mintAPI.deleteMeeting(meetingId)
+              onBack()
+            }}
+          >
+            Delete
+          </button>
+        </div>
       </div>
 
       {isEditingTitle ? (
@@ -358,78 +414,78 @@ export function MeetingDetail({
             </section>
             <section className="ai-notes-column" aria-labelledby="ai-notes-heading">
               <h3 id="ai-notes-heading">AI notes</h3>
-          {isGenerating ? null : notes ? (
-            <div className="summary-content">
-              {notes.sections.map((section, sectionIndex) => (
-                <section key={sectionIndex} className="summary-section">
-                  <div className="summary-section-header">
-                    <h3>{section.title}</h3>
-                    <button
-                      type="button"
-                      className="add-to-notes-button"
-                      aria-label={`Add section to my notes: ${section.title}`}
-                      onClick={() => appendToMyNotes(sectionToMarkdown(section))}
-                    >
-                      Add section
+              {isGenerating ? null : notes ? (
+                <div className="summary-content">
+                  {notes.sections.map((section, sectionIndex) => (
+                    <section key={sectionIndex} className="summary-section">
+                      <div className="summary-section-header">
+                        <h3>{section.title}</h3>
+                        <button
+                          type="button"
+                          className="add-to-notes-button"
+                          aria-label={`Add section to my notes: ${section.title}`}
+                          onClick={() => appendToMyNotes(sectionToMarkdown(section))}
+                        >
+                          Add section
+                        </button>
+                      </div>
+                      {section.format === 'paragraph' &&
+                        section.items.map((item, index) => (
+                          <p key={index} className="summary-item">
+                            <HighlightedText text={item} query={activeHighlight} />
+                            {addItemButton(section, item)}
+                          </p>
+                        ))}
+                      {section.format === 'bullets' && section.items.length > 0 && (
+                        <ul>
+                          {section.items.map((item, index) => (
+                            <li key={index} className="summary-item">
+                              <HighlightedText text={item} query={activeHighlight} />
+                              {addItemButton(section, item)}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {section.format === 'tasks' && section.items.length > 0 && (
+                        <ul className="action-items">
+                          {section.items.map((item, index) => (
+                            <li key={index} className="action-item summary-item">
+                              <label>
+                                <input type="checkbox" />
+                                <span>
+                                  <HighlightedText text={item} query={activeHighlight} />
+                                </span>
+                              </label>
+                              {addItemButton(section, item)}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  ))}
+
+                  <div className="generate-notes-row">
+                    {templateSelect}
+                    <button className="generate-notes-button" onClick={handleGenerateNotes}>
+                      Regenerate Notes
                     </button>
                   </div>
-                  {section.format === 'paragraph' &&
-                    section.items.map((item, index) => (
-                      <p key={index} className="summary-item">
-                        <HighlightedText text={item} query={activeHighlight} />
-                        {addItemButton(section, item)}
-                      </p>
-                    ))}
-                  {section.format === 'bullets' && section.items.length > 0 && (
-                    <ul>
-                      {section.items.map((item, index) => (
-                        <li key={index} className="summary-item">
-                          <HighlightedText text={item} query={activeHighlight} />
-                          {addItemButton(section, item)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {section.format === 'tasks' && section.items.length > 0 && (
-                    <ul className="action-items">
-                      {section.items.map((item, index) => (
-                        <li key={index} className="action-item summary-item">
-                          <label>
-                            <input type="checkbox" />
-                            <span>
-                              <HighlightedText text={item} query={activeHighlight} />
-                            </span>
-                          </label>
-                          {addItemButton(section, item)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              ))}
-
-              <div className="generate-notes-row">
-                {templateSelect}
-                <button className="generate-notes-button" onClick={handleGenerateNotes}>
-                  Regenerate Notes
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="no-notes">
-              {hasTranscripts ? (
-                <>
-                  <p>No notes have been generated for this meeting yet.</p>
-                  {templateSelect}
-                  <button className="generate-notes-button" onClick={handleGenerateNotes}>
-                    Generate Notes
-                  </button>
-                </>
+                </div>
               ) : (
-                <p>No transcript available to generate notes from.</p>
+                <div className="no-notes">
+                  {hasTranscripts ? (
+                    <>
+                      <p>No notes have been generated for this meeting yet.</p>
+                      {templateSelect}
+                      <button className="generate-notes-button" onClick={handleGenerateNotes}>
+                        Generate Notes
+                      </button>
+                    </>
+                  ) : (
+                    <p>No transcript available to generate notes from.</p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
             </section>
           </div>
         </div>

@@ -1,5 +1,7 @@
-import { app, ipcMain, BrowserWindow, dialog, shell, webContents } from 'electron'
+import { app, clipboard, ipcMain, BrowserWindow, dialog, shell, webContents } from 'electron'
 import { join } from 'node:path'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { buildExportMarkdown, markdownToHtml } from './services/export'
 import { AudioCaptureService } from './services/audio-capture'
 import { AudioTeeService } from './services/audiotee'
 import { DeepgramService } from './services/deepgram'
@@ -30,6 +32,7 @@ import {
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
   SaveMyNotesArgsSchema,
+  ExportMeetingArgsSchema,
   SearchQuerySchema,
   ConfirmDialogArgsSchema
 } from './ipc-schemas'
@@ -156,6 +159,53 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
   ipcMain.handle('meetings:getTranscripts', async (_event, meetingId: unknown) =>
     localStorageService.getTranscripts(MeetingIdSchema.parse(meetingId))
   )
+
+  ipcMain.handle('meetings:export', async (_event, rawArgs: unknown) => {
+    const { meetingId, includeTranscript, format } = ExportMeetingArgsSchema.parse(rawArgs)
+    const meeting = await localStorageService.getMeeting(meetingId)
+    const markdown = buildExportMarkdown({
+      title: meeting.title,
+      startedAt: meeting.startedAt,
+      myNotes: await localStorageService.getMyNotes(meetingId),
+      notesMarkdown: await localStorageService.getRawNotes(meetingId),
+      transcript: includeTranscript
+        ? await localStorageService.getTranscripts(meetingId)
+        : undefined
+    })
+    const html = markdownToHtml(markdown)
+    if (format === 'clipboard') {
+      clipboard.write({ text: markdown, html })
+      return { saved: true }
+    }
+    const titleSlug =
+      meeting.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'meeting'
+    const extension = format === 'markdown' ? 'md' : 'pdf'
+    const { canceled, filePath } = await dialog.showSaveDialog({
+      defaultPath: `${titleSlug}.${extension}`,
+      filters: [{ name: format === 'markdown' ? 'Markdown' : 'PDF', extensions: [extension] }]
+    })
+    if (canceled || !filePath) return { saved: false }
+    if (format === 'markdown') {
+      await writeFile(filePath, markdown, 'utf-8')
+      return { saved: true, path: filePath }
+    }
+    const tempDir = await mkdtemp(join(app.getPath('temp'), 'mint-export-'))
+    const tempHtmlPath = join(tempDir, 'export.html')
+    const printWindow = new BrowserWindow({ show: false, webPreferences: { javascript: false } })
+    try {
+      const document = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:-apple-system,sans-serif;line-height:1.5;margin:0}li:has(input){list-style:none}</style></head><body>${html}</body></html>`
+      await writeFile(tempHtmlPath, document, 'utf-8')
+      await printWindow.loadFile(tempHtmlPath)
+      await writeFile(filePath, await printWindow.webContents.printToPDF({}))
+      return { saved: true, path: filePath }
+    } finally {
+      printWindow.close()
+      await rm(tempDir, { recursive: true, force: true })
+    }
+  })
 
   // --- Recording handlers ---
 
@@ -331,7 +381,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
       }
 
       const meetingMeta = await localStorageService.getMeeting(meetingId)
-      const allTemplates = [...BUILT_IN_TEMPLATES, ...(await localStorageService.getUserTemplates())]
+      const allTemplates = [
+        ...BUILT_IN_TEMPLATES,
+        ...(await localStorageService.getUserTemplates())
+      ]
       const template =
         allTemplates.find((candidate) => candidate.id === templateId) ??
         allTemplates.find((candidate) => candidate.id === DEFAULT_TEMPLATE_ID)!

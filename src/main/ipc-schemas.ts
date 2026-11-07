@@ -148,6 +148,12 @@ export const RenameMeetingArgsSchema = z.tuple([MeetingIdSchema, MeetingTitleSch
 
 export const SaveMyNotesArgsSchema = z.tuple([MeetingIdSchema, z.string().max(200_000)])
 
+export const ExportMeetingArgsSchema = z.object({
+  meetingId: MeetingIdSchema,
+  includeTranscript: z.boolean(),
+  format: z.enum(['clipboard', 'markdown', 'pdf'])
+})
+
 export const SearchQuerySchema = z.string().max(MAX_NAME_LEN)
 
 export const ConfirmDialogArgsSchema = z.object({
