@@ -118,7 +118,7 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
       return
     }
     setOpenaiStatus('loading')
-    const models = await window.mintAPI.listOpenAIModels(key)
+    const models = await window.mintAPI.listModels({ provider: 'openai', apiKey: key })
     if (models === null) {
       setOpenaiModels([])
       setOpenaiStatus('error')

@@ -20,11 +20,15 @@ export interface StartRecordingArgs {
   deepgramApiKey?: string
   transcriptionProvider?: 'local' | 'deepgram'
   whisperModel?: 'tiny.en' | 'base.en' | 'small.en' | 'medium.en'
-  openaiApiKey?: string
-  openaiModel?: string
-  notesProvider?: 'openai' | 'ollama'
-  ollamaUrl?: string
-  ollamaModel?: string
+}
+
+export type AiProvider = 'openai' | 'anthropic' | 'gemini' | 'ollama' | 'custom'
+
+export interface AiConfig {
+  provider: AiProvider
+  apiKey?: string
+  model?: string
+  baseUrl?: string
 }
 
 export interface MeetingMetadata {
@@ -113,7 +117,7 @@ export interface MintAPI {
   openExternal: (url: string) => Promise<void>
   openApp: (appPath: string) => Promise<string>
   listOllamaModels: (url: string) => Promise<string[] | null>
-  listOpenAIModels: (apiKey: string) => Promise<string[] | null>
+  listModels: (config: AiConfig) => Promise<string[] | null>
   listMeetings: () => Promise<MeetingMetadata[]>
   searchMeetings: (query: string) => Promise<MeetingMetadata[]>
   getMeeting: (meetingId: string) => Promise<MeetingMetadata>

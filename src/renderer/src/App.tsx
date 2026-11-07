@@ -154,12 +154,7 @@ function MainApp(): React.JSX.Element {
               micDeviceId: localStorage.getItem('micDeviceId') || undefined,
               deepgramApiKey: localStorage.getItem('deepgramApiKey') || undefined,
               transcriptionProvider,
-              whisperModel,
-              openaiApiKey: localStorage.getItem('openaiApiKey') || undefined,
-              notesProvider:
-                (localStorage.getItem('notesProvider') as 'openai' | 'ollama') || undefined,
-              ollamaUrl: localStorage.getItem('ollamaUrl') || undefined,
-              ollamaModel: localStorage.getItem('ollamaModel') || undefined
+              whisperModel
             })
             setIsRecording(true)
             setView('recording')

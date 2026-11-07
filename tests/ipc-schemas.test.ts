@@ -8,6 +8,7 @@ import {
   WhisperModelSchema,
   RecordingStartArgsSchema,
   GenerateNotesArgsSchema,
+  AiConfigSchema,
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
   ConfirmDialogArgsSchema
@@ -122,34 +123,50 @@ describe('RecordingStartArgsSchema', () => {
       userName: 'Chris',
       micDeviceId: 'abc',
       deepgramApiKey: 'k',
-      openaiApiKey: 'k',
-      notesProvider: 'ollama' as const,
-      ollamaUrl: 'http://localhost:11434',
-      ollamaModel: 'llama3',
       transcriptionProvider: 'local' as const,
       whisperModel: 'small.en' as const
     }
-    expect(RecordingStartArgsSchema.parse(args).ollamaUrl).toBe('http://localhost:11434')
+    expect(RecordingStartArgsSchema.parse(args)).toMatchObject(args)
+  })
+
+  it('RecordingStartArgsSchema no longer requires notes provider fields', () => {
+    expect(RecordingStartArgsSchema.parse({ title: 't', userName: 'u' })).toEqual({
+      title: 't',
+      userName: 'u'
+    })
   })
 
   it('rejects missing title', () => {
     expect(() => RecordingStartArgsSchema.parse({ userName: 'Chris' })).toThrow()
   })
+})
 
-  it('rejects unknown notesProvider', () => {
-    expect(() =>
-      RecordingStartArgsSchema.parse({ title: 't', userName: 'u', notesProvider: 'bogus' })
-    ).toThrow()
+describe('AiConfigSchema', () => {
+  it('custom baseUrl rules', () => {
+    const parseCustom = (baseUrl: string): unknown =>
+      AiConfigSchema.safeParse({ provider: 'custom', baseUrl, model: 'm' }).success
+    expect(parseCustom('http://localhost:1234/v1')).toBe(true)
+    expect(parseCustom('https://api.groq.com/openai/v1')).toBe(true)
+    expect(parseCustom('http://127.0.0.1:1234/v1')).toBe(true)
+    expect(parseCustom('http://192.168.1.5/v1')).toBe(false)
+    expect(parseCustom('file:///etc')).toBe(false)
   })
 
-  it('rejects non-loopback ollamaUrl', () => {
-    expect(() =>
-      RecordingStartArgsSchema.parse({
-        title: 't',
-        userName: 'u',
-        ollamaUrl: 'http://evil.example.com'
-      })
-    ).toThrow()
+  it('keeps ollama localhost-only', () => {
+    expect(
+      AiConfigSchema.safeParse({ provider: 'ollama', baseUrl: 'http://localhost:11434' }).success
+    ).toBe(true)
+    expect(
+      AiConfigSchema.safeParse({ provider: 'ollama', baseUrl: 'http://example.com' }).success
+    ).toBe(false)
+    expect(
+      AiConfigSchema.safeParse({ provider: 'ollama', baseUrl: 'http://evil.example.com' }).success
+    ).toBe(false)
+  })
+
+  it('rejects unknown provider and accepts a bare openai config', () => {
+    expect(AiConfigSchema.safeParse({ provider: 'bogus' }).success).toBe(false)
+    expect(AiConfigSchema.safeParse({ provider: 'openai', apiKey: 'k' }).success).toBe(true)
   })
 })
 

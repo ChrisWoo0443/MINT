@@ -4,6 +4,7 @@ import { AudioCaptureService } from './services/audio-capture'
 import { AudioTeeService } from './services/audiotee'
 import { DeepgramService } from './services/deepgram'
 import { OpenAIService } from './services/openai'
+import { listModels as listAiModels } from './services/ai-client'
 import { LocalStorageService } from './services/local-storage'
 import { WhisperModelManager, type ModelName } from './services/whisper-model-manager'
 import { LocalWhisperService } from './services/local-whisper'
@@ -22,7 +23,7 @@ import {
   RenameMeetingArgsSchema,
   RecordingStartArgsSchema,
   GenerateNotesArgsSchema,
-  OpenAIApiKeyArgSchema,
+  AiConfigSchema,
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
   SearchQuerySchema,
@@ -365,15 +366,13 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
     // Will be implemented in a future task
   })
 
-  // --- OpenAI handler ---
+  // --- AI handler ---
 
-  ipcMain.handle('openai:listModels', async (_event, apiKey: unknown) => {
+  ipcMain.handle('ai:listModels', async (_event, rawConfig: unknown) => {
     try {
-      const safeKey = OpenAIApiKeyArgSchema.parse(apiKey)
-      const models = await OpenAIService.listChatModels(safeKey)
-      return models
+      return await listAiModels(AiConfigSchema.parse(rawConfig))
     } catch (error) {
-      console.error('[MINT] OpenAI listModels error:', error)
+      console.error('[MINT] AI listModels error:', error)
       return null
     }
   })

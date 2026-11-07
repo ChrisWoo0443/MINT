@@ -21,6 +21,7 @@
     "build:mac": "electron-vite build && electron-builder --mac"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.6.0",
     "@deepgram/sdk": "^4.11.3",
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",

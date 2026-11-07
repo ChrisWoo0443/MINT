@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type {
+  AiConfig,
   MintAPI,
   StartRecordingArgs,
   TranscriptChunk,
@@ -82,7 +83,7 @@ const mintAPI: MintAPI = {
     ollamaModel?: string
   }) => ipcRenderer.invoke('meetings:generateNotes', args),
 
-  listOpenAIModels: (apiKey: string) => ipcRenderer.invoke('openai:listModels', apiKey),
+  listModels: (config: AiConfig) => ipcRenderer.invoke('ai:listModels', config),
 
   whisper: {
     listModels: () => ipcRenderer.invoke('whisper:listModels'),
