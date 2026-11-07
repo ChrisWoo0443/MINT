@@ -88,3 +88,9 @@ export const SetMeetingTagsArgsSchema = z.tuple([
 export const RenameMeetingArgsSchema = z.tuple([MeetingIdSchema, MeetingTitleSchema])
 
 export const SearchQuerySchema = z.string().max(MAX_NAME_LEN)
+
+export const ConfirmDialogArgsSchema = z.object({
+  message: z.string().min(1).max(MAX_PATH_LEN),
+  detail: z.string().max(MAX_PATH_LEN),
+  confirmLabel: z.string().min(1).max(64)
+})

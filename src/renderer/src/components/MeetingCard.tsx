@@ -55,11 +55,14 @@ export function MeetingCard({
 
   const didDrag = useRef(false)
 
-  const handleDelete = (e: React.MouseEvent): void => {
+  const handleDelete = async (e: React.MouseEvent): Promise<void> => {
     e.stopPropagation()
-    if (window.confirm('Delete this meeting? This cannot be undone.')) {
-      onDelete(meeting.id)
-    }
+    const confirmed = await window.mintAPI.confirm({
+      message: `Delete “${meeting.title}”?`,
+      detail: 'Its transcript and notes will be permanently deleted.',
+      confirmLabel: 'Delete Meeting'
+    })
+    if (confirmed) onDelete(meeting.id)
   }
 
   const cardRef = useRef<HTMLDivElement>(null)

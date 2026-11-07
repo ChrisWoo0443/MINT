@@ -67,6 +67,8 @@ const mintAPI: MintAPI = {
   getStoragePath: () => ipcRenderer.invoke('storage:getPath'),
   setStoragePath: (newPath: string) => ipcRenderer.invoke('storage:setPath', newPath),
   pickStorageFolder: () => ipcRenderer.invoke('storage:pickFolder'),
+  confirm: (args: { message: string; detail: string; confirmLabel: string }) =>
+    ipcRenderer.invoke('dialog:confirm', args),
   getTags: () => ipcRenderer.invoke('tags:get'),
   saveTags: (tags: TagDefinition[]) => ipcRenderer.invoke('tags:save', tags),
   setMeetingTags: (meetingId: string, tags: string[]) =>

@@ -124,6 +124,7 @@ export interface MintAPI {
   getStoragePath: () => Promise<string>
   setStoragePath: (newPath: string) => Promise<void>
   pickStorageFolder: () => Promise<string | null>
+  confirm: (args: { message: string; detail: string; confirmLabel: string }) => Promise<boolean>
   getTags: () => Promise<TagDefinition[]>
   saveTags: (tags: TagDefinition[]) => Promise<void>
   setMeetingTags: (meetingId: string, tags: string[]) => Promise<void>

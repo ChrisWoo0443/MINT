@@ -25,7 +25,8 @@ import {
   OpenAIApiKeyArgSchema,
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
-  SearchQuerySchema
+  SearchQuerySchema,
+  ConfirmDialogArgsSchema
 } from './ipc-schemas'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): {
@@ -87,6 +88,19 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
     })
     if (result.canceled || result.filePaths.length === 0) return null
     return result.filePaths[0]
+  })
+
+  ipcMain.handle('dialog:confirm', async (_event, args: unknown) => {
+    const { message, detail, confirmLabel } = ConfirmDialogArgsSchema.parse(args)
+    const { response } = await dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      buttons: [confirmLabel, 'Cancel'],
+      defaultId: 1,
+      cancelId: 1,
+      message,
+      detail
+    })
+    return response === 0
   })
 
   // --- Meeting data handlers ---

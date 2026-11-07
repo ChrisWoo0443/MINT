@@ -9,7 +9,8 @@ import {
   RecordingStartArgsSchema,
   GenerateNotesArgsSchema,
   TagsArraySchema,
-  SetMeetingTagsArgsSchema
+  SetMeetingTagsArgsSchema,
+  ConfirmDialogArgsSchema
 } from '../src/main/ipc-schemas'
 
 describe('MeetingIdSchema', () => {
@@ -202,4 +203,24 @@ describe('OllamaUrlSchema — regression: pre-hardening vulnerability', () => {
       expect(() => OllamaUrlSchema.parse(url)).toThrow()
     })
   }
+})
+
+describe('ConfirmDialogArgsSchema', () => {
+  const validArgs = {
+    message: 'Delete "Planning sync"?',
+    detail: 'Its transcript and notes will be permanently deleted.',
+    confirmLabel: 'Delete Meeting'
+  }
+
+  it('accepts message, detail and confirm label', () => {
+    expect(ConfirmDialogArgsSchema.parse(validArgs)).toEqual(validArgs)
+  })
+
+  it('rejects an empty confirm label', () => {
+    expect(() => ConfirmDialogArgsSchema.parse({ ...validArgs, confirmLabel: '' })).toThrow()
+  })
+
+  it('rejects a missing message', () => {
+    expect(() => ConfirmDialogArgsSchema.parse({ ...validArgs, message: undefined })).toThrow()
+  })
 })
