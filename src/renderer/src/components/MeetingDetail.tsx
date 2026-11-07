@@ -94,6 +94,8 @@ export function MeetingDetail({
   const [addedMessage, setAddedMessage] = useState('')
   const [isExportOpen, setIsExportOpen] = useState(false)
   const [includeTranscript, setIncludeTranscript] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
+  const exportButtonRef = useRef<HTMLButtonElement>(null)
   const [exportStatus, setExportStatus] = useState('')
   const [exportError, setExportError] = useState('')
   const myNotesSaverRef = useRef<DebouncedSaver>(null)
@@ -125,11 +127,14 @@ export function MeetingDetail({
   const runExport = async (format: 'clipboard' | 'markdown' | 'pdf'): Promise<void> => {
     setExportStatus('')
     setExportError('')
+    setIsExporting(true)
     try {
       const result = await window.mintAPI.exportMeeting({ meetingId, includeTranscript, format })
       if (result.saved) setExportStatus(format === 'clipboard' ? 'Copied' : 'Saved')
     } catch (error) {
       setExportError(error instanceof Error ? error.message : 'Export failed')
+    } finally {
+      setIsExporting(false)
     }
   }
 
@@ -276,23 +281,32 @@ export function MeetingDetail({
           Back to Meetings
         </button>
         <div className="detail-header-right">
-          <div className="export-menu">
+          <div
+            className="export-menu"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && isExportOpen) {
+                setIsExportOpen(false)
+                exportButtonRef.current?.focus()
+              }
+            }}
+          >
             <button
+              ref={exportButtonRef}
               className="export-button"
               aria-expanded={isExportOpen}
               aria-controls="export-popover"
-              onClick={() => setIsExportOpen((wasOpen) => !wasOpen)}
+              onClick={() => {
+                if (!isExportOpen) {
+                  setExportStatus('')
+                  setExportError('')
+                }
+                setIsExportOpen((wasOpen) => !wasOpen)
+              }}
             >
               Export
             </button>
             {isExportOpen && (
-              <div
-                id="export-popover"
-                className="export-popover"
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') setIsExportOpen(false)
-                }}
-              >
+              <div id="export-popover" className="export-popover">
                 <label className="export-option">
                   <input
                     type="checkbox"
@@ -301,9 +315,15 @@ export function MeetingDetail({
                   />
                   Include transcript
                 </label>
-                <button onClick={() => runExport('clipboard')}>Copy</button>
-                <button onClick={() => runExport('markdown')}>Save as Markdown…</button>
-                <button onClick={() => runExport('pdf')}>Save as PDF…</button>
+                <button disabled={isExporting} onClick={() => runExport('clipboard')}>
+                  Copy
+                </button>
+                <button disabled={isExporting} onClick={() => runExport('markdown')}>
+                  Save as Markdown…
+                </button>
+                <button disabled={isExporting} onClick={() => runExport('pdf')}>
+                  Save as PDF…
+                </button>
                 <p role="status" className="export-status">
                   {exportStatus}
                 </p>

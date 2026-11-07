@@ -47,4 +47,10 @@ describe('markdownToHtml', () => {
   it('escapes html special characters', () => {
     expect(markdownToHtml('<script>&')).toBe('<p>&lt;script&gt;&amp;</p>')
   })
+
+  it('escapes markup inside bold', () => {
+    const html = markdownToHtml('**<img src=x onerror=alert(1)>**')
+    expect(html).toContain('<strong>&lt;img src=x onerror=alert(1)&gt;</strong>')
+    expect(html).not.toContain('<img')
+  })
 })
