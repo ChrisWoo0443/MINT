@@ -31,7 +31,10 @@ export function MeetingCard({
   onDelete,
   onToggleTag
 }: MeetingCardProps): React.JSX.Element {
-  const date = new Date(meeting.startedAt).toLocaleDateString()
+  const startedAt = new Date(meeting.startedAt)
+  const day = startedAt.getDate()
+  const month = startedAt.toLocaleDateString(undefined, { month: 'short' })
+  const time = startedAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
   const duration = meeting.endedAt
     ? formatDuration(new Date(meeting.startedAt), new Date(meeting.endedAt))
     : 'In progress'
@@ -90,38 +93,56 @@ export function MeetingCard({
       >
         <span className="drag-dots" />
       </div>
+      <div className="meeting-card-date" aria-hidden="true">
+        <span className="meeting-card-month">{month}</span>
+        <span className="meeting-card-day">{day}</span>
+      </div>
       <div className="meeting-card-header">
-        <div className="meeting-card-tags">
-          {assignedTags.map((tag) => (
-            <span key={tag.id} className="tag-label">
-              <span className="tag-dot" style={{ background: tag.color }} />
-              {tag.name}
-            </span>
-          ))}
-        </div>
         <h3>
           {/* Keyboard activation fires a click that bubbles to the card's onClick. */}
           <button type="button" className="meeting-card-title">
             {meeting.title}
           </button>
         </h3>
+        <div className="meeting-card-meta">
+          <span>{time}</span>
+          <span>{duration}</span>
+          {meeting.status !== 'completed' && (
+            <span className={`status-badge status-${meeting.status}`}>{meeting.status}</span>
+          )}
+        </div>
       </div>
-      <p>{date}</p>
-      <p>{duration}</p>
-      <span className={`status-badge status-${meeting.status}`}>{meeting.status}</span>
-      <TagPicker
-        tags={availableTags}
-        selectedTagIds={meetingTags}
-        onToggleTag={(tagId) => onToggleTag(meeting.id, tagId)}
-      />
-      <button
-        className="delete-button"
-        onClick={handleDelete}
-        title="Delete meeting"
-        aria-label="Delete meeting"
-      >
-        ✕
-      </button>
+      <div className="meeting-card-tags">
+        {assignedTags.map((tag) => (
+          <span key={tag.id} className="tag-label">
+            <span className="tag-dot" style={{ background: tag.color }} />
+            {tag.name}
+          </span>
+        ))}
+      </div>
+      <div className="meeting-card-actions">
+        <TagPicker
+          tags={availableTags}
+          selectedTagIds={meetingTags}
+          onToggleTag={(tagId) => onToggleTag(meeting.id, tagId)}
+        />
+        <button
+          className="delete-button icon-button"
+          onClick={handleDelete}
+          title="Delete meeting"
+          aria-label="Delete meeting"
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.2a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.2"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
     </div>
   )
 }

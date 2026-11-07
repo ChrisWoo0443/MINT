@@ -107,23 +107,35 @@ export function TemplateEditor(): React.JSX.Element {
   }
 
   return (
-    <section>
+    <section className="settings-card">
       <h3>Note Templates</h3>
+      <p className="settings-hint">Templates shape the sections of your AI notes.</p>
       <ul className="template-list">
         {templates.map((template) => (
           <li key={template.id} className="template-row">
             <span className="template-name">
               {template.name}
-              {template.builtIn && <span className="settings-hint"> Built-in</span>}
+              {template.builtIn && <span className="pill">Built-in</span>}
+              {template.id === defaultTemplateId && (
+                <span className="pill pill-accent">Default</span>
+              )}
+            </span>
+            <span className="template-section-count">
+              {template.sections.length} section{template.sections.length === 1 ? '' : 's'}
             </span>
             {template.builtIn ? (
-              <button type="button" onClick={() => handleDuplicate(template)}>
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => handleDuplicate(template)}
+              >
                 Duplicate
               </button>
             ) : (
               <>
                 <button
                   type="button"
+                  className="ghost-button"
                   aria-label={`Edit ${template.name}`}
                   onClick={() => setEditing(template)}
                 >
@@ -131,7 +143,7 @@ export function TemplateEditor(): React.JSX.Element {
                 </button>
                 <button
                   type="button"
-                  className="danger-button"
+                  className="ghost-button ghost-danger"
                   aria-label={`Delete ${template.name}`}
                   onClick={() => handleDelete(template)}
                 >
@@ -143,69 +155,87 @@ export function TemplateEditor(): React.JSX.Element {
         ))}
       </ul>
 
-      <label htmlFor="default-template">Default template</label>
-      <select
-        id="default-template"
-        value={defaultTemplateId}
-        onChange={(e) => handleDefaultChange(e.target.value)}
-      >
-        {templates.map((template) => (
-          <option key={template.id} value={template.id}>
-            {template.name}
-          </option>
-        ))}
-      </select>
+      <div className="field">
+        <label htmlFor="default-template">Default template</label>
+        <select
+          id="default-template"
+          value={defaultTemplateId}
+          onChange={(e) => handleDefaultChange(e.target.value)}
+        >
+          {templates.map((template) => (
+            <option key={template.id} value={template.id}>
+              {template.name}
+            </option>
+          ))}
+        </select>
+      </div>
 
       {editing && (
         <div className="template-editor">
-          <label htmlFor="template-name">Template name</label>
-          <input
-            id="template-name"
-            type="text"
-            value={editing.name}
-            onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-          />
-          <label htmlFor="template-instructions">Instructions</label>
-          <textarea
-            id="template-instructions"
-            className="custom-prompt-textarea"
-            rows={3}
-            value={editing.instructions}
-            onChange={(e) => setEditing({ ...editing, instructions: e.target.value })}
-            placeholder="e.g., Focus on technical decisions and deadlines."
-          />
+          <p className="template-editor-heading">Edit template</p>
+          <div className="field">
+            <label htmlFor="template-name">Template name</label>
+            <input
+              id="template-name"
+              type="text"
+              value={editing.name}
+              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="template-instructions">Instructions</label>
+            <textarea
+              id="template-instructions"
+              className="template-instructions"
+              rows={3}
+              value={editing.instructions}
+              onChange={(e) => setEditing({ ...editing, instructions: e.target.value })}
+              placeholder="e.g., Focus on technical decisions and deadlines."
+            />
+          </div>
           {editing.sections.map((section, index) => (
             <fieldset key={index} className="template-section">
               <legend>Section {index + 1}</legend>
-              <label htmlFor={`section-title-${index}`}>Section title</label>
-              <input
-                id={`section-title-${index}`}
-                type="text"
-                value={section.title}
-                onChange={(e) => updateSection(index, { title: e.target.value })}
-              />
-              <label htmlFor={`section-format-${index}`}>Format</label>
-              <select
-                id={`section-format-${index}`}
-                value={section.format}
-                onChange={(e) => updateSection(index, { format: e.target.value as SectionFormat })}
-              >
-                {FORMAT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <label htmlFor={`section-description-${index}`}>Description</label>
-              <input
-                id={`section-description-${index}`}
-                type="text"
-                value={section.description}
-                onChange={(e) => updateSection(index, { description: e.target.value })}
-              />
+              <div className="template-section-grid">
+                <div className="field">
+                  <label htmlFor={`section-title-${index}`}>Section title</label>
+                  <input
+                    id={`section-title-${index}`}
+                    type="text"
+                    value={section.title}
+                    onChange={(e) => updateSection(index, { title: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`section-format-${index}`}>Format</label>
+                  <select
+                    id={`section-format-${index}`}
+                    value={section.format}
+                    onChange={(e) =>
+                      updateSection(index, { format: e.target.value as SectionFormat })
+                    }
+                  >
+                    {FORMAT_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor={`section-description-${index}`}>Description</label>
+                <input
+                  id={`section-description-${index}`}
+                  type="text"
+                  value={section.description}
+                  onChange={(e) => updateSection(index, { description: e.target.value })}
+                />
+              </div>
               <div className="template-section-actions">
                 <button
                   type="button"
+                  className="ghost-button"
                   disabled={index === 0}
                   aria-label={`Move section ${index + 1} up`}
                   onClick={() => moveSection(index, -1)}
@@ -214,6 +244,7 @@ export function TemplateEditor(): React.JSX.Element {
                 </button>
                 <button
                   type="button"
+                  className="ghost-button"
                   disabled={index === editing.sections.length - 1}
                   aria-label={`Move section ${index + 1} down`}
                   onClick={() => moveSection(index, 1)}
@@ -222,6 +253,7 @@ export function TemplateEditor(): React.JSX.Element {
                 </button>
                 <button
                   type="button"
+                  className="ghost-button ghost-danger"
                   aria-label={`Remove section ${index + 1}`}
                   onClick={() =>
                     setEditing({
@@ -235,9 +267,10 @@ export function TemplateEditor(): React.JSX.Element {
               </div>
             </fieldset>
           ))}
-          <div className="template-section-actions">
+          <div className="template-editor-footer">
             <button
               type="button"
+              className="secondary-button"
               onClick={() =>
                 setEditing({
                   ...editing,
@@ -247,11 +280,12 @@ export function TemplateEditor(): React.JSX.Element {
             >
               Add Section
             </button>
+            <span className="spacer" />
+            <button type="button" className="ghost-button" onClick={() => setEditing(null)}>
+              Cancel
+            </button>
             <button type="button" onClick={handleSave}>
               Save Template
-            </button>
-            <button type="button" onClick={() => setEditing(null)}>
-              Cancel
             </button>
           </div>
         </div>

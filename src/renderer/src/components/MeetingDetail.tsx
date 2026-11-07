@@ -267,18 +267,22 @@ export function MeetingDetail({
 
   if (!meeting) {
     return (
-      <div className="meeting-detail">
-        <button onClick={onBack}>Back to Meetings</button>
-        <p>Loading…</p>
+      <div className="meeting-detail page">
+        <div className="detail-header-actions">
+          <button className="back-button" onClick={onBack}>
+            Back
+          </button>
+        </div>
+        <p className="list-message">Loading…</p>
       </div>
     )
   }
 
   return (
-    <div className="meeting-detail" ref={contentRef}>
+    <div className="meeting-detail page" ref={contentRef}>
       <div className="detail-header-actions">
         <button className="back-button" onClick={onBack}>
-          Back to Meetings
+          Back
         </button>
         <div className="detail-header-right">
           <div
@@ -307,6 +311,7 @@ export function MeetingDetail({
             </button>
             {isExportOpen && (
               <div id="export-popover" className="export-popover">
+                <p className="export-popover-heading">Export</p>
                 <label className="export-option">
                   <input
                     type="checkbox"
@@ -315,15 +320,17 @@ export function MeetingDetail({
                   />
                   Include transcript
                 </label>
-                <button disabled={isExporting} onClick={() => runExport('clipboard')}>
-                  Copy
-                </button>
-                <button disabled={isExporting} onClick={() => runExport('markdown')}>
-                  Save as Markdown…
-                </button>
-                <button disabled={isExporting} onClick={() => runExport('pdf')}>
-                  Save as PDF…
-                </button>
+                <div className="export-actions">
+                  <button disabled={isExporting} onClick={() => runExport('clipboard')}>
+                    Copy to Clipboard
+                  </button>
+                  <button disabled={isExporting} onClick={() => runExport('markdown')}>
+                    Save as Markdown…
+                  </button>
+                  <button disabled={isExporting} onClick={() => runExport('pdf')}>
+                    Save as PDF…
+                  </button>
+                </div>
                 <p role="status" className="export-status">
                   {exportStatus}
                 </p>
@@ -353,50 +360,53 @@ export function MeetingDetail({
         </div>
       </div>
 
-      {isEditingTitle ? (
-        <input
-          ref={titleInputRef}
-          className="rename-input rename-input-detail"
-          value={editTitle}
-          onChange={(e) => setEditTitle(e.target.value)}
-          onBlur={commitRename}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commitRename()
-            if (e.key === 'Escape') setIsEditingTitle(false)
-          }}
-          aria-label="Meeting title"
-        />
-      ) : (
-        <h2>
-          <button
-            type="button"
-            className="editable-title-button"
-            onClick={startRename}
-            title="Rename meeting"
-          >
-            {meeting.title}
-          </button>
-        </h2>
-      )}
-      <div className="detail-tags-row">
-        {availableTags
-          .filter((t) => (meeting.tags ?? []).includes(t.id))
-          .map((tag) => (
-            <span key={tag.id} className="tag-label">
-              <span className="tag-dot" style={{ background: tag.color }} />
-              {tag.name}
-            </span>
-          ))}
-        <TagPicker
-          tags={availableTags}
-          selectedTagIds={meeting.tags ?? []}
-          onToggleTag={handleToggleTag}
-        />
-      </div>
-      <p className="meeting-date">{new Date(meeting.startedAt).toLocaleString()}</p>
-      <span className={`status-badge status-${meeting.status}`}>{meeting.status}</span>
+      <header className="detail-hero">
+        {isEditingTitle ? (
+          <input
+            ref={titleInputRef}
+            className="rename-input rename-input-detail"
+            value={editTitle}
+            onChange={(e) => setEditTitle(e.target.value)}
+            onBlur={commitRename}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitRename()
+              if (e.key === 'Escape') setIsEditingTitle(false)
+            }}
+            aria-label="Meeting title"
+          />
+        ) : (
+          <h2>
+            <button
+              type="button"
+              className="editable-title-button"
+              onClick={startRename}
+              title="Rename meeting"
+            >
+              {meeting.title}
+            </button>
+          </h2>
+        )}
+        <div className="detail-tags-row">
+          <span className="meeting-date">{new Date(meeting.startedAt).toLocaleString()}</span>
+          <span className={`status-badge status-${meeting.status}`}>{meeting.status}</span>
+          <span className="detail-meta-divider" aria-hidden="true" />
+          {availableTags
+            .filter((t) => (meeting.tags ?? []).includes(t.id))
+            .map((tag) => (
+              <span key={tag.id} className="tag-label">
+                <span className="tag-dot" style={{ background: tag.color }} />
+                {tag.name}
+              </span>
+            ))}
+          <TagPicker
+            tags={availableTags}
+            selectedTagIds={meeting.tags ?? []}
+            onToggleTag={handleToggleTag}
+          />
+        </div>
+      </header>
 
-      <div className="tabs">
+      <div className="tabs" role="group" aria-label="View">
         <button
           className={`tab ${activeTab === 'summary' ? 'tab-active' : ''}`}
           aria-pressed={activeTab === 'summary'}
@@ -415,23 +425,13 @@ export function MeetingDetail({
 
       {activeTab === 'summary' && (
         <div className="tab-content">
-          <div role="status">{isGenerating && <p>Generating notes…</p>}</div>
+          <div role="status">
+            {isGenerating && <p className="generating thinking">Generating notes</p>}
+          </div>
           <div role="alert">
             {generateError && <p className="generate-error">{generateError}</p>}
           </div>
           <div className="summary-columns">
-            <section className="my-notes-column" aria-labelledby="my-notes-heading">
-              <h3 id="my-notes-heading">My notes</h3>
-              <MyNotesEditor
-                ref={myNotesSaverRef}
-                meetingId={meetingId}
-                text={myNotes}
-                onTextChange={setMyNotes}
-              />
-              <div role="status" className="added-status">
-                {addedMessage}
-              </div>
-            </section>
             <section className="ai-notes-column" aria-labelledby="ai-notes-heading">
               <h3 id="ai-notes-heading">AI notes</h3>
               {isGenerating ? null : notes ? (
@@ -507,6 +507,18 @@ export function MeetingDetail({
                 </div>
               )}
             </section>
+            <section className="my-notes-column" aria-labelledby="my-notes-heading">
+              <h3 id="my-notes-heading">My notes</h3>
+              <MyNotesEditor
+                ref={myNotesSaverRef}
+                meetingId={meetingId}
+                text={myNotes}
+                onTextChange={setMyNotes}
+              />
+              <div role="status" className="added-status">
+                {addedMessage}
+              </div>
+            </section>
           </div>
         </div>
       )}
@@ -515,13 +527,14 @@ export function MeetingDetail({
         <div className="tab-content">
           <input
             className="transcript-search"
-            type="text"
+            type="search"
+            aria-label="Search transcript"
             placeholder="Search transcript…"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
           />
           {filteredTranscripts.length === 0 ? (
-            <p>No transcript entries found.</p>
+            <p className="list-message">No transcript entries found.</p>
           ) : (
             <div className="transcript-list">
               {filteredTranscripts.map((transcript, index) => (

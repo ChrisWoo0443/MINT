@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MeetingCard } from './MeetingCard'
+import { BrandMark } from './BrandMark'
 import { AskSourceButtons } from './AskPage'
 import { getAiConfig } from '../lib/ai-config'
 import { isCurrentQuery } from '../lib/ask-state'
@@ -30,6 +31,8 @@ interface MeetingListProps {
   onStartRecording: () => void
   onContinueInAsk: (chatId: string) => void
   startError?: string | null
+  isRecording?: boolean
+  onReturnToRecording?: () => void
 }
 
 function getDateSection(dateStr: string): string {
@@ -68,7 +71,9 @@ export function MeetingList({
   onSelectMeeting,
   onStartRecording,
   onContinueInAsk,
-  startError = null
+  startError = null,
+  isRecording = false,
+  onReturnToRecording
 }: MeetingListProps): React.JSX.Element {
   const [meetings, setMeetings] = useState<Meeting[]>([])
   const [availableTags, setAvailableTags] = useState<TagDefinition[]>([])
@@ -361,30 +366,47 @@ export function MeetingList({
     setMeetings((prev) => prev.map((m) => (m.id === meetingId ? { ...m, tags: newTags } : m)))
   }
 
+  const todayLabel = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric'
+  })
+
   return (
-    <div className="meeting-list">
-      <div className="meeting-list-header">
-        <h2>Meetings</h2>
+    <div className="meeting-list page">
+      <header className="page-header meeting-list-header">
+        <div className="page-heading">
+          <p className="page-eyebrow">{todayLabel}</p>
+          <h2 className="page-title">Meetings</h2>
+        </div>
         <div className="meeting-list-actions">
           <button
-            className="add-section-button"
+            className="add-section-button icon-button"
             onClick={addCustomSection}
             title="New section"
             aria-label="New section"
           >
             +
           </button>
-          <button onClick={onStartRecording} disabled={!canRecord}>
-            Start Recording
-          </button>
+          {isRecording ? (
+            <button className="record-button record-button-live" onClick={onReturnToRecording}>
+              Return to Recording
+            </button>
+          ) : (
+            <button className="record-button" onClick={onStartRecording} disabled={!canRecord}>
+              Start Recording
+            </button>
+          )}
         </div>
-      </div>
+      </header>
       {!canRecord && (
-        <div className="settings-hint">
+        <div className="settings-hint callout">
           To record, add a Deepgram API key in Settings or switch to the Local provider.
         </div>
       )}
-      <div role="alert">{startError && <p className="error">{startError}</p>}</div>
+      <div role="alert">
+        {startError && <p className="error callout callout-error">{startError}</p>}
+      </div>
       <div className="meeting-search">
         <input
           type="search"
@@ -393,50 +415,73 @@ export function MeetingList({
           placeholder="Search meetings, transcripts, and notes…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) askAboutQuery()
+          }}
         />
-        <button type="button" onClick={askAboutQuery} disabled={!searchQuery.trim() || asking}>
+        <button
+          type="button"
+          className="ask-ai-button"
+          onClick={askAboutQuery}
+          disabled={!searchQuery.trim() || asking}
+        >
           Ask AI
         </button>
       </div>
       <div role="status" className="quick-ask-status">
-        {asking && 'Thinking…'}
+        {asking && <span className="thinking">Thinking</span>}
       </div>
-      <div role="alert">{askError && <p className="error">{askError}</p>}</div>
+      <div role="alert">
+        {askError && <p className="error callout callout-error">{askError}</p>}
+      </div>
       {quickAnswer && quickAnswerMessage && (
         <div className="quick-ask-card">
+          <p className="quick-ask-eyebrow">Answer</p>
           <p className="ask-message-text">{quickAnswerMessage.content}</p>
-          <AskSourceButtons
-            sources={quickAnswerMessage.sources ?? []}
-            onOpenMeeting={(meetingId) => onSelectMeeting(meetingId)}
-          />
-          <button type="button" onClick={() => onContinueInAsk(quickAnswer.id)}>
-            Continue in Ask
-          </button>
+          <div className="quick-ask-footer">
+            <AskSourceButtons
+              sources={quickAnswerMessage.sources ?? []}
+              onOpenMeeting={(meetingId) => onSelectMeeting(meetingId)}
+            />
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => onContinueInAsk(quickAnswer.id)}
+            >
+              Continue in Ask
+            </button>
+          </div>
         </div>
       )}
       {meetings.length === 0 ? (
-        <p>No meetings yet. Start your first recording.</p>
+        <div className="empty-state">
+          <BrandMark size={56} />
+          <h3>No meetings yet</h3>
+          <p>Start a recording and MINT will transcribe it live and save it to your folder.</p>
+        </div>
       ) : searchResults !== null ? (
         searching && searchResults.length === 0 ? (
-          <p>Searching…</p>
+          <p className="list-message">Searching…</p>
         ) : searchResults.length === 0 ? (
-          <p>No meetings match “{searchQuery.trim()}”.</p>
+          <p className="list-message">No meetings match “{searchQuery.trim()}”.</p>
         ) : (
           <div className="meeting-section">
             <div className="meeting-section-header">
               <span className="meeting-section-label">Search results</span>
               <span className="meeting-section-count">{searchResults.length}</span>
             </div>
-            {searchResults.map((meeting) => (
-              <MeetingCard
-                key={meeting.id}
-                meeting={meeting}
-                availableTags={availableTags}
-                onClick={() => onSelectMeeting(meeting.id, searchQuery.trim())}
-                onDelete={handleDeleteMeeting}
-                onToggleTag={handleToggleTag}
-              />
-            ))}
+            <div className="meeting-section-body">
+              {searchResults.map((meeting) => (
+                <MeetingCard
+                  key={meeting.id}
+                  meeting={meeting}
+                  availableTags={availableTags}
+                  onClick={() => onSelectMeeting(meeting.id, searchQuery.trim())}
+                  onDelete={handleDeleteMeeting}
+                  onToggleTag={handleToggleTag}
+                />
+              ))}
+            </div>
           </div>
         )
       ) : (
@@ -497,17 +542,23 @@ export function MeetingList({
                   </button>
                 )}
               </div>
-              {!isCollapsed &&
-                sectionMeetings.map((meeting) => (
-                  <MeetingCard
-                    key={meeting.id}
-                    meeting={meeting}
-                    availableTags={availableTags}
-                    onClick={() => onSelectMeeting(meeting.id)}
-                    onDelete={handleDeleteMeeting}
-                    onToggleTag={handleToggleTag}
-                  />
-                ))}
+              {!isCollapsed && (
+                <div className="meeting-section-body">
+                  {sectionMeetings.length === 0 && (
+                    <p className="section-drop-hint">Drag meetings here</p>
+                  )}
+                  {sectionMeetings.map((meeting) => (
+                    <MeetingCard
+                      key={meeting.id}
+                      meeting={meeting}
+                      availableTags={availableTags}
+                      onClick={() => onSelectMeeting(meeting.id)}
+                      onDelete={handleDeleteMeeting}
+                      onToggleTag={handleToggleTag}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )
         })

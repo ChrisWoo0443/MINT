@@ -6,6 +6,7 @@ import { OverlayRecording } from './components/OverlayRecording'
 import { AskPage } from './components/AskPage'
 import { Settings } from './components/Settings'
 import { AudioSetup } from './components/AudioSetup'
+import { BrandMark } from './components/BrandMark'
 
 type View = 'meetings' | 'recording' | 'detail' | 'ask' | 'settings'
 
@@ -142,21 +143,17 @@ function MainApp(): React.JSX.Element {
     return <AudioSetup onComplete={handleOnboardingComplete} />
   }
 
-  const renderContent = (): React.JSX.Element => {
-    if (view === 'recording' && recordingMeetingId) {
-      return (
-        <LiveRecording
-          meetingId={recordingMeetingId}
-          onStop={() => {
-            window.mintAPI.stopRecording()
-            setIsRecording(false)
-            window.mintAPI.destroyOverlay()
-            setMeetingListKey((k) => k + 1)
-            setView('meetings')
-          }}
-        />
-      )
-    }
+  const stopRecording = (): void => {
+    window.mintAPI.stopRecording()
+    setIsRecording(false)
+    window.mintAPI.destroyOverlay()
+    setMeetingListKey((k) => k + 1)
+    setView('meetings')
+  }
+
+  const renderContent = (): React.JSX.Element | null => {
+    // The live view stays mounted below while recording, so its transcript survives navigation.
+    if (view === 'recording' && isRecording) return null
 
     if (view === 'detail' && selectedMeetingId) {
       return (
@@ -212,6 +209,8 @@ function MainApp(): React.JSX.Element {
           setView('detail')
         }}
         startError={startError}
+        isRecording={isRecording}
+        onReturnToRecording={() => setView('recording')}
         onStartRecording={() => startRecording(`Meeting — ${new Date().toLocaleString()}`)}
       />
     )
@@ -222,18 +221,23 @@ function MainApp(): React.JSX.Element {
     view === 'meetings' || view === 'recording' || (view === 'detail' && !isAskView)
 
   return (
-    <>
-      <div className="app-layout">
-        <nav className="sidebar">
+    <div className="app-layout">
+      <div className="titlebar-drag" aria-hidden="true" />
+      <nav className="sidebar" aria-label="Main">
+        <div className="sidebar-brand">
+          <BrandMark size={26} />
+          <span className="sidebar-brand-name">MINT</span>
+        </div>
+        <div className="sidebar-nav">
           <button
-            className={isMeetingsView ? 'active' : ''}
+            className={`nav-item nav-meetings ${isMeetingsView ? 'active' : ''}`}
             aria-current={isMeetingsView ? 'page' : undefined}
             onClick={() => setView('meetings')}
           >
             Meetings
           </button>
           <button
-            className={isAskView ? 'active' : ''}
+            className={`nav-item nav-ask ${isAskView ? 'active' : ''}`}
             aria-current={isAskView ? 'page' : undefined}
             onClick={() => {
               setAskChatId(null)
@@ -243,18 +247,35 @@ function MainApp(): React.JSX.Element {
             Ask
           </button>
           <button
-            className={view === 'settings' ? 'active' : ''}
+            className={`nav-item nav-settings ${view === 'settings' ? 'active' : ''}`}
             aria-current={view === 'settings' ? 'page' : undefined}
             onClick={() => setView('settings')}
           >
             Settings
           </button>
-        </nav>
-        <main className="main-content" ref={mainRef} tabIndex={-1}>
-          {renderContent()}
-        </main>
-      </div>
-    </>
+        </div>
+        {isRecording && view !== 'recording' && (
+          <button className="sidebar-recording" onClick={() => setView('recording')}>
+            <span className="sidebar-recording-dot" aria-hidden="true" />
+            Return to recording
+          </button>
+        )}
+        <div className="sidebar-footer">
+          <span className="sidebar-avatar" aria-hidden="true">
+            {(localStorage.getItem('displayName') || 'You').trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="sidebar-user">{localStorage.getItem('displayName') || 'You'}</span>
+        </div>
+      </nav>
+      <main className="main-content" ref={mainRef} tabIndex={-1}>
+        {isRecording && recordingMeetingId && (
+          <div className="live-recording-host" hidden={view !== 'recording'}>
+            <LiveRecording meetingId={recordingMeetingId} onStop={stopRecording} />
+          </div>
+        )}
+        {renderContent()}
+      </main>
+    </div>
   )
 }
 

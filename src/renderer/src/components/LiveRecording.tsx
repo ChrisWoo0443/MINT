@@ -28,6 +28,7 @@ export function LiveRecording({ meetingId, onStop }: LiveRecordingProps): React.
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [degradation, setDegradation] = useState<DegradationBySource>({})
   const [myNotes, setMyNotes] = useState('')
+  const [displayName] = useState(() => localStorage.getItem('displayName') || 'You')
   const transcriptEndRef = useRef<HTMLDivElement>(null)
   const myNotesSaverRef = useRef<DebouncedSaver>(null)
 
@@ -134,15 +135,18 @@ export function LiveRecording({ meetingId, onStop }: LiveRecordingProps): React.
 
   return (
     <div className="live-recording">
-      <div className="recording-header">
+      <header className="recording-header">
+        <div className="recording-status">
+          <span className="recording-indicator" aria-hidden="true" />
+          <span className="recording-label">Recording</span>
+          <span className="recording-timer">{formatTime(elapsedSeconds)}</span>
+        </div>
         <input
           className="meeting-title-input"
           aria-label="Meeting title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
-        <span className="recording-timer">{formatTime(elapsedSeconds)}</span>
-        <span className="recording-indicator" />
         <button
           className="stop-button"
           onClick={async () => {
@@ -157,26 +161,58 @@ export function LiveRecording({ meetingId, onStop }: LiveRecordingProps): React.
         >
           Stop Recording
         </button>
-      </div>
+      </header>
       <div className="transcription-degraded-banners" role="status">
         {degradationBanners}
       </div>
       <div className="live-columns">
-        <div className="transcript-feed">
-          {transcript.map((entry, index) => (
-            <div key={index} className={`transcript-entry ${entry.isFinal ? '' : 'interim'}`}>
-              {entry.speaker && <span className="speaker-label">{entry.speaker}</span>}
-              <span className="transcript-text">{entry.content}</span>
-            </div>
-          ))}
-          <div ref={transcriptEndRef} />
-        </div>
-        <MyNotesEditor
-          ref={myNotesSaverRef}
-          meetingId={meetingId}
-          text={myNotes}
-          onTextChange={setMyNotes}
-        />
+        <section className="live-panel transcript-panel" aria-labelledby="live-transcript-heading">
+          <h3 id="live-transcript-heading" className="panel-title">
+            Live transcript
+          </h3>
+          <div className="transcript-feed">
+            {transcript.length === 0 && (
+              <div className="listening">
+                <span className="listening-bars" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <p>Listening — speech will appear here as it’s transcribed.</p>
+              </div>
+            )}
+            {transcript.map((entry, index) => {
+              const isSelf = entry.speaker === displayName
+              const previousSpeaker = index > 0 ? transcript[index - 1].speaker : undefined
+              const showSpeaker = entry.speaker && entry.speaker !== previousSpeaker
+              return (
+                <div
+                  key={index}
+                  className={`transcript-entry ${isSelf ? 'transcript-entry-self' : ''} ${
+                    entry.isFinal ? '' : 'interim'
+                  }`}
+                >
+                  {showSpeaker && <span className="speaker-label">{entry.speaker}</span>}
+                  <span className="transcript-text">{entry.content}</span>
+                </div>
+              )
+            })}
+            <div ref={transcriptEndRef} />
+          </div>
+        </section>
+        <section className="live-panel live-notes-panel" aria-labelledby="live-notes-heading">
+          <h3 id="live-notes-heading" className="panel-title">
+            My notes
+          </h3>
+          <MyNotesEditor
+            ref={myNotesSaverRef}
+            meetingId={meetingId}
+            text={myNotes}
+            onTextChange={setMyNotes}
+          />
+        </section>
       </div>
     </div>
   )

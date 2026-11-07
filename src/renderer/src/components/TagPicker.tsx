@@ -54,14 +54,21 @@ export function TagPicker({
           setIsOpen(!isOpen)
         }}
         title="Manage tags"
+        aria-label="Manage tags"
       >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-          <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5" />
-          <circle cx="8" cy="8" r="3" fill="currentColor" />
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d="M2.5 3.5v3.6a1 1 0 0 0 .3.7l5.4 5.4a1 1 0 0 0 1.4 0l3.6-3.6a1 1 0 0 0 0-1.4L7.8 2.8a1 1 0 0 0-.7-.3H3.5a1 1 0 0 0-1 1z"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+          <circle cx="5.5" cy="5.5" r="1.1" fill="currentColor" />
         </svg>
       </button>
       {isOpen && (
-        <div className="tag-picker-dropdown">
+        <div className="tag-picker-dropdown" onClick={(e) => e.stopPropagation()}>
+          <p className="tag-picker-heading">Tags</p>
           {tags.map((tag) => {
             const isSelected = selectedTagIds.includes(tag.id)
             return (

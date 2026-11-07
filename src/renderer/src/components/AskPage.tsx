@@ -8,6 +8,12 @@ import {
   type PendingAsk
 } from '../lib/ask-state'
 
+const SUGGESTED_QUESTIONS = [
+  'What did we decide this week?',
+  'List my open action items',
+  'Summarize my last meeting'
+]
+
 interface AskPageProps {
   initialChatId: string | null
   onOpenMeeting: (meetingId: string) => void
@@ -130,6 +136,7 @@ export function AskPage({
         >
           New chat
         </button>
+        {chats.length > 0 && <p className="ask-chat-list-heading">Recent</p>}
         <ul>
           {chats.map((chat) => (
             <li key={chat.id} className={chat.id === activeChatId ? 'active' : ''}>
@@ -156,7 +163,23 @@ export function AskPage({
       <section className="ask-conversation" aria-label="Conversation">
         <div className="ask-messages">
           {!activeChat && !showPending && (
-            <p className="ask-empty">Ask a question about your meetings.</p>
+            <div className="ask-empty">
+              <span className="ask-empty-mark" aria-hidden="true" />
+              <h2 className="ask-empty-title">Ask your meetings</h2>
+              <p>Answers come from your transcripts and notes, with links to the source.</p>
+              <div className="ask-suggestions">
+                {SUGGESTED_QUESTIONS.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    className="ask-suggestion"
+                    onClick={() => setQuestion(suggestion)}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           {activeChat?.messages.map((message, index) => (
             <div key={index} className={`ask-message ask-message-${message.role}`}>
@@ -172,7 +195,7 @@ export function AskPage({
             </div>
           )}
           <div role="status" className="ask-status">
-            {showPending && 'Thinking…'}
+            {showPending && <span className="thinking">Thinking</span>}
           </div>
           <div role="alert">{errorMessage && <p className="error">{errorMessage}</p>}</div>
           <div ref={conversationEndRef} />
@@ -198,7 +221,11 @@ export function AskPage({
               }
             }}
           />
-          <button type="submit" disabled={isSending || question.trim().length === 0}>
+          <button
+            type="submit"
+            className="ask-send"
+            disabled={isSending || question.trim().length === 0}
+          >
             Ask
           </button>
         </form>

@@ -52,11 +52,12 @@ export function OverlayRecording(): React.JSX.Element {
   return (
     <div className="overlay-recording">
       <div className="overlay-header" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
-        <span className="overlay-recording-dot" />
+        <span className="overlay-recording-dot" aria-hidden="true" />
         <span className="overlay-label">Recording</span>
         <span className="overlay-timer">{formatTime(elapsedSeconds)}</span>
       </div>
       <div className="overlay-transcript">
+        {transcript.length === 0 && <p className="overlay-empty">Listening…</p>}
         {transcript.map((entry, index) => (
           <div key={index} className={`overlay-entry ${entry.isFinal ? '' : 'interim'}`}>
             {entry.speaker && <span className="overlay-speaker">{entry.speaker.slice(0, 12)}</span>}
