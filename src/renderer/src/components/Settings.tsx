@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AiProvider } from '../../../shared/api-types'
-import { getAiConfig } from '../lib/ai-config'
+import { getAiConfig, listingRequirements, modelToPersist } from '../lib/ai-config'
 import { TemplateEditor } from './TemplateEditor'
 
 const PROVIDER_OPTIONS: { value: AiProvider; label: string }[] = [
@@ -117,8 +117,7 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
       : notesProvider === 'custom'
         ? providerFields.customBaseUrl
         : ''
-  const needsKey = notesProvider !== 'ollama'
-  const needsUrl = notesProvider === 'ollama' || notesProvider === 'custom'
+  const { key: needsKey, url: needsUrl } = listingRequirements(notesProvider)
 
   useEffect(() => {
     if ((needsKey && !activeApiKey) || (needsUrl && !activeBaseUrl)) {
@@ -136,6 +135,9 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
           : await window.mintAPI.listModels(getAiConfig())
       if (cancelled) return
       setAvailableModels(models ?? [])
+      const modelKey = `${notesProvider}Model`
+      const firstModel = modelToPersist(localStorage.getItem(modelKey) || '', models ?? [])
+      if (firstModel) updateProviderField(modelKey, firstModel)
       setModelStatus(models === null ? 'error' : 'idle')
     }, 600)
     return () => {
@@ -441,7 +443,9 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
             <p className="settings-hint">
               {needsKey && !activeApiKey
                 ? 'Enter an API key to load available models.'
-                : 'No models listed. Type a model name.'}
+                : needsUrl && !activeBaseUrl
+                  ? 'Enter a base URL to load available models.'
+                  : 'No models listed. Type a model name.'}
             </p>
           )}
         </div>

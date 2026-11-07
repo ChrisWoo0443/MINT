@@ -36,6 +36,24 @@ export function getAiConfig(): AiConfig {
         model: read('customModel')
       })
     default:
-      return withoutEmpty({ provider: 'openai', apiKey: read('openaiApiKey'), model: read('openaiModel') })
+      return withoutEmpty({
+        provider: 'openai',
+        apiKey: read('openaiApiKey'),
+        model: read('openaiModel')
+      })
   }
+}
+
+// What must be filled in before the model list can be fetched. Custom endpoints
+// (LM Studio etc.) may be keyless, so they only need a base URL.
+export function listingRequirements(provider: AiProvider): { key: boolean; url: boolean } {
+  return {
+    key: provider !== 'ollama' && provider !== 'custom',
+    url: provider === 'ollama' || provider === 'custom'
+  }
+}
+
+// First listed model, only when nothing is saved yet.
+export function modelToPersist(savedModel: string, listedModels: string[]): string | undefined {
+  return savedModel ? undefined : listedModels[0]
 }
