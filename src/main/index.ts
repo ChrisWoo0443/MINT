@@ -7,10 +7,14 @@ import { registerIpcHandlers } from './ipc-handlers'
 function createWindow(): BrowserWindow {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
-    resizable: false,
+    width: 1180,
+    height: 780,
+    minWidth: 960,
+    minHeight: 640,
     show: false,
+    titleBarStyle: 'hiddenInset',
+    trafficLightPosition: { x: 18, y: 18 },
+    backgroundColor: '#0e0f1d',
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
