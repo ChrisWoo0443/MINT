@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { rm, mkdtemp } from 'fs/promises'
+import { rm, mkdtemp, readdir, readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
 import * as os from 'os'
 
@@ -37,5 +37,15 @@ describe('chats storage', () => {
     ]
     await service.saveChats(chats)
     expect(await service.getChats()).toEqual(chats)
+  })
+
+  it('backs up a corrupt chats.json and returns []', async () => {
+    await writeFile(join(testDir, 'chats.json'), '{not json', 'utf-8')
+    expect(await service.getChats()).toEqual([])
+    const backups = (await readdir(testDir)).filter((name) =>
+      name.startsWith('chats.json.corrupt-')
+    )
+    expect(backups).toHaveLength(1)
+    expect(await readFile(join(testDir, backups[0]), 'utf-8')).toBe('{not json')
   })
 })

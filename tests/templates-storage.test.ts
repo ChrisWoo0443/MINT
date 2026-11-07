@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { mkdir, writeFile, rm, mkdtemp } from 'fs/promises'
+import { mkdir, writeFile, rm, mkdtemp, readdir, readFile } from 'fs/promises'
 import { join } from 'path'
 import * as os from 'os'
 
@@ -80,5 +80,15 @@ describe('notes markdown storage', () => {
     expect(await service.getMyNotes('m3')).toBe('my thoughts')
     await service.setMeetingTemplate('m3', 'standup')
     expect((await service.getMeeting('m3')).templateId).toBe('standup')
+  })
+
+  it('backs up a corrupt templates.json and returns []', async () => {
+    await writeFile(join(testDir, 'templates.json'), '{not json', 'utf-8')
+    expect(await service.getUserTemplates()).toEqual([])
+    const backups = (await readdir(testDir)).filter((name) =>
+      name.startsWith('templates.json.corrupt-')
+    )
+    expect(backups).toHaveLength(1)
+    expect(await readFile(join(testDir, backups[0]), 'utf-8')).toBe('{not json')
   })
 })

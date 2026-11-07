@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { buildNotesPrompt, cleanNotesMarkdown } from '../src/main/services/notes-generator'
+import {
+  assertUsableNotes,
+  buildNotesPrompt,
+  cleanNotesMarkdown
+} from '../src/main/services/notes-generator'
 import { BUILT_IN_TEMPLATES } from '../src/shared/note-templates'
 
 const template = BUILT_IN_TEMPLATES.find((candidate) => candidate.id === 'general')!
@@ -42,5 +46,19 @@ describe('cleanNotesMarkdown', () => {
 
   it('returns trimmed text when no heading present', () => {
     expect(cleanNotesMarkdown('  just text \n')).toBe('just text')
+  })
+})
+
+describe('assertUsableNotes', () => {
+  it('rejects empty output', () => {
+    expect(() => assertUsableNotes('')).toThrow('The model returned no notes')
+  })
+  it('rejects text without headings', () => {
+    expect(() => assertUsableNotes('Sorry, I cannot help with that.')).toThrow(
+      'The model returned no notes'
+    )
+  })
+  it('accepts notes with a section', () => {
+    expect(() => assertUsableNotes('## Summary\n\nWe met.')).not.toThrow()
   })
 })

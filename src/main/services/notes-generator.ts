@@ -1,4 +1,5 @@
 import type { NoteTemplate, SectionFormat } from '../../shared/api-types'
+import { parseNotesMarkdown } from '../../shared/notes-markdown'
 
 const FORMAT_RULES: Record<SectionFormat, string> = {
   paragraph: 'prose paragraphs',
@@ -47,4 +48,10 @@ export function cleanNotesMarkdown(raw: string): string {
   const unfenced = raw.replace(/^\s*```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '')
   const firstHeading = unfenced.search(/^## /m)
   return (firstHeading >= 0 ? unfenced.slice(firstHeading) : unfenced).trim()
+}
+
+export function assertUsableNotes(markdown: string): void {
+  if (!markdown.trim() || parseNotesMarkdown(markdown).sections.length === 0) {
+    throw new Error('The model returned no notes. Try again or pick a different model.')
+  }
 }

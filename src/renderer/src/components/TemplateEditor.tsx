@@ -8,6 +8,8 @@ const FORMAT_OPTIONS: { value: SectionFormat; label: string }[] = [
   { value: 'tasks', label: 'Tasks' }
 ]
 
+const SAVE_FAILED_MESSAGE = 'Couldn’t save templates. Try again.'
+
 export function TemplateEditor(): React.JSX.Element {
   const [templates, setTemplates] = useState<NoteTemplate[]>(BUILT_IN_TEMPLATES)
   const [editing, setEditing] = useState<NoteTemplate | null>(null)
@@ -17,7 +19,10 @@ export function TemplateEditor(): React.JSX.Element {
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
-    window.mintAPI.listTemplates().then(setTemplates)
+    window.mintAPI
+      .listTemplates()
+      .then(setTemplates)
+      .catch(() => setSaveError('Couldn’t load your templates. Reopen Settings to try again.'))
   }, [])
 
   const persistUserTemplates = async (allTemplates: NoteTemplate[]): Promise<void> => {
@@ -42,7 +47,13 @@ export function TemplateEditor(): React.JSX.Element {
       confirmLabel: 'Delete Template'
     })
     if (!confirmed) return
-    await persistUserTemplates(templates.filter((item) => item.id !== template.id))
+    try {
+      await persistUserTemplates(templates.filter((item) => item.id !== template.id))
+    } catch {
+      setSaveError(SAVE_FAILED_MESSAGE)
+      return
+    }
+    setSaveError(null)
     if (defaultTemplateId === template.id) handleDefaultChange(DEFAULT_TEMPLATE_ID)
   }
 
@@ -53,17 +64,26 @@ export function TemplateEditor(): React.JSX.Element {
 
   const handleSave = async (): Promise<void> => {
     if (!editing) return
-    if (!editing.name.trim() || editing.sections.length === 0) {
-      setSaveError('Add a name and at least one section.')
+    if (
+      !editing.name.trim() ||
+      editing.sections.length === 0 ||
+      editing.sections.some((section) => !section.title.trim())
+    ) {
+      setSaveError('Add a name and at least one section, and give every section a title.')
       return
     }
     setSaveError(null)
     const exists = templates.some((template) => template.id === editing.id)
-    await persistUserTemplates(
-      exists
-        ? templates.map((template) => (template.id === editing.id ? editing : template))
-        : [...templates, editing]
-    )
+    try {
+      await persistUserTemplates(
+        exists
+          ? templates.map((template) => (template.id === editing.id ? editing : template))
+          : [...templates, editing]
+      )
+    } catch {
+      setSaveError(SAVE_FAILED_MESSAGE)
+      return
+    }
     setEditing(null)
   }
 
@@ -234,9 +254,9 @@ export function TemplateEditor(): React.JSX.Element {
               Cancel
             </button>
           </div>
-          <div role="alert">{saveError && <p className="error">{saveError}</p>}</div>
         </div>
       )}
+      <div role="alert">{saveError && <p className="error">{saveError}</p>}</div>
     </section>
   )
 }

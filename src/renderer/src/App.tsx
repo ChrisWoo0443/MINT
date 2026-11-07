@@ -45,7 +45,11 @@ function MainApp(): React.JSX.Element {
     () => localStorage.getItem('onboardingComplete') === 'true'
   )
 
+  const startingRef = useRef(false)
+
   const startRecording = async (title: string): Promise<void> => {
+    if (startingRef.current) return
+    startingRef.current = true
     setStartError(null)
     try {
       const userName = localStorage.getItem('displayName') || 'You'
@@ -74,6 +78,8 @@ function MainApp(): React.JSX.Element {
       setStartError(
         'Unable to start recording. Check microphone access and your transcription settings, then try again.'
       )
+    } finally {
+      startingRef.current = false
     }
   }
 
@@ -81,15 +87,17 @@ function MainApp(): React.JSX.Element {
   const detectorStartRef = useRef<() => void>(() => {})
   useEffect(() => {
     detectorStartRef.current = () => {
-      if (isRecording) return
+      if (isRecording || !onboardingComplete) return
       void startRecording(`Zoom meeting — ${new Date().toLocaleString()}`)
     }
   })
 
   useEffect(() => {
-    window.mintAPI.detector.setEnabled(localStorage.getItem('detectZoomMeetings') !== 'false')
+    window.mintAPI.detector.setEnabled(
+      onboardingComplete && localStorage.getItem('detectZoomMeetings') !== 'false'
+    )
     return window.mintAPI.detector.onStartRecording(() => detectorStartRef.current())
-  }, [])
+  }, [onboardingComplete])
 
   useEffect(() => {
     if (!isRecording) return

@@ -21,9 +21,10 @@ import {
   buildAskContext,
   buildAskPrompt,
   parseCitations,
-  selectMeetings
+  selectMeetings,
+  upsertChat
 } from './services/ask-meetings'
-import { buildNotesPrompt, cleanNotesMarkdown } from './services/notes-generator'
+import { assertUsableNotes, buildNotesPrompt, cleanNotesMarkdown } from './services/notes-generator'
 import { parseNotesMarkdown } from '../shared/notes-markdown'
 import { BUILT_IN_TEMPLATES, DEFAULT_TEMPLATE_ID } from '../shared/note-templates'
 import { LocalStorageService } from './services/local-storage'
@@ -439,9 +440,8 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
       { role: 'user', content: question },
       { role: 'assistant', content: answer, ...(sources && { sources }) }
     )
-    const otherChats = chats.filter((existing) => existing.id !== chat.id)
     await localStorageService.saveChats(
-      existingChat ? chats.map((c) => (c.id === chat.id ? chat : c)) : [chat, ...otherChats]
+      upsertChat(await localStorageService.getChats(), chat, Boolean(existingChat))
     )
     return chat
   })
@@ -479,6 +479,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
         userNotes: await localStorageService.getMyNotes(meetingId)
       })
       const notesMarkdown = cleanNotesMarkdown(await complete(ai, prompt))
+      assertUsableNotes(notesMarkdown)
 
       await localStorageService.saveNotesMarkdown(meetingId, notesMarkdown)
       await localStorageService.setMeetingTemplate(meetingId, template.id)
@@ -593,6 +594,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
     isMeetingActive: isZoomMeetingActive,
     isRecording: () => currentMeetingId !== null,
     onMeetingStarted: () => {
+      if (mainWindow.isDestroyed()) return
       const notification = new Notification({
         title: 'Zoom meeting detected',
         body: 'Click to start recording with MINT.'
@@ -602,6 +604,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
       }
       notification.on('click', () => {
         release()
+        if (mainWindow.isDestroyed()) return
         mainWindow.show()
         mainWindow.focus()
         mainWindow.webContents.send('detector:startRecording')
@@ -613,7 +616,8 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
   })
 
   ipcMain.on('detector:setEnabled', (_event, enabled: unknown) => {
-    meetingDetector.setEnabled(DetectorEnabledSchema.parse(enabled))
+    const parsed = DetectorEnabledSchema.safeParse(enabled)
+    if (parsed.success) meetingDetector.setEnabled(parsed.data)
   })
 
   return { updateCheckerService, meetingDetector }

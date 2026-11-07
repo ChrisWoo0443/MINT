@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest'
+import type { AskChat } from '../src/shared/api-types'
 import {
   askBudgetFor,
   buildAskContext,
   buildAskPrompt,
   parseCitations,
   selectMeetings,
+  upsertChat,
   type MeetingDoc
 } from '../src/main/services/ask-meetings'
 
@@ -118,5 +120,22 @@ describe('askBudgetFor', () => {
     expect(askBudgetFor('ollama')).toBe(12_000)
     expect(askBudgetFor('custom')).toBe(12_000)
     expect(askBudgetFor('openai')).toBe(120_000)
+  })
+})
+
+describe('upsertChat', () => {
+  const makeChat = (id: string): AskChat => ({ id, title: id, createdAt: '', messages: [] })
+  it('puts a new chat first', () => {
+    const result = upsertChat([makeChat('a')], makeChat('b'), false)
+    expect(result.map((chat) => chat.id)).toEqual(['b', 'a'])
+  })
+  it('replaces an existing chat in the fresh list, keeping concurrent additions', () => {
+    const updated = { ...makeChat('a'), title: 'new' }
+    const result = upsertChat([makeChat('c'), makeChat('a')], updated, true)
+    expect(result.map((chat) => chat.title)).toEqual(['c', 'new'])
+  })
+  it('keeps a deleted chat deleted', () => {
+    const result = upsertChat([makeChat('c')], makeChat('a'), true)
+    expect(result.map((chat) => chat.id)).toEqual(['c'])
   })
 })

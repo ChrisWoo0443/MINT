@@ -8,9 +8,13 @@ describe('provider settings helpers', () => {
     expect(listingRequirements('openai')).toEqual({ key: true, url: false })
   })
 
-  it('persists the first model only when none is saved', () => {
-    expect(modelToPersist('', ['llama3', 'mistral'])).toBe('llama3')
-    expect(modelToPersist('mistral', ['llama3'])).toBeUndefined()
-    expect(modelToPersist('', [])).toBeUndefined()
+  it('auto-persists the first model only for providers without a built-in default', () => {
+    expect(modelToPersist('ollama', '', ['llama3', 'mistral'])).toBe('llama3')
+    expect(modelToPersist('custom', '', ['m1'])).toBe('m1')
+    expect(modelToPersist('ollama', 'mistral', ['llama3'])).toBeUndefined()
+    expect(modelToPersist('ollama', '', [])).toBeUndefined()
+    expect(modelToPersist('openai', '', ['babbage'])).toBeUndefined()
+    expect(modelToPersist('anthropic', '', ['x'])).toBeUndefined()
+    expect(modelToPersist('gemini', '', ['embedding-001'])).toBeUndefined()
   })
 })

@@ -53,7 +53,13 @@ export function listingRequirements(provider: AiProvider): { key: boolean; url: 
   }
 }
 
-// First listed model, only when nothing is saved yet.
-export function modelToPersist(savedModel: string, listedModels: string[]): string | undefined {
+// First listed model, only when nothing is saved yet and the provider has no
+// usable built-in default (the others fall back to their own default).
+export function modelToPersist(
+  provider: AiProvider,
+  savedModel: string,
+  listedModels: string[]
+): string | undefined {
+  if (provider !== 'ollama' && provider !== 'custom') return undefined
   return savedModel ? undefined : listedModels[0]
 }

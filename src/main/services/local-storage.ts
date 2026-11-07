@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { join } from 'path'
-import { mkdir, readFile, writeFile, readdir, rm } from 'fs/promises'
+import { mkdir, readFile, writeFile, readdir, rm, copyFile } from 'fs/promises'
 import type {
   AskChat,
   MeetingMetadata,
@@ -111,7 +111,10 @@ export class LocalStorageService {
     const buffer = this.transcriptBuffers.get(meetingId)
     if (buffer && buffer.length > 0) {
       return buffer
-        .map((entry) => `[${this.formatTimestamp(entry.timestampStart)}] ${entry.speaker ?? 'Unknown'}: ${entry.content}`)
+        .map(
+          (entry) =>
+            `[${this.formatTimestamp(entry.timestampStart)}] ${entry.speaker ?? 'Unknown'}: ${entry.content}`
+        )
         .join('\n')
     }
 
@@ -137,10 +140,27 @@ export class LocalStorageService {
   }
 
   async getUserTemplates(): Promise<NoteTemplate[]> {
+    return this.readJsonList<NoteTemplate>('templates.json', 'templates')
+  }
+
+  // Missing file -> []. Unparseable file -> back it up and return [] so the next save can't destroy it.
+  private async readJsonList<Item>(fileName: string, key: string): Promise<Item[]> {
+    const filePath = join(this.storagePath, fileName)
+    let raw: string
     try {
-      const raw = await readFile(join(this.storagePath, 'templates.json'), 'utf-8')
-      return (JSON.parse(raw).templates as NoteTemplate[]) ?? []
-    } catch {
+      raw = await readFile(filePath, 'utf-8')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+        console.error(`[MINT] Can't read ${fileName}:`, error)
+      return []
+    }
+    try {
+      const list = JSON.parse(raw)?.[key]
+      if (!Array.isArray(list)) throw new Error(`${fileName}: ${key} is not an array`)
+      return list as Item[]
+    } catch (error) {
+      console.error(`[MINT] ${fileName} is corrupt, backing it up:`, error)
+      await copyFile(filePath, `${filePath}.corrupt-${Date.now()}`)
       return []
     }
   }
@@ -155,12 +175,7 @@ export class LocalStorageService {
   }
 
   async getChats(): Promise<AskChat[]> {
-    try {
-      const raw = await readFile(join(this.storagePath, 'chats.json'), 'utf-8')
-      return (JSON.parse(raw).chats as AskChat[]) ?? []
-    } catch {
-      return []
-    }
+    return this.readJsonList<AskChat>('chats.json', 'chats')
   }
 
   async saveChats(chats: AskChat[]): Promise<void> {

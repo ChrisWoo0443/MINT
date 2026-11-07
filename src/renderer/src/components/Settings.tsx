@@ -139,7 +139,11 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
       if (cancelled) return
       setAvailableModels(models ?? [])
       const modelKey = `${notesProvider}Model`
-      const firstModel = modelToPersist(localStorage.getItem(modelKey) || '', models ?? [])
+      const firstModel = modelToPersist(
+        notesProvider,
+        localStorage.getItem(modelKey) || '',
+        models ?? []
+      )
       if (firstModel) updateProviderField(modelKey, firstModel)
       setModelStatus(models === null ? 'error' : 'idle')
     }, 600)

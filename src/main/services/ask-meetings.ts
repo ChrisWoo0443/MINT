@@ -1,4 +1,4 @@
-import type { AiProvider, ChatMessage } from '../../shared/api-types'
+import type { AiProvider, AskChat, ChatMessage } from '../../shared/api-types'
 
 export interface MeetingDoc {
   id: string
@@ -178,4 +178,14 @@ export function buildAskPrompt(
 export function parseCitations(answer: string, includedCount: number): number[] {
   const cited = [...answer.matchAll(/\[(\d+)\]/g)].map((match) => Number(match[1]))
   return [...new Set(cited)].filter((n) => n >= 1 && n <= includedCount)
+}
+
+// Merge into a freshly-read list so concurrent sends/deletes aren't clobbered.
+export function upsertChat(
+  freshChats: AskChat[],
+  updatedChat: AskChat,
+  wasExisting: boolean
+): AskChat[] {
+  if (!wasExisting) return [updatedChat, ...freshChats.filter((chat) => chat.id !== updatedChat.id)]
+  return freshChats.map((chat) => (chat.id === updatedChat.id ? updatedChat : chat))
 }
