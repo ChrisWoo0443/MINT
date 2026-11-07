@@ -146,8 +146,13 @@ export function LiveRecording({ meetingId, onStop }: LiveRecordingProps): React.
         <button
           className="stop-button"
           onClick={async () => {
-            await myNotesSaverRef.current?.flush()
-            onStop()
+            try {
+              await myNotesSaverRef.current?.flush()
+            } catch {
+              // Stop must always stop; the editor shows the save error.
+            } finally {
+              onStop()
+            }
           }}
         >
           Stop Recording

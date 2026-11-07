@@ -15,6 +15,17 @@ import {
 } from '../src/main/ipc-schemas'
 
 describe('MeetingIdSchema', () => {
+  it('MeetingIdSchema rejects path traversal', () => {
+    for (const badId of ['../x', 'a/b', '..', 'a\\b']) {
+      expect(() => MeetingIdSchema.parse(badId)).toThrow()
+    }
+  })
+
+  it('MeetingIdSchema accepts createMeeting ids', () => {
+    const id = '2026-11-06T23-21-14_weekly-sync'
+    expect(MeetingIdSchema.parse(id)).toBe(id)
+  })
+
   it('accepts non-empty string', () => {
     expect(MeetingIdSchema.parse('abc-123')).toBe('abc-123')
   })

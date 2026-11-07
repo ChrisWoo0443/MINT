@@ -189,7 +189,7 @@ export function MeetingDetail({
     setIsGenerating(true)
     setGenerateError(null)
     try {
-      await myNotesSaverRef.current?.flush()
+      await myNotesSaverRef.current?.flush().catch(() => {})
       const generatedNotes = await window.mintAPI.generateNotes({
         meetingId,
         templateId: selectedTemplateId,
