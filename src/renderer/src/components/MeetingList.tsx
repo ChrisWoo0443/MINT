@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MeetingCard } from './MeetingCard'
 import { AskSourceButtons } from './AskPage'
 import { getAiConfig } from '../lib/ai-config'
+import { isCurrentQuery } from '../lib/ask-state'
 import type { AskChat } from '../../../shared/api-types'
 
 interface TagDefinition {
@@ -92,6 +93,7 @@ export function MeetingList({
   const [quickAnswer, setQuickAnswer] = useState<AskChat | null>(null)
   const [asking, setAsking] = useState(false)
   const [askError, setAskError] = useState<string | null>(null)
+  const searchQueryRef = useRef(searchQuery)
   const dragCounters = useRef(new Map<string, number>())
   const transcriptionProvider = localStorage.getItem('transcriptionProvider') || 'local'
   const canRecord =
@@ -110,6 +112,13 @@ export function MeetingList({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData()
   }, [loadData])
+
+  useEffect(() => {
+    searchQueryRef.current = searchQuery
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setQuickAnswer(null)
+    setAskError(null)
+  }, [searchQuery])
 
   useEffect(() => {
     const trimmed = searchQuery.trim()
@@ -151,9 +160,12 @@ export function MeetingList({
     setAskError(null)
     setQuickAnswer(null)
     try {
-      setQuickAnswer(await window.mintAPI.ask.send({ question, ai: getAiConfig() }))
+      const answer = await window.mintAPI.ask.send({ question, ai: getAiConfig() })
+      if (isCurrentQuery(question, searchQueryRef.current)) setQuickAnswer(answer)
     } catch (error) {
-      setAskError(error instanceof Error ? error.message : 'Unable to get an answer. Try again.')
+      if (isCurrentQuery(question, searchQueryRef.current)) {
+        setAskError(error instanceof Error ? error.message : 'Unable to get an answer. Try again.')
+      }
     } finally {
       setAsking(false)
     }
@@ -377,6 +389,7 @@ export function MeetingList({
         <input
           type="search"
           aria-label="Search meetings"
+          maxLength={4000}
           placeholder="Search meetings, transcripts, and notes…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}

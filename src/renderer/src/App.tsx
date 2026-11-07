@@ -118,6 +118,7 @@ function MainApp(): React.JSX.Element {
       return (
         <AskPage
           initialChatId={askChatId}
+          onActiveChatChange={setAskChatId}
           onOpenMeeting={(meetingId) => {
             setSelectedMeetingId(meetingId)
             setHighlightQuery(null)

@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AskChat, AskSource } from '../../../shared/api-types'
 import { getAiConfig } from '../lib/ai-config'
+import {
+  isPendingVisible,
+  shouldAdoptCompletedChat,
+  shouldClearInput,
+  type PendingAsk
+} from '../lib/ask-state'
 
 interface AskPageProps {
   initialChatId: string | null
   onOpenMeeting: (meetingId: string) => void
+  onActiveChatChange?: (chatId: string | null) => void
 }
 
 export function AskSourceButtons({
@@ -32,15 +39,31 @@ export function AskSourceButtons({
   )
 }
 
-export function AskPage({ initialChatId, onOpenMeeting }: AskPageProps): React.JSX.Element {
+export function AskPage({
+  initialChatId,
+  onOpenMeeting,
+  onActiveChatChange
+}: AskPageProps): React.JSX.Element {
   const [chats, setChats] = useState<AskChat[]>([])
   const [activeChatId, setActiveChatId] = useState<string | null>(initialChatId)
   const [question, setQuestion] = useState('')
-  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null)
+  const [pending, setPending] = useState<PendingAsk | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const conversationEndRef = useRef<HTMLDivElement>(null)
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? null
-  const isSending = pendingQuestion !== null
+  const isSending = pending !== null
+  const showPending = isPendingVisible(pending, activeChatId)
+  const activeChatIdRef = useRef(activeChatId)
+  const questionRef = useRef(question)
+
+  useEffect(() => {
+    activeChatIdRef.current = activeChatId
+    onActiveChatChange?.(activeChatId)
+  }, [activeChatId, onActiveChatChange])
+
+  useEffect(() => {
+    questionRef.current = question
+  }, [question])
 
   useEffect(() => {
     window.mintAPI.ask
@@ -51,26 +74,30 @@ export function AskPage({ initialChatId, onOpenMeeting }: AskPageProps): React.J
 
   useEffect(() => {
     conversationEndRef.current?.scrollIntoView?.({ block: 'end' })
-  }, [activeChat?.messages.length, isSending])
+  }, [activeChat?.messages.length, showPending])
 
   const sendQuestion = async (): Promise<void> => {
     const trimmedQuestion = question.trim()
     if (!trimmedQuestion || isSending) return
+    const sendingChatId = activeChatId
     setErrorMessage(null)
-    setPendingQuestion(trimmedQuestion)
+    setPending({ chatId: sendingChatId, question: trimmedQuestion })
     try {
       const updatedChat = await window.mintAPI.ask.send({
-        chatId: activeChatId ?? undefined,
+        chatId: sendingChatId ?? undefined,
         question: trimmedQuestion,
         ai: getAiConfig()
       })
       setChats((previous) => [updatedChat, ...previous.filter((chat) => chat.id !== updatedChat.id)])
-      setActiveChatId(updatedChat.id)
-      setQuestion('')
+      const stillThere = activeChatIdRef.current
+      if (shouldClearInput(sendingChatId, stillThere, trimmedQuestion, questionRef.current)) {
+        setQuestion('')
+      }
+      if (shouldAdoptCompletedChat(sendingChatId, stillThere)) setActiveChatId(updatedChat.id)
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Unable to get an answer. Try again.')
     } finally {
-      setPendingQuestion(null)
+      setPending(null)
     }
   }
 
@@ -81,9 +108,13 @@ export function AskPage({ initialChatId, onOpenMeeting }: AskPageProps): React.J
       confirmLabel: 'Delete Chat'
     })
     if (!confirmed) return
-    await window.mintAPI.ask.deleteChat(chat.id)
-    setChats((previous) => previous.filter((existing) => existing.id !== chat.id))
-    if (activeChatId === chat.id) setActiveChatId(null)
+    try {
+      await window.mintAPI.ask.deleteChat(chat.id)
+      setChats((previous) => previous.filter((existing) => existing.id !== chat.id))
+      if (activeChatIdRef.current === chat.id) setActiveChatId(null)
+    } catch {
+      setErrorMessage('Unable to delete the chat. Try again.')
+    }
   }
 
   return (
@@ -124,7 +155,7 @@ export function AskPage({ initialChatId, onOpenMeeting }: AskPageProps): React.J
       </aside>
       <section className="ask-conversation" aria-label="Conversation">
         <div className="ask-messages">
-          {!activeChat && !isSending && (
+          {!activeChat && !showPending && (
             <p className="ask-empty">Ask a question about your meetings.</p>
           )}
           {activeChat?.messages.map((message, index) => (
@@ -135,13 +166,13 @@ export function AskPage({ initialChatId, onOpenMeeting }: AskPageProps): React.J
               )}
             </div>
           ))}
-          {pendingQuestion && (
+          {showPending && pending && (
             <div className="ask-message ask-message-user">
-              <p className="ask-message-text">{pendingQuestion}</p>
+              <p className="ask-message-text">{pending.question}</p>
             </div>
           )}
           <div role="status" className="ask-status">
-            {isSending && 'Thinking…'}
+            {showPending && 'Thinking…'}
           </div>
           <div role="alert">{errorMessage && <p className="error">{errorMessage}</p>}</div>
           <div ref={conversationEndRef} />
@@ -161,7 +192,7 @@ export function AskPage({ initialChatId, onOpenMeeting }: AskPageProps): React.J
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault()
                 sendQuestion()
               }
