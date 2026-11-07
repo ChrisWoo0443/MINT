@@ -45,6 +45,52 @@ function MainApp(): React.JSX.Element {
     () => localStorage.getItem('onboardingComplete') === 'true'
   )
 
+  const startRecording = async (title: string): Promise<void> => {
+    setStartError(null)
+    try {
+      const userName = localStorage.getItem('displayName') || 'You'
+      const transcriptionProvider =
+        (localStorage.getItem('transcriptionProvider') as 'local' | 'deepgram' | null) ?? 'local'
+      const whisperModel =
+        (localStorage.getItem('whisperModel') as
+          | 'tiny.en'
+          | 'base.en'
+          | 'small.en'
+          | 'medium.en'
+          | null) ?? 'small.en'
+      const startedMeetingId = await window.mintAPI.startRecording({
+        title,
+        userName,
+        micDeviceId: localStorage.getItem('micDeviceId') || undefined,
+        deepgramApiKey: localStorage.getItem('deepgramApiKey') || undefined,
+        transcriptionProvider,
+        whisperModel
+      })
+      setRecordingMeetingId(startedMeetingId)
+      setIsRecording(true)
+      setView('recording')
+    } catch (error) {
+      console.error('Failed to start recording:', error)
+      setStartError(
+        'Unable to start recording. Check microphone access and your transcription settings, then try again.'
+      )
+    }
+  }
+
+  // The detector callback is registered once, so it reads the latest state through a ref.
+  const detectorStartRef = useRef<() => void>(() => {})
+  useEffect(() => {
+    detectorStartRef.current = () => {
+      if (isRecording) return
+      void startRecording(`Zoom meeting — ${new Date().toLocaleString()}`)
+    }
+  })
+
+  useEffect(() => {
+    window.mintAPI.detector.setEnabled(localStorage.getItem('detectZoomMeetings') !== 'false')
+    return window.mintAPI.detector.onStartRecording(() => detectorStartRef.current())
+  }, [])
+
   useEffect(() => {
     if (!isRecording) return
 
@@ -158,39 +204,7 @@ function MainApp(): React.JSX.Element {
           setView('detail')
         }}
         startError={startError}
-        onStartRecording={async () => {
-          setStartError(null)
-          try {
-            const defaultTitle = `Meeting — ${new Date().toLocaleString()}`
-            const userName = localStorage.getItem('displayName') || 'You'
-            const transcriptionProvider =
-              (localStorage.getItem('transcriptionProvider') as 'local' | 'deepgram' | null) ??
-              'local'
-            const whisperModel =
-              (localStorage.getItem('whisperModel') as
-                | 'tiny.en'
-                | 'base.en'
-                | 'small.en'
-                | 'medium.en'
-                | null) ?? 'small.en'
-            const startedMeetingId = await window.mintAPI.startRecording({
-              title: defaultTitle,
-              userName,
-              micDeviceId: localStorage.getItem('micDeviceId') || undefined,
-              deepgramApiKey: localStorage.getItem('deepgramApiKey') || undefined,
-              transcriptionProvider,
-              whisperModel
-            })
-            setRecordingMeetingId(startedMeetingId)
-            setIsRecording(true)
-            setView('recording')
-          } catch (error) {
-            console.error('Failed to start recording:', error)
-            setStartError(
-              'Unable to start recording. Check microphone access and your transcription settings, then try again.'
-            )
-          }
-        }}
+        onStartRecording={() => startRecording(`Meeting — ${new Date().toLocaleString()}`)}
       />
     )
   }

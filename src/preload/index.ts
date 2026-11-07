@@ -131,6 +131,19 @@ const mintAPI: MintAPI = {
     }
   },
 
+  detector: {
+    setEnabled: (enabled: boolean) => ipcRenderer.send('detector:setEnabled', enabled),
+    onStartRecording: (callback: () => void) => {
+      const listener = (): void => {
+        callback()
+      }
+      ipcRenderer.on('detector:startRecording', listener)
+      return () => {
+        ipcRenderer.removeListener('detector:startRecording', listener)
+      }
+    }
+  },
+
   showOverlay: () => ipcRenderer.send('overlay:show'),
   hideOverlay: () => ipcRenderer.send('overlay:hide'),
   destroyOverlay: () => ipcRenderer.send('overlay:destroy'),

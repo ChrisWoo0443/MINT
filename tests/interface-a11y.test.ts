@@ -289,6 +289,15 @@ describe('component markup', () => {
     expect(markup).toContain('>AI Provider</h3>')
   })
 
+  it('Settings has a Detect Zoom meetings toggle', async () => {
+    const { Settings } = await import('../src/renderer/src/components/Settings')
+    const markup = render(Settings, { onRerunOnboarding: () => {}, onResetApp: () => {} })
+    expect(markup).toMatch(
+      /<label[^>]*>\s*<input[^>]*type="checkbox"[^>]*checked[^>]*\/?>\s*Detect Zoom meetings/
+    )
+    expect(markup).toContain('Nothing records until you click it.')
+  })
+
   it('Settings has a template section and no custom prompt textarea', async () => {
     const { Settings } = await import('../src/renderer/src/components/Settings')
     const markup = render(Settings, { onRerunOnboarding: () => {}, onResetApp: () => {} })

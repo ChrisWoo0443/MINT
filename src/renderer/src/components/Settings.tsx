@@ -85,6 +85,9 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
   const [modelStatus, setModelStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [tags, setTags] = useState<TagDefinition[]>([])
   const [updateStatus, setUpdateStatus] = useState<UpdateStatusPayload>({ kind: 'idle' })
+  const [detectZoomMeetings, setDetectZoomMeetings] = useState<boolean>(
+    () => localStorage.getItem('detectZoomMeetings') !== 'false'
+  )
   const [autoCheckUpdates, setAutoCheckUpdates] = useState<boolean>(
     () => localStorage.getItem('autoCheckUpdates') !== 'false'
   )
@@ -218,6 +221,12 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
 
   const handleCheckForUpdates = async (): Promise<void> => {
     await window.mintAPI.updates.checkNow()
+  }
+
+  const handleToggleDetectZoom = (enabled: boolean): void => {
+    setDetectZoomMeetings(enabled)
+    localStorage.setItem('detectZoomMeetings', enabled ? 'true' : 'false')
+    window.mintAPI.detector.setEnabled(enabled)
   }
 
   const handleToggleAutoCheck = async (enabled: boolean): Promise<void> => {
@@ -549,6 +558,21 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
           />
           Automatically check for updates
         </label>
+      </section>
+
+      <section>
+        <h3>Meeting detection</h3>
+        <label className="updates-auto-check">
+          <input
+            type="checkbox"
+            checked={detectZoomMeetings}
+            onChange={(e) => handleToggleDetectZoom(e.target.checked)}
+          />
+          Detect Zoom meetings
+        </label>
+        <p className="settings-hint">
+          Shows a notification when a Zoom call starts. Nothing records until you click it.
+        </p>
       </section>
 
       <section>

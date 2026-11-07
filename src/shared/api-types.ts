@@ -210,6 +210,10 @@ export interface MintAPI {
     openExternal: (url: string) => Promise<void>
     onStatus: (callback: (status: UpdateStatusPayload) => void) => () => void
   }
+  detector: {
+    setEnabled: (enabled: boolean) => void
+    onStartRecording: (callback: () => void) => () => void
+  }
   showOverlay: () => void
   hideOverlay: () => void
   destroyOverlay: () => void

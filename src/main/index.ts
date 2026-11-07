@@ -89,11 +89,12 @@ app.whenReady().then(() => {
   })
 
   const mainWindow = createWindow()
-  const { updateCheckerService } = registerIpcHandlers(mainWindow)
+  const { updateCheckerService, meetingDetector } = registerIpcHandlers(mainWindow)
   updateCheckerService.start()
 
   app.on('before-quit', () => {
     updateCheckerService.stop()
+    meetingDetector.stop()
   })
 
   ipcMain.on('overlay:show', () => {

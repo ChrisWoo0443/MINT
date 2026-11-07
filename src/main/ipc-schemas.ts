@@ -169,3 +169,5 @@ export const ConfirmDialogArgsSchema = z.object({
   detail: z.string().max(MAX_PATH_LEN),
   confirmLabel: z.string().min(1).max(64)
 })
+
+export const DetectorEnabledSchema = z.boolean()

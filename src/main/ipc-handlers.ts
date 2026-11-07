@@ -1,7 +1,17 @@
-import { app, clipboard, ipcMain, BrowserWindow, dialog, shell, webContents } from 'electron'
+import {
+  app,
+  clipboard,
+  ipcMain,
+  BrowserWindow,
+  dialog,
+  Notification,
+  shell,
+  webContents
+} from 'electron'
 import { join } from 'node:path'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { buildExportMarkdown, markdownToHtml } from './services/export'
+import { MeetingDetector, isZoomMeetingActive } from './services/meeting-detector'
 import { AudioCaptureService } from './services/audio-capture'
 import { AudioTeeService } from './services/audiotee'
 import { DeepgramService } from './services/deepgram'
@@ -43,11 +53,13 @@ import {
   SaveMyNotesArgsSchema,
   ExportMeetingArgsSchema,
   SearchQuerySchema,
+  DetectorEnabledSchema,
   ConfirmDialogArgsSchema
 } from './ipc-schemas'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): {
   updateCheckerService: UpdateCheckerService
+  meetingDetector: MeetingDetector
 } {
   function broadcast(channel: string, payload: unknown): void {
     for (const wc of webContents.getAllWebContents()) {
@@ -575,5 +587,34 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
     await shell.openPath(ShellPathSchema.parse(appPath))
   })
 
-  return { updateCheckerService }
+  // Held until clicked/closed so macOS click handlers aren't lost to garbage collection.
+  let pendingZoomNotification: Notification | null = null
+  const meetingDetector = new MeetingDetector({
+    isMeetingActive: isZoomMeetingActive,
+    isRecording: () => currentMeetingId !== null,
+    onMeetingStarted: () => {
+      const notification = new Notification({
+        title: 'Zoom meeting detected',
+        body: 'Click to start recording with MINT.'
+      })
+      const release = (): void => {
+        if (pendingZoomNotification === notification) pendingZoomNotification = null
+      }
+      notification.on('click', () => {
+        release()
+        mainWindow.show()
+        mainWindow.focus()
+        mainWindow.webContents.send('detector:startRecording')
+      })
+      notification.on('close', release)
+      pendingZoomNotification = notification
+      notification.show()
+    }
+  })
+
+  ipcMain.on('detector:setEnabled', (_event, enabled: unknown) => {
+    meetingDetector.setEnabled(DetectorEnabledSchema.parse(enabled))
+  })
+
+  return { updateCheckerService, meetingDetector }
 }
