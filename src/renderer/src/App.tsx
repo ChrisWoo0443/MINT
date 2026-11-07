@@ -3,10 +3,11 @@ import { MeetingList } from './components/MeetingList'
 import { MeetingDetail } from './components/MeetingDetail'
 import { LiveRecording } from './components/LiveRecording'
 import { OverlayRecording } from './components/OverlayRecording'
+import { AskPage } from './components/AskPage'
 import { Settings } from './components/Settings'
 import { AudioSetup } from './components/AudioSetup'
 
-type View = 'meetings' | 'recording' | 'detail' | 'settings'
+type View = 'meetings' | 'recording' | 'detail' | 'ask' | 'settings'
 
 const isOverlay = new URLSearchParams(window.location.search).get('overlay') === '1'
 
@@ -31,6 +32,8 @@ function App(): React.JSX.Element {
 function MainApp(): React.JSX.Element {
   const [view, setView] = useState<View>('meetings')
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null)
+  const [askChatId, setAskChatId] = useState<string | null>(null)
+  const [detailReturnView, setDetailReturnView] = useState<View>('meetings')
   const [highlightQuery, setHighlightQuery] = useState<string | null>(null)
   const [meetingListKey, setMeetingListKey] = useState(0)
   const [isRecording, setIsRecording] = useState(false)
@@ -106,7 +109,21 @@ function MainApp(): React.JSX.Element {
         <MeetingDetail
           meetingId={selectedMeetingId}
           highlightQuery={highlightQuery}
-          onBack={() => setView('meetings')}
+          onBack={() => setView(detailReturnView)}
+        />
+      )
+    }
+
+    if (view === 'ask') {
+      return (
+        <AskPage
+          initialChatId={askChatId}
+          onOpenMeeting={(meetingId) => {
+            setSelectedMeetingId(meetingId)
+            setHighlightQuery(null)
+            setDetailReturnView('ask')
+            setView('detail')
+          }}
         />
       )
     }
@@ -129,7 +146,12 @@ function MainApp(): React.JSX.Element {
     return (
       <MeetingList
         key={meetingListKey}
+        onContinueInAsk={(chatId) => {
+          setAskChatId(chatId)
+          setView('ask')
+        }}
         onSelectMeeting={(meetingId, searchQuery) => {
+          setDetailReturnView('meetings')
           setSelectedMeetingId(meetingId)
           setHighlightQuery(searchQuery && searchQuery.length > 0 ? searchQuery : null)
           setView('detail')
@@ -172,7 +194,9 @@ function MainApp(): React.JSX.Element {
     )
   }
 
-  const isMeetingsView = view === 'meetings' || view === 'detail' || view === 'recording'
+  const isAskView = view === 'ask' || (view === 'detail' && detailReturnView === 'ask')
+  const isMeetingsView =
+    view === 'meetings' || view === 'recording' || (view === 'detail' && !isAskView)
 
   return (
     <>
@@ -184,6 +208,16 @@ function MainApp(): React.JSX.Element {
             onClick={() => setView('meetings')}
           >
             Meetings
+          </button>
+          <button
+            className={isAskView ? 'active' : ''}
+            aria-current={isAskView ? 'page' : undefined}
+            onClick={() => {
+              setAskChatId(null)
+              setView('ask')
+            }}
+          >
+            Ask
           </button>
           <button
             className={view === 'settings' ? 'active' : ''}

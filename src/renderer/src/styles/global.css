@@ -1815,3 +1815,177 @@ button.meeting-section-label {
   font-size: 12px;
   color: var(--color-danger);
 }
+
+/* ============================================================
+   ASK
+   ============================================================ */
+.meeting-search {
+  display: flex;
+  gap: 8px;
+}
+
+.meeting-search input {
+  flex: 1;
+}
+
+.quick-ask-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+}
+
+.quick-ask-status:empty {
+  display: none;
+}
+
+.ask-page {
+  display: flex;
+  gap: 16px;
+  height: calc(100vh - 64px);
+}
+
+.ask-chat-list {
+  width: 180px;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.ask-chat-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ask-chat-list li {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-md);
+}
+
+.ask-chat-list li.active,
+.ask-chat-list li:hover {
+  background: var(--color-bg-elevated);
+}
+
+.ask-chat-list li button {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.ask-chat-title {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 8px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ask-chat-delete {
+  padding: 4px 8px;
+}
+
+.ask-conversation {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ask-messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ask-empty {
+  color: var(--color-text-secondary);
+}
+
+.ask-message {
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+  max-width: 85%;
+}
+
+.ask-message-user {
+  align-self: flex-end;
+  background: var(--color-bg-elevated);
+}
+
+.ask-message-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ask-status:empty {
+  display: none;
+}
+
+.ask-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ask-sources-label {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.ask-source-button {
+  padding: 4px 10px;
+  font-size: 12px;
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+}
+
+.ask-source-button:hover {
+  background: var(--color-bg-hover);
+}
+
+.ask-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.ask-form textarea {
+  flex: 1;
+  resize: none;
+}
+
+.ask-form textarea {
+  font-family: var(--font-family);
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-input);
+  color: var(--color-text-primary);
+}
+
+.ask-form textarea:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}

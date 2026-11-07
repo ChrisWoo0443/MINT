@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MeetingCard } from './MeetingCard'
+import { AskSourceButtons } from './AskPage'
+import { getAiConfig } from '../lib/ai-config'
+import type { AskChat } from '../../../shared/api-types'
 
 interface TagDefinition {
   id: string
@@ -24,6 +27,7 @@ interface CustomSection {
 interface MeetingListProps {
   onSelectMeeting: (meetingId: string, searchQuery?: string) => void
   onStartRecording: () => void
+  onContinueInAsk: (chatId: string) => void
   startError?: string | null
 }
 
@@ -62,6 +66,7 @@ function saveJson(key: string, value: unknown): void {
 export function MeetingList({
   onSelectMeeting,
   onStartRecording,
+  onContinueInAsk,
   startError = null
 }: MeetingListProps): React.JSX.Element {
   const [meetings, setMeetings] = useState<Meeting[]>([])
@@ -84,6 +89,9 @@ export function MeetingList({
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<Meeting[] | null>(null)
   const [searching, setSearching] = useState(false)
+  const [quickAnswer, setQuickAnswer] = useState<AskChat | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [askError, setAskError] = useState<string | null>(null)
   const dragCounters = useRef(new Map<string, number>())
   const transcriptionProvider = localStorage.getItem('transcriptionProvider') || 'local'
   const canRecord =
@@ -135,6 +143,23 @@ export function MeetingList({
       clearTimeout(handle)
     }
   }, [searchQuery, meetings])
+
+  const askAboutQuery = async (): Promise<void> => {
+    const question = searchQuery.trim()
+    if (!question || asking) return
+    setAsking(true)
+    setAskError(null)
+    setQuickAnswer(null)
+    try {
+      setQuickAnswer(await window.mintAPI.ask.send({ question, ai: getAiConfig() }))
+    } catch (error) {
+      setAskError(error instanceof Error ? error.message : 'Unable to get an answer. Try again.')
+    } finally {
+      setAsking(false)
+    }
+  }
+
+  const quickAnswerMessage = quickAnswer?.messages[quickAnswer.messages.length - 1]
 
   const dateSectionSet = useMemo(() => new Set(DATE_SECTION_ORDER), [])
 
@@ -351,11 +376,31 @@ export function MeetingList({
       <div className="meeting-search">
         <input
           type="search"
+          aria-label="Search meetings"
           placeholder="Search meetings, transcripts, and notes…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
+        <button type="button" onClick={askAboutQuery} disabled={!searchQuery.trim() || asking}>
+          Ask AI
+        </button>
       </div>
+      <div role="status" className="quick-ask-status">
+        {asking && 'Thinking…'}
+      </div>
+      <div role="alert">{askError && <p className="error">{askError}</p>}</div>
+      {quickAnswer && quickAnswerMessage && (
+        <div className="quick-ask-card">
+          <p className="ask-message-text">{quickAnswerMessage.content}</p>
+          <AskSourceButtons
+            sources={quickAnswerMessage.sources ?? []}
+            onOpenMeeting={(meetingId) => onSelectMeeting(meetingId)}
+          />
+          <button type="button" onClick={() => onContinueInAsk(quickAnswer.id)}>
+            Continue in Ask
+          </button>
+        </div>
+      )}
       {meetings.length === 0 ? (
         <p>No meetings yet. Start your first recording.</p>
       ) : searchResults !== null ? (

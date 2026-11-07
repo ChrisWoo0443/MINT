@@ -251,6 +251,7 @@ describe('component markup', () => {
     const markup = render(MeetingList, {
       onSelectMeeting: () => {},
       onStartRecording: () => {},
+      onContinueInAsk: () => {},
       startError: 'Unable to start recording.'
     })
     // Section headers only render once meetings load in an effect, which SSR never runs.
@@ -339,6 +340,30 @@ describe('component markup', () => {
     expect(markup).toContain('>Check for Updates</button>')
   })
 
+  it('App sidebar has Ask between Meetings and Settings', async () => {
+    storage.set('onboardingComplete', 'true')
+    const { default: App } = await import('../src/renderer/src/App')
+    expect(render(App, {})).toMatch(/>Meetings<\/button><button[^>]*>Ask<\/button><button[^>]*>Settings</)
+  })
+
+  it('AskPage labels its question input and New chat button', async () => {
+    const { AskPage } = await import('../src/renderer/src/components/AskPage')
+    const markup = render(AskPage, { initialChatId: null, onOpenMeeting: () => {} })
+    expect(markup).toMatch(/<textarea[^>]*aria-label="Your question"/)
+    expect(markup).toContain('>New chat</button>')
+  })
+
+  it('MeetingList shows an Ask AI button next to search', async () => {
+    const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
+    const markup = render(MeetingList, {
+      onSelectMeeting: () => {},
+      onStartRecording: () => {},
+      onContinueInAsk: () => {}
+    })
+    expect(markup).toMatch(/<button[^>]*disabled[^>]*>Ask AI<\/button>/)
+    expect(markup).toContain('aria-label="Search meetings"')
+  })
+
   it('App makes the main region focusable for view changes', async () => {
     storage.set('onboardingComplete', 'true')
     const { default: App } = await import('../src/renderer/src/App')
@@ -350,6 +375,7 @@ describe('document and source text', () => {
   const rendererSources = [
     'App.tsx',
     ...[
+      'AskPage',
       'AudioSetup',
       'LiveRecording',
       'MeetingCard',
