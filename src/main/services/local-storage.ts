@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { join } from 'path'
 import { mkdir, readFile, writeFile, readdir, rm } from 'fs/promises'
 import type {
+  AskChat,
   MeetingMetadata,
   NoteData,
   NoteTemplate,
@@ -149,6 +150,24 @@ export class LocalStorageService {
     await writeFile(
       join(this.storagePath, 'templates.json'),
       JSON.stringify({ templates }, null, 2),
+      'utf-8'
+    )
+  }
+
+  async getChats(): Promise<AskChat[]> {
+    try {
+      const raw = await readFile(join(this.storagePath, 'chats.json'), 'utf-8')
+      return (JSON.parse(raw).chats as AskChat[]) ?? []
+    } catch {
+      return []
+    }
+  }
+
+  async saveChats(chats: AskChat[]): Promise<void> {
+    await this.ensureStorageDir()
+    await writeFile(
+      join(this.storagePath, 'chats.json'),
+      JSON.stringify({ chats }, null, 2),
       'utf-8'
     )
   }

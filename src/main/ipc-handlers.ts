@@ -6,6 +6,13 @@ import { AudioCaptureService } from './services/audio-capture'
 import { AudioTeeService } from './services/audiotee'
 import { DeepgramService } from './services/deepgram'
 import { complete, listModels as listAiModels } from './services/ai-client'
+import {
+  askBudgetFor,
+  buildAskContext,
+  buildAskPrompt,
+  parseCitations,
+  selectMeetings
+} from './services/ask-meetings'
 import { buildNotesPrompt, cleanNotesMarkdown } from './services/notes-generator'
 import { parseNotesMarkdown } from '../shared/notes-markdown'
 import { BUILT_IN_TEMPLATES, DEFAULT_TEMPLATE_ID } from '../shared/note-templates'
@@ -15,7 +22,7 @@ import { LocalWhisperService } from './services/local-whisper'
 import { WhisperEngine } from './services/whisper-engine'
 import type { TranscriptionService } from './services/transcription'
 import { UpdateCheckerService, type UpdateStatus } from './services/update-checker'
-import type { TranscriptionDegradedEvent } from '../shared/api-types'
+import type { AskChat, TranscriptionDegradedEvent } from '../shared/api-types'
 import { z } from 'zod'
 import {
   MeetingIdSchema,
@@ -29,6 +36,8 @@ import {
   GenerateNotesArgsSchema,
   UserTemplatesSchema,
   AiConfigSchema,
+  AskSendArgsSchema,
+  ChatIdSchema,
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
   SaveMyNotesArgsSchema,
@@ -362,6 +371,68 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
   ipcMain.handle('templates:save', async (_event, userTemplates: unknown) =>
     localStorageService.saveUserTemplates(UserTemplatesSchema.parse(userTemplates))
   )
+
+  ipcMain.handle('ask:listChats', () => localStorageService.getChats())
+
+  ipcMain.handle('ask:deleteChat', async (_event, rawChatId: unknown) => {
+    const chatId = ChatIdSchema.parse(rawChatId)
+    const chats = await localStorageService.getChats()
+    await localStorageService.saveChats(chats.filter((chat) => chat.id !== chatId))
+  })
+
+  ipcMain.handle('ask:send', async (_event, rawArgs: unknown): Promise<AskChat> => {
+    const { chatId, question, ai } = AskSendArgsSchema.parse(rawArgs)
+    const chats = await localStorageService.getChats()
+    const existingChat = chatId ? chats.find((chat) => chat.id === chatId) : undefined
+    if (chatId && !existingChat) throw new Error('That chat no longer exists. Start a new chat.')
+    const chat: AskChat = existingChat
+      ? { ...existingChat, messages: [...existingChat.messages] }
+      : {
+          id: `chat-${Date.now()}`,
+          title: question.length > 60 ? `${question.slice(0, 59)}…` : question,
+          createdAt: new Date().toISOString(),
+          messages: []
+        }
+
+    const meetings = await localStorageService.listMeetings()
+    let answer: string
+    let sources: { meetingId: string; title: string; startedAt: string }[] | undefined
+    if (meetings.length === 0) {
+      answer = 'You don’t have any meetings yet.'
+    } else {
+      const docs = await Promise.all(
+        meetings.map(async (meeting) => ({
+          id: meeting.id,
+          title: meeting.title,
+          startedAt: meeting.startedAt,
+          notes: await localStorageService.getRawNotes(meeting.id),
+          myNotes: await localStorageService.getMyNotes(meeting.id),
+          transcript: await localStorageService.getFullTranscript(meeting.id)
+        }))
+      )
+      const previousQuestion = chat.messages.filter((m) => m.role === 'user').at(-1)?.content ?? ''
+      const selected = selectMeetings(`${question} ${previousQuestion}`, docs)
+      const { context, included } = buildAskContext(selected, askBudgetFor(ai.provider))
+      answer = await complete(ai, buildAskPrompt(question, context, chat.messages))
+      const citedNumbers = parseCitations(answer, included.length)
+      const sourceDocs = citedNumbers.length ? citedNumbers.map((n) => included[n - 1]) : included
+      sources = sourceDocs.map(({ id, title, startedAt }) => ({
+        meetingId: id,
+        title,
+        startedAt
+      }))
+    }
+
+    chat.messages.push(
+      { role: 'user', content: question },
+      { role: 'assistant', content: answer, ...(sources && { sources }) }
+    )
+    const otherChats = chats.filter((existing) => existing.id !== chat.id)
+    await localStorageService.saveChats(
+      existingChat ? chats.map((c) => (c.id === chat.id ? chat : c)) : [chat, ...otherChats]
+    )
+    return chat
+  })
 
   ipcMain.handle('meetings:generateNotes', async (_event, rawArgs: unknown) => {
     const { meetingId, templateId, ai } = GenerateNotesArgsSchema.parse(rawArgs)

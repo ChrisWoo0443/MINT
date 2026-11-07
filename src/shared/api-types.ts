@@ -49,6 +49,25 @@ export interface TemplateSection {
   description: string
 }
 
+export interface AskSource {
+  meetingId: string
+  title: string
+  startedAt: string
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+  sources?: AskSource[]
+}
+
+export interface AskChat {
+  id: string
+  title: string
+  createdAt: string
+  messages: ChatMessage[]
+}
+
 export interface NoteTemplate {
   id: string
   name: string
@@ -169,6 +188,11 @@ export interface MintAPI {
   }) => Promise<NoteData>
   listTemplates: () => Promise<NoteTemplate[]>
   saveTemplates: (userTemplates: NoteTemplate[]) => Promise<void>
+  ask: {
+    listChats: () => Promise<AskChat[]>
+    send: (args: { chatId?: string; question: string; ai: AiConfig }) => Promise<AskChat>
+    deleteChat: (chatId: string) => Promise<void>
+  }
   whisper: {
     listModels: () => Promise<WhisperModelInfo[]>
     getModelStatus: (name: WhisperModelName) => Promise<WhisperModelStatus>

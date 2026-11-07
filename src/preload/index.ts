@@ -84,6 +84,12 @@ const mintAPI: MintAPI = {
   listTemplates: () => ipcRenderer.invoke('templates:list'),
   saveTemplates: (userTemplates: NoteTemplate[]) =>
     ipcRenderer.invoke('templates:save', userTemplates),
+  ask: {
+    listChats: () => ipcRenderer.invoke('ask:listChats'),
+    send: (args: { chatId?: string; question: string; ai: AiConfig }) =>
+      ipcRenderer.invoke('ask:send', args),
+    deleteChat: (chatId: string) => ipcRenderer.invoke('ask:deleteChat', chatId)
+  },
 
   listModels: (config: AiConfig) => ipcRenderer.invoke('ai:listModels', config),
 

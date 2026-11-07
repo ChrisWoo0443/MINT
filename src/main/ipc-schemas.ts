@@ -129,6 +129,14 @@ export const NoteTemplateSchema = z.object({
     .max(50)
 })
 
+export const ChatIdSchema = z.string().regex(/^chat-\d+$/).max(MAX_ID_LEN)
+
+export const AskSendArgsSchema = z.object({
+  chatId: ChatIdSchema.optional(),
+  question: z.string().min(1).max(4000),
+  ai: AiConfigSchema
+})
+
 export const UserTemplatesSchema = z.array(NoteTemplateSchema).max(200)
 
 export const TagSchema = z.object({
