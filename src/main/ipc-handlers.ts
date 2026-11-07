@@ -29,6 +29,7 @@ import {
   AiConfigSchema,
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
+  SaveMyNotesArgsSchema,
   SearchQuerySchema,
   ConfirmDialogArgsSchema
 } from './ipc-schemas'
@@ -142,6 +143,15 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
   ipcMain.handle('meetings:getNotes', async (_event, meetingId: unknown) =>
     localStorageService.getNote(MeetingIdSchema.parse(meetingId))
   )
+
+  ipcMain.handle('meetings:getMyNotes', async (_event, meetingId: unknown) =>
+    localStorageService.getMyNotes(MeetingIdSchema.parse(meetingId))
+  )
+
+  ipcMain.handle('meetings:saveMyNotes', async (_event, meetingId: unknown, text: unknown) => {
+    const [id, notesText] = SaveMyNotesArgsSchema.parse([meetingId, text])
+    return localStorageService.saveMyNotes(id, notesText)
+  })
 
   ipcMain.handle('meetings:getTranscripts', async (_event, meetingId: unknown) =>
     localStorageService.getTranscripts(MeetingIdSchema.parse(meetingId))
@@ -263,6 +273,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
       broadcast('recording:status', 'recording')
       const micDeviceId = args.micDeviceId || 'default'
       audioCaptureService.startCapture(mainWindow, { micDeviceId })
+      return currentMeetingId
     } catch (startError) {
       console.error('Failed to start recording:', startError)
       currentMeetingId = null

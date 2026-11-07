@@ -106,6 +106,18 @@ describe('searchMeetings', () => {
     expect(results.map((m) => m.id)).not.toContain('mtg-2')
   })
 
+  it('matches by my notes content', async () => {
+    const { LocalStorageService } = await import('../src/main/services/local-storage')
+    const service = new LocalStorageService(testDir)
+
+    await createFixtureMeeting(testDir, 'mtg-1', 'Meeting A', '# Transcript\n', null)
+    await createFixtureMeeting(testDir, 'mtg-2', 'Meeting B', '# Transcript\n', null)
+    await writeFile(join(testDir, 'mtg-1', 'my-notes.md'), 'remember the zebra budget', 'utf-8')
+
+    const results = await service.searchMeetings('zebra budget')
+    expect(results.map((m) => m.id)).toEqual(['mtg-1'])
+  })
+
   it('is case-insensitive', async () => {
     const { LocalStorageService } = await import('../src/main/services/local-storage')
     const service = new LocalStorageService(testDir)

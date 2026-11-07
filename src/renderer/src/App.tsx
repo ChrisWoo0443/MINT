@@ -34,6 +34,7 @@ function MainApp(): React.JSX.Element {
   const [highlightQuery, setHighlightQuery] = useState<string | null>(null)
   const [meetingListKey, setMeetingListKey] = useState(0)
   const [isRecording, setIsRecording] = useState(false)
+  const [recordingMeetingId, setRecordingMeetingId] = useState<string | null>(null)
   const [startError, setStartError] = useState<string | null>(null)
   const mainRef = useRef<HTMLElement>(null)
   const previousViewRef = useRef<View>(view)
@@ -85,9 +86,10 @@ function MainApp(): React.JSX.Element {
   }
 
   const renderContent = (): React.JSX.Element => {
-    if (view === 'recording') {
+    if (view === 'recording' && recordingMeetingId) {
       return (
         <LiveRecording
+          meetingId={recordingMeetingId}
           onStop={() => {
             window.mintAPI.stopRecording()
             setIsRecording(false)
@@ -148,7 +150,7 @@ function MainApp(): React.JSX.Element {
                 | 'small.en'
                 | 'medium.en'
                 | null) ?? 'small.en'
-            await window.mintAPI.startRecording({
+            const startedMeetingId = await window.mintAPI.startRecording({
               title: defaultTitle,
               userName,
               micDeviceId: localStorage.getItem('micDeviceId') || undefined,
@@ -156,6 +158,7 @@ function MainApp(): React.JSX.Element {
               transcriptionProvider,
               whisperModel
             })
+            setRecordingMeetingId(startedMeetingId)
             setIsRecording(true)
             setView('recording')
           } catch (error) {

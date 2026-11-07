@@ -705,7 +705,6 @@ button.meeting-section-label {
   display: flex;
   flex-direction: column;
   height: calc(100vh - 64px);
-  max-width: 720px;
 }
 
 .recording-header {
@@ -1685,4 +1684,88 @@ button.meeting-section-label {
 
 .template-select {
   max-width: 100%;
+}
+
+/* ----- My notes ----- */
+.live-columns {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+}
+
+.live-columns > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.my-notes-textarea {
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  resize: none;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.summary-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.my-notes-column .my-notes-textarea {
+  height: 320px;
+}
+
+.my-notes-column h3,
+.ai-notes-column > h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.added-status {
+  min-height: 18px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.summary-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.summary-section-header h3 {
+  margin-bottom: 8px;
+}
+
+.add-to-notes-button {
+  font-size: 12px;
+  padding: 2px 8px;
+  flex-shrink: 0;
+}
+
+.summary-item .add-item-button {
+  margin-left: 8px;
+  opacity: 0;
+}
+
+.summary-item:hover .add-item-button,
+.summary-item:focus-within .add-item-button,
+.add-item-button:focus-visible {
+  opacity: 1;
+}
+
+.action-item.summary-item {
+  display: flex;
+  align-items: center;
 }

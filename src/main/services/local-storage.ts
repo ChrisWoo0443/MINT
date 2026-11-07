@@ -198,7 +198,7 @@ export class LocalStorageService {
       const meetingDir = join(this.storagePath, meeting.id)
       let matched = false
 
-      for (const filename of ['transcript.md', 'notes.md']) {
+      for (const filename of ['transcript.md', 'notes.md', 'my-notes.md']) {
         try {
           const content = await readFile(join(meetingDir, filename), 'utf-8')
           if (content.toLowerCase().includes(needle)) {

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TagPicker } from './TagPicker'
+import { MyNotesEditor } from './MyNotesEditor'
 import { getAiConfig } from '../lib/ai-config'
-import type { NoteData, NoteTemplate } from '../../../shared/api-types'
+import type { DebouncedSaver } from '../lib/debounced-saver'
+import { itemToMarkdown, sectionToMarkdown } from '../../../shared/notes-markdown'
+import type { NoteData, NoteSection, NoteTemplate } from '../../../shared/api-types'
 
 interface TagDefinition {
   id: string
@@ -87,17 +90,23 @@ export function MeetingDetail({
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [editTitle, setEditTitle] = useState('')
   const [activeHighlight, setActiveHighlight] = useState<string | null>(highlightQuery)
+  const [myNotes, setMyNotes] = useState('')
+  const [addedMessage, setAddedMessage] = useState('')
+  const myNotesSaverRef = useRef<DebouncedSaver>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
   const loadMeetingData = useCallback(async (): Promise<void> => {
-    const [meetingData, notesData, transcriptsData, tagsData, templatesData] = await Promise.all([
+    const [meetingData, notesData, transcriptsData, tagsData, templatesData, myNotesData] =
+      await Promise.all([
       window.mintAPI.getMeeting(meetingId),
       window.mintAPI.getMeetingNotes(meetingId),
       window.mintAPI.getMeetingTranscripts(meetingId),
       window.mintAPI.getTags(),
-      window.mintAPI.listTemplates()
+      window.mintAPI.listTemplates(),
+      window.mintAPI.getMyNotes(meetingId)
     ])
+    setMyNotes(myNotesData)
 
     setMeeting(meetingData)
     if (notesData) setNotes(notesData)
@@ -180,6 +189,7 @@ export function MeetingDetail({
     setIsGenerating(true)
     setGenerateError(null)
     try {
+      await myNotesSaverRef.current?.flush()
       const generatedNotes = await window.mintAPI.generateNotes({
         meetingId,
         templateId: selectedTemplateId,
@@ -193,6 +203,30 @@ export function MeetingDetail({
       setIsGenerating(false)
     }
   }
+
+  useEffect(() => {
+    if (!addedMessage) return
+    const timeout = setTimeout(() => setAddedMessage(''), 2000)
+    return () => clearTimeout(timeout)
+  }, [addedMessage])
+
+  const appendToMyNotes = (markdown: string): void => {
+    const nextText = myNotes ? `${myNotes}\n\n${markdown}` : markdown
+    setMyNotes(nextText)
+    myNotesSaverRef.current?.schedule(nextText)
+    setAddedMessage('Added')
+  }
+
+  const addItemButton = (section: NoteSection, item: string): React.JSX.Element => (
+    <button
+      type="button"
+      className="add-to-notes-button add-item-button"
+      aria-label={`Add to my notes: ${item.split(/\s+/).slice(0, 6).join(' ')}`}
+      onClick={() => appendToMyNotes(itemToMarkdown(section.format, item))}
+    >
+      Add
+    </button>
+  )
 
   const hasTranscripts = transcripts.length > 0
 
@@ -309,22 +343,49 @@ export function MeetingDetail({
           <div role="alert">
             {generateError && <p className="generate-error">{generateError}</p>}
           </div>
+          <div className="summary-columns">
+            <section className="my-notes-column" aria-labelledby="my-notes-heading">
+              <h3 id="my-notes-heading">My notes</h3>
+              <MyNotesEditor
+                ref={myNotesSaverRef}
+                meetingId={meetingId}
+                text={myNotes}
+                onTextChange={setMyNotes}
+              />
+              <div role="status" className="added-status">
+                {addedMessage}
+              </div>
+            </section>
+            <section className="ai-notes-column" aria-labelledby="ai-notes-heading">
+              <h3 id="ai-notes-heading">AI notes</h3>
           {isGenerating ? null : notes ? (
             <div className="summary-content">
               {notes.sections.map((section, sectionIndex) => (
                 <section key={sectionIndex} className="summary-section">
-                  <h3>{section.title}</h3>
+                  <div className="summary-section-header">
+                    <h3>{section.title}</h3>
+                    <button
+                      type="button"
+                      className="add-to-notes-button"
+                      aria-label={`Add section to my notes: ${section.title}`}
+                      onClick={() => appendToMyNotes(sectionToMarkdown(section))}
+                    >
+                      Add section
+                    </button>
+                  </div>
                   {section.format === 'paragraph' &&
                     section.items.map((item, index) => (
-                      <p key={index}>
+                      <p key={index} className="summary-item">
                         <HighlightedText text={item} query={activeHighlight} />
+                        {addItemButton(section, item)}
                       </p>
                     ))}
                   {section.format === 'bullets' && section.items.length > 0 && (
                     <ul>
                       {section.items.map((item, index) => (
-                        <li key={index}>
+                        <li key={index} className="summary-item">
                           <HighlightedText text={item} query={activeHighlight} />
+                          {addItemButton(section, item)}
                         </li>
                       ))}
                     </ul>
@@ -332,13 +393,14 @@ export function MeetingDetail({
                   {section.format === 'tasks' && section.items.length > 0 && (
                     <ul className="action-items">
                       {section.items.map((item, index) => (
-                        <li key={index} className="action-item">
+                        <li key={index} className="action-item summary-item">
                           <label>
                             <input type="checkbox" />
                             <span>
                               <HighlightedText text={item} query={activeHighlight} />
                             </span>
                           </label>
+                          {addItemButton(section, item)}
                         </li>
                       ))}
                     </ul>
@@ -368,6 +430,8 @@ export function MeetingDetail({
               )}
             </div>
           )}
+            </section>
+          </div>
         </div>
       )}
 

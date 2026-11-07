@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { MyNotesEditor } from './MyNotesEditor'
+import type { DebouncedSaver } from '../lib/debounced-saver'
 import type { TranscriptionDegradedEvent, TranscriptionDegradedSource } from '../types/global'
 
 interface TranscriptEntry {
@@ -16,15 +18,18 @@ type DegradationStatus =
 type DegradationBySource = Partial<Record<TranscriptionDegradedSource, DegradationStatus>>
 
 interface LiveRecordingProps {
+  meetingId: string
   onStop: () => void
 }
 
-export function LiveRecording({ onStop }: LiveRecordingProps): React.JSX.Element {
+export function LiveRecording({ meetingId, onStop }: LiveRecordingProps): React.JSX.Element {
   const [title, setTitle] = useState(`Meeting — ${new Date().toLocaleString()}`)
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [degradation, setDegradation] = useState<DegradationBySource>({})
+  const [myNotes, setMyNotes] = useState('')
   const transcriptEndRef = useRef<HTMLDivElement>(null)
+  const myNotesSaverRef = useRef<DebouncedSaver>(null)
 
   useEffect(() => {
     const timer = setInterval(() => setElapsedSeconds((s) => s + 1), 1000)
@@ -138,21 +143,35 @@ export function LiveRecording({ onStop }: LiveRecordingProps): React.JSX.Element
         />
         <span className="recording-timer">{formatTime(elapsedSeconds)}</span>
         <span className="recording-indicator" />
-        <button className="stop-button" onClick={onStop}>
+        <button
+          className="stop-button"
+          onClick={async () => {
+            await myNotesSaverRef.current?.flush()
+            onStop()
+          }}
+        >
           Stop Recording
         </button>
       </div>
       <div className="transcription-degraded-banners" role="status">
         {degradationBanners}
       </div>
-      <div className="transcript-feed">
-        {transcript.map((entry, index) => (
-          <div key={index} className={`transcript-entry ${entry.isFinal ? '' : 'interim'}`}>
-            {entry.speaker && <span className="speaker-label">{entry.speaker}</span>}
-            <span className="transcript-text">{entry.content}</span>
-          </div>
-        ))}
-        <div ref={transcriptEndRef} />
+      <div className="live-columns">
+        <div className="transcript-feed">
+          {transcript.map((entry, index) => (
+            <div key={index} className={`transcript-entry ${entry.isFinal ? '' : 'interim'}`}>
+              {entry.speaker && <span className="speaker-label">{entry.speaker}</span>}
+              <span className="transcript-text">{entry.content}</span>
+            </div>
+          ))}
+          <div ref={transcriptEndRef} />
+        </div>
+        <MyNotesEditor
+          ref={myNotesSaverRef}
+          meetingId={meetingId}
+          text={myNotes}
+          onTextChange={setMyNotes}
+        />
       </div>
     </div>
   )

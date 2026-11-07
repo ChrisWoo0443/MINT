@@ -63,6 +63,9 @@ const mintAPI: MintAPI = {
   deleteMeeting: (meetingId: string) => ipcRenderer.invoke('meetings:delete', meetingId),
   renameMeeting: (meetingId: string, newTitle: string) =>
     ipcRenderer.invoke('meetings:rename', meetingId, newTitle),
+  getMyNotes: (meetingId: string) => ipcRenderer.invoke('meetings:getMyNotes', meetingId),
+  saveMyNotes: (meetingId: string, text: string) =>
+    ipcRenderer.invoke('meetings:saveMyNotes', meetingId, text),
   getMeetingNotes: (meetingId: string) => ipcRenderer.invoke('meetings:getNotes', meetingId),
   getMeetingTranscripts: (meetingId: string) =>
     ipcRenderer.invoke('meetings:getTranscripts', meetingId),

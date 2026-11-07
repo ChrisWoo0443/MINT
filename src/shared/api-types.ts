@@ -128,7 +128,9 @@ export type TranscriptionDegradedEvent =
   | { kind: 'terminal'; source: TranscriptionDegradedSource; reason: string }
 
 export interface MintAPI {
-  startRecording: (args: StartRecordingArgs) => Promise<void>
+  startRecording: (args: StartRecordingArgs) => Promise<string>
+  getMyNotes: (meetingId: string) => Promise<string>
+  saveMyNotes: (meetingId: string, text: string) => Promise<void>
   stopRecording: () => Promise<void>
   onTranscriptChunk: (callback: (chunk: TranscriptChunk) => void) => () => void
   onRecordingStatus: (callback: (status: string) => void) => () => void

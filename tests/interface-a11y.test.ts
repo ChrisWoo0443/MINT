@@ -259,6 +259,13 @@ describe('component markup', () => {
     expect(markup).toContain('add a Deepgram API key in Settings')
   })
 
+  it('LiveRecording labels the my notes textarea', async () => {
+    const { LiveRecording } = await import('../src/renderer/src/components/LiveRecording')
+    expect(render(LiveRecording, { meetingId: 'mtg-1', onStop: () => {} })).toMatch(
+      /<textarea[^>]*aria-label="My notes"/
+    )
+  })
+
   it('LiveRecording labels the title input', async () => {
     const { LiveRecording } = await import('../src/renderer/src/components/LiveRecording')
     expect(render(LiveRecording, { onStop: () => {} })).toContain('aria-label="Meeting title"')
@@ -348,6 +355,7 @@ describe('document and source text', () => {
       'MeetingCard',
       'MeetingDetail',
       'MeetingList',
+      'MyNotesEditor',
       'OverlayRecording',
       'Settings',
       'TagPicker',
