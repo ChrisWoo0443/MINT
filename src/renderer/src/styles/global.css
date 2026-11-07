@@ -319,6 +319,11 @@ label {
 }
 
 /* ----- Main Content ----- */
+/* Receives focus programmatically on view change; it is not in the tab order. */
+.main-content:focus {
+  outline: none;
+}
+
 .main-content {
   flex: 1;
   overflow-y: auto;
@@ -944,6 +949,7 @@ button.meeting-section-label {
 }
 
 .summary-section p {
+  max-width: 70ch;
   font-size: 13px;
   line-height: 1.7;
   color: var(--color-text-secondary);
@@ -958,6 +964,7 @@ button.meeting-section-label {
 }
 
 .summary-section ul li {
+  max-width: 70ch;
   font-size: 13px;
   color: var(--color-text-secondary);
   line-height: 1.6;
@@ -1228,7 +1235,7 @@ button.meeting-section-label {
 .setup-hint,
 .settings-hint {
   font-size: 12px !important;
-  color: var(--color-text-tertiary) !important;
+  color: var(--color-text-tertiary);
   margin-top: 6px;
 }
 
@@ -1280,6 +1287,12 @@ button.meeting-section-label {
 
 .storage-picker button {
   white-space: nowrap;
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+}
+
+.storage-picker button:hover {
+  background: var(--color-bg-hover);
 }
 
 .danger-button {

@@ -168,6 +168,19 @@ describe('stylesheet behavior', () => {
     expect(stylesheet).toContain('.meeting-section-header:focus-within .section-delete-button')
   })
 
+  it('caps summary line length', () => {
+    expect(readRule('.summary-section p')).toMatch(/max-width:\s*\d+ch/)
+    expect(readRule('.summary-section ul li')).toMatch(/max-width:\s*\d+ch/)
+  })
+
+  it('keeps the folder Browse button neutral so each view has one filled action', () => {
+    expect(readRule('.storage-picker button')).toMatch(/background:\s*var\(--color-bg-elevated\)/)
+  })
+
+  it('lets error hints override the hint color', () => {
+    expect(readRule('.setup-hint,\n.settings-hint')).not.toMatch(/color:[^;]*!important/)
+  })
+
   it('does not clip the card title focus ring', () => {
     expect(readRule('.meeting-card-header h3')).not.toMatch(/overflow/)
   })
@@ -273,5 +286,61 @@ describe('component markup', () => {
     storage.set('onboardingComplete', 'true')
     const { default: App } = await import('../src/renderer/src/App')
     expect(render(App, {})).toMatch(/<button[^>]*aria-current="page"[^>]*>Meetings<\/button>/)
+  })
+
+  it('LiveRecording mounts its status region before any warning arrives', async () => {
+    const { LiveRecording } = await import('../src/renderer/src/components/LiveRecording')
+    expect(render(LiveRecording, { onStop: () => {} })).toMatch(
+      /class="transcription-degraded-banners"[^>]*role="status"/
+    )
+  })
+
+  it('Settings uses one capitalization for buttons', async () => {
+    const { Settings } = await import('../src/renderer/src/components/Settings')
+    const markup = render(Settings, { onRerunOnboarding: () => {}, onResetApp: () => {} })
+    expect(markup).toContain('>Check for Updates</button>')
+  })
+
+  it('App makes the main region focusable for view changes', async () => {
+    storage.set('onboardingComplete', 'true')
+    const { default: App } = await import('../src/renderer/src/App')
+    expect(render(App, {})).toMatch(/<main[^>]*tabindex="-1"/)
+  })
+})
+
+describe('document and source text', () => {
+  const rendererSources = [
+    'App.tsx',
+    ...[
+      'AudioSetup',
+      'LiveRecording',
+      'MeetingCard',
+      'MeetingDetail',
+      'MeetingList',
+      'OverlayRecording',
+      'Settings',
+      'TagPicker'
+    ].map((componentName) => `components/${componentName}.tsx`)
+  ].map((relativePath) => ({
+    relativePath,
+    source: readFileSync(join(__dirname, '../src/renderer/src', relativePath), 'utf8')
+  }))
+
+  it('declares the document language', () => {
+    const indexHtml = readFileSync(join(__dirname, '../src/renderer/index.html'), 'utf8')
+    expect(indexHtml).toMatch(/<html[^>]*lang="en"/)
+  })
+
+  it('uses the ellipsis character and curly quotes in rendered text', () => {
+    for (const { relativePath, source } of rendererSources) {
+      expect(source, relativePath).not.toMatch(/\.\.\.(['"`<]|\s*$)/m)
+      expect(source, relativePath).not.toMatch(/match "\{/)
+    }
+  })
+
+  it('confirms destructive actions with a native dialog that names the action', () => {
+    for (const { relativePath, source } of rendererSources) {
+      expect(source, relativePath).not.toContain('window.confirm(')
+    }
   })
 })

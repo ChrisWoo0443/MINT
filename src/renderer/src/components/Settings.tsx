@@ -369,7 +369,7 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
             {!openaiKey ? (
               <p className="settings-hint">Enter an API key to load available models.</p>
             ) : openaiStatus === 'loading' ? (
-              <p className="settings-hint">Loading models...</p>
+              <p className="settings-hint">Loading models…</p>
             ) : openaiStatus === 'error' ? (
               <p className="settings-hint" style={{ color: 'var(--color-danger)' }}>
                 Could not load models. Check your API key.
@@ -419,13 +419,13 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
             />
             <label htmlFor="ollama-model">Model</label>
             {ollamaStatus === 'loading' ? (
-              <p className="settings-hint">Loading models...</p>
+              <p className="settings-hint">Loading models…</p>
             ) : ollamaStatus === 'error' ? (
               <p className="settings-hint" style={{ color: 'var(--color-danger)' }}>
                 Could not connect to Ollama. Make sure it is running.
               </p>
             ) : ollamaModels.length === 0 ? (
-              <p className="settings-hint">No models found. Pull a model with `ollama pull`.</p>
+              <p className="settings-hint">No models found. Pull a model with <code>ollama pull</code>.</p>
             ) : (
               <select
                 id="ollama-model"
@@ -529,7 +529,7 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
             onClick={handleCheckForUpdates}
             disabled={isCheckingNow || isUpdatesDisabled}
           >
-            Check for updates
+            Check for Updates
           </button>
         </div>
 
@@ -564,10 +564,13 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
         <button onClick={onRerunOnboarding}>Re-run Onboarding</button>
         <button
           className="danger-button"
-          onClick={() => {
-            if (window.confirm('Reset all settings? API keys and preferences will be cleared.')) {
-              onResetApp()
-            }
+          onClick={async () => {
+            const confirmed = await window.mintAPI.confirm({
+              message: 'Reset all settings?',
+              detail: 'Your API keys and preferences will be cleared. Meetings stay in your folder.',
+              confirmLabel: 'Reset All Settings'
+            })
+            if (confirmed) onResetApp()
           }}
         >
           Reset All Settings

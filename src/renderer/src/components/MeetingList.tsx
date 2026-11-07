@@ -351,7 +351,7 @@ export function MeetingList({
       <div className="meeting-search">
         <input
           type="search"
-          placeholder="Search meetings, transcripts, and notes..."
+          placeholder="Search meetings, transcripts, and notes…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -360,9 +360,9 @@ export function MeetingList({
         <p>No meetings yet. Start your first recording.</p>
       ) : searchResults !== null ? (
         searching && searchResults.length === 0 ? (
-          <p>Searching...</p>
+          <p>Searching…</p>
         ) : searchResults.length === 0 ? (
-          <p>No meetings match "{searchQuery.trim()}".</p>
+          <p>No meetings match “{searchQuery.trim()}”.</p>
         ) : (
           <div className="meeting-section">
             <div className="meeting-section-header">

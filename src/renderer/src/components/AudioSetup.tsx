@@ -64,7 +64,7 @@ export function AudioSetup({ onComplete }: AudioSetupProps): React.JSX.Element {
                 type="text"
                 value={storagePath}
                 readOnly
-                placeholder="Choose a folder..."
+                placeholder="Choose a folder…"
               />
               <button type="button" onClick={handlePickFolder}>
                 Browse

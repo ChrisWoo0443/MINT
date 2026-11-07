@@ -121,8 +121,6 @@ export function LiveRecording({ onStop }: LiveRecordingProps): React.JSX.Element
       <div
         key={source}
         className={`transcription-degraded-banner transcription-degraded-${severity}`}
-        role="status"
-        aria-live="polite"
       >
         {message}
       </div>
@@ -144,9 +142,9 @@ export function LiveRecording({ onStop }: LiveRecordingProps): React.JSX.Element
           Stop Recording
         </button>
       </div>
-      {degradationBanners.length > 0 && (
-        <div className="transcription-degraded-banners">{degradationBanners}</div>
-      )}
+      <div className="transcription-degraded-banners" role="status">
+        {degradationBanners}
+      </div>
       <div className="transcript-feed">
         {transcript.map((entry, index) => (
           <div key={index} className={`transcript-entry ${entry.isFinal ? '' : 'interim'}`}>

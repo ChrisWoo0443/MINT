@@ -201,7 +201,7 @@ export function MeetingDetail({
     return (
       <div className="meeting-detail">
         <button onClick={onBack}>Back to Meetings</button>
-        <p>Loading...</p>
+        <p>Loading…</p>
       </div>
     )
   }
@@ -215,7 +215,12 @@ export function MeetingDetail({
         <button
           className="delete-button"
           onClick={async () => {
-            if (!window.confirm('Delete this meeting? This cannot be undone.')) return
+            const confirmed = await window.mintAPI.confirm({
+              message: `Delete “${meeting.title}”?`,
+              detail: 'Its transcript and notes will be permanently deleted.',
+              confirmLabel: 'Delete Meeting'
+            })
+            if (!confirmed) return
             await window.mintAPI.deleteMeeting(meetingId)
             onBack()
           }}
@@ -286,9 +291,11 @@ export function MeetingDetail({
 
       {activeTab === 'summary' && (
         <div className="tab-content">
-          {isGenerating ? (
-            <p>Generating notes...</p>
-          ) : notes ? (
+          <div role="status">{isGenerating && <p>Generating notes…</p>}</div>
+          <div role="alert">
+            {generateError && <p className="generate-error">{generateError}</p>}
+          </div>
+          {isGenerating ? null : notes ? (
             <div className="summary-content">
               <section className="summary-section">
                 <h3>Executive Summary</h3>
@@ -353,7 +360,6 @@ export function MeetingDetail({
               ) : (
                 <p>No transcript available to generate notes from.</p>
               )}
-              {generateError && <p className="generate-error">{generateError}</p>}
             </div>
           )}
         </div>
@@ -364,7 +370,7 @@ export function MeetingDetail({
           <input
             className="transcript-search"
             type="text"
-            placeholder="Search transcript..."
+            placeholder="Search transcript…"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
           />

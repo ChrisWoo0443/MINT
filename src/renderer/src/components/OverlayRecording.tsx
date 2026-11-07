@@ -61,7 +61,7 @@ export function OverlayRecording(): React.JSX.Element {
           <div key={index} className={`overlay-entry ${entry.isFinal ? '' : 'interim'}`}>
             {entry.speaker && <span className="overlay-speaker">{entry.speaker.slice(0, 12)}</span>}
             <span className="overlay-text">
-              {entry.content.length > 60 ? entry.content.slice(0, 60) + '...' : entry.content}
+              {entry.content.length > 60 ? entry.content.slice(0, 60) + '…' : entry.content}
             </span>
           </div>
         ))}

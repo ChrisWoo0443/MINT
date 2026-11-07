@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { MeetingList } from './components/MeetingList'
 import { MeetingDetail } from './components/MeetingDetail'
 import { LiveRecording } from './components/LiveRecording'
@@ -35,6 +35,8 @@ function MainApp(): React.JSX.Element {
   const [meetingListKey, setMeetingListKey] = useState(0)
   const [isRecording, setIsRecording] = useState(false)
   const [startError, setStartError] = useState<string | null>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  const previousViewRef = useRef<View>(view)
   const [onboardingComplete, setOnboardingComplete] = useState(
     () => localStorage.getItem('onboardingComplete') === 'true'
   )
@@ -64,6 +66,13 @@ function MainApp(): React.JSX.Element {
       cleanupStatus()
     }
   }, [isRecording])
+
+  // Views swap without a page load, so move focus to the new view like a navigation would.
+  useEffect(() => {
+    if (previousViewRef.current === view) return
+    previousViewRef.current = view
+    mainRef.current?.focus()
+  }, [view])
 
   const handleOnboardingComplete = (displayName: string): void => {
     localStorage.setItem('displayName', displayName)
@@ -186,7 +195,9 @@ function MainApp(): React.JSX.Element {
             Settings
           </button>
         </nav>
-        <main className="main-content">{renderContent()}</main>
+        <main className="main-content" ref={mainRef} tabIndex={-1}>
+          {renderContent()}
+        </main>
       </div>
     </>
   )
