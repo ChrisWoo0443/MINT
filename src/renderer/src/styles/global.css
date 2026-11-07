@@ -514,9 +514,7 @@ label {
   flex: 1;
   font-size: 14px;
   font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .meeting-card-title,
@@ -524,6 +522,7 @@ label {
   background: transparent;
   color: inherit;
   font: inherit;
+  letter-spacing: inherit;
   text-align: start;
   padding: 0;
 }

@@ -167,6 +167,10 @@ describe('stylesheet behavior', () => {
   it('reveals the section delete button on keyboard focus', () => {
     expect(stylesheet).toContain('.meeting-section-header:focus-within .section-delete-button')
   })
+
+  it('does not clip the card title focus ring', () => {
+    expect(readRule('.meeting-card-header h3')).not.toMatch(/overflow/)
+  })
 })
 
 // ---------- Markup assertions ----------
