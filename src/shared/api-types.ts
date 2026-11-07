@@ -38,12 +38,33 @@ export interface MeetingMetadata {
   startedAt: string
   endedAt: string | null
   tags?: string[]
+  templateId?: string
+}
+
+export type SectionFormat = 'paragraph' | 'bullets' | 'tasks'
+
+export interface TemplateSection {
+  title: string
+  format: SectionFormat
+  description: string
+}
+
+export interface NoteTemplate {
+  id: string
+  name: string
+  instructions: string
+  sections: TemplateSection[]
+  builtIn?: boolean
+}
+
+export interface NoteSection {
+  title: string
+  format: SectionFormat
+  items: string[]
 }
 
 export interface NoteData {
-  summary: string
-  decisions: string[]
-  actionItems: Array<{ task: string; assignee?: string; dueDate?: string }>
+  sections: NoteSection[]
 }
 
 export interface TranscriptEntryData {
@@ -134,12 +155,11 @@ export interface MintAPI {
   setMeetingTags: (meetingId: string, tags: string[]) => Promise<void>
   generateNotes: (args: {
     meetingId: string
-    openaiApiKey?: string
-    openaiModel?: string
-    notesProvider?: 'openai' | 'ollama'
-    ollamaUrl?: string
-    ollamaModel?: string
+    templateId: string
+    ai: AiConfig
   }) => Promise<NoteData>
+  listTemplates: () => Promise<NoteTemplate[]>
+  saveTemplates: (userTemplates: NoteTemplate[]) => Promise<void>
   whisper: {
     listModels: () => Promise<WhisperModelInfo[]>
     getModelStatus: (name: WhisperModelName) => Promise<WhisperModelStatus>

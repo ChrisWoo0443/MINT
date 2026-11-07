@@ -1,33 +1,21 @@
 import { app } from 'electron'
 import { join } from 'path'
 import { mkdir, readFile, writeFile, readdir, rm } from 'fs/promises'
+import type {
+  MeetingMetadata,
+  NoteData,
+  NoteTemplate,
+  TagDefinition
+} from '../../shared/api-types'
+import { parseNotesMarkdown } from '../../shared/notes-markdown'
 
-export interface MeetingMetadata {
-  id: string
-  title: string
-  status: string
-  startedAt: string
-  endedAt: string | null
-  tags?: string[]
-}
+export type { MeetingMetadata, NoteData, TagDefinition }
 
 export interface TranscriptEntry {
   speaker: string | null
   content: string
   timestampStart: number
   timestampEnd: number
-}
-
-export interface NoteData {
-  summary: string
-  decisions: string[]
-  actionItems: Array<{ task: string; assignee?: string; dueDate?: string }>
-}
-
-export interface TagDefinition {
-  id: string
-  name: string
-  color: string
 }
 
 const DEFAULT_TAGS: TagDefinition[] = [
@@ -129,41 +117,47 @@ export class LocalStorageService {
     return this.parseTranscriptFileAsPlainText(meetingId)
   }
 
-  async saveNotes(
-    meetingId: string,
-    summary: string,
-    decisions: string[],
-    actionItems: Array<{ task: string; assignee?: string; dueDate?: string }>
-  ): Promise<void> {
+  async saveNotesMarkdown(meetingId: string, markdown: string): Promise<void> {
     const metadata = await this.getMeeting(meetingId)
     const notesPath = join(this.storagePath, meetingId, 'notes.md')
+    await writeFile(notesPath, `# Notes — ${metadata.title}\n\n${markdown}\n`, 'utf-8')
+  }
 
-    const decisionLines = decisions.map((decision) => `- ${decision}`).join('\n')
+  async getRawNotes(meetingId: string): Promise<string> {
+    return this.readOptionalFile(join(this.storagePath, meetingId, 'notes.md'))
+  }
 
-    const actionItemLines = actionItems
-      .map((item) => {
-        let line = `- [ ] ${item.task}`
-        if (item.assignee) line += ` — ${item.assignee}`
-        if (item.dueDate) line += ` (due: ${item.dueDate})`
-        return line
-      })
-      .join('\n')
+  async getMyNotes(meetingId: string): Promise<string> {
+    return this.readOptionalFile(join(this.storagePath, meetingId, 'my-notes.md'))
+  }
 
-    const notesContent = [
-      `# Notes — ${metadata.title}`,
-      '',
-      '## Summary',
-      summary,
-      '',
-      '## Decisions',
-      decisionLines || '- None',
-      '',
-      '## Action Items',
-      actionItemLines || '- [ ] None',
-      ''
-    ].join('\n')
+  async saveMyNotes(meetingId: string, text: string): Promise<void> {
+    await writeFile(join(this.storagePath, meetingId, 'my-notes.md'), text, 'utf-8')
+  }
 
-    await writeFile(notesPath, notesContent, 'utf-8')
+  async getUserTemplates(): Promise<NoteTemplate[]> {
+    try {
+      const raw = await readFile(join(this.storagePath, 'templates.json'), 'utf-8')
+      return (JSON.parse(raw).templates as NoteTemplate[]) ?? []
+    } catch {
+      return []
+    }
+  }
+
+  async saveUserTemplates(templates: NoteTemplate[]): Promise<void> {
+    await this.ensureStorageDir()
+    await writeFile(
+      join(this.storagePath, 'templates.json'),
+      JSON.stringify({ templates }, null, 2),
+      'utf-8'
+    )
+  }
+
+  async setMeetingTemplate(meetingId: string, templateId: string): Promise<void> {
+    const metadataPath = join(this.storagePath, meetingId, 'metadata.json')
+    const metadata = await this.readMetadataFile(metadataPath)
+    metadata.templateId = templateId
+    await writeFile(metadataPath, JSON.stringify(metadata, null, 2), 'utf-8')
   }
 
   async listMeetings(): Promise<MeetingMetadata[]> {
@@ -236,7 +230,7 @@ export class LocalStorageService {
       return null
     }
 
-    return this.parseNotesMarkdown(notesContent)
+    return parseNotesMarkdown(notesContent)
   }
 
   async getTranscripts(meetingId: string): Promise<TranscriptEntry[]> {
@@ -309,6 +303,14 @@ export class LocalStorageService {
     }
   }
 
+  private async readOptionalFile(filePath: string): Promise<string> {
+    try {
+      return await readFile(filePath, 'utf-8')
+    } catch {
+      return ''
+    }
+  }
+
   private formatTimestamp(seconds: number): string {
     const totalSeconds = Math.floor(seconds)
     const minutes = Math.floor(totalSeconds / 60)
@@ -344,55 +346,6 @@ export class LocalStorageService {
     }
 
     return entries
-  }
-
-  private parseNotesMarkdown(markdownContent: string): NoteData {
-    const sections = markdownContent.split(/^## /m)
-    let summary = ''
-    const decisions: string[] = []
-    const actionItems: Array<{ task: string; assignee?: string; dueDate?: string }> = []
-
-    for (const section of sections) {
-      if (section.startsWith('Summary')) {
-        summary = section.replace(/^Summary\n/, '').trim()
-      } else if (section.startsWith('Decisions')) {
-        const decisionLines = section
-          .replace(/^Decisions\n/, '')
-          .trim()
-          .split('\n')
-        for (const decisionLine of decisionLines) {
-          const cleaned = decisionLine.replace(/^-\s*/, '').trim()
-          if (cleaned && cleaned !== 'None') {
-            decisions.push(cleaned)
-          }
-        }
-      } else if (section.startsWith('Action Items')) {
-        const actionItemLines = section
-          .replace(/^Action Items\n/, '')
-          .trim()
-          .split('\n')
-        const actionItemPattern = /^-\s*\[[ x]\]\s*(.+)$/
-        for (const actionLine of actionItemLines) {
-          const actionMatch = actionLine.match(actionItemPattern)
-          if (!actionMatch) continue
-
-          const rawItemText = actionMatch[1]
-          if (rawItemText === 'None') continue
-
-          const dueDateMatch = rawItemText.match(/\(due:\s*(.+?)\)/)
-          const dueDate = dueDateMatch ? dueDateMatch[1] : undefined
-          const textWithoutDueDate = rawItemText.replace(/\s*\(due:\s*.+?\)/, '').trim()
-
-          const assigneeSplit = textWithoutDueDate.split(' — ')
-          const task = assigneeSplit[0].trim()
-          const assignee = assigneeSplit.length > 1 ? assigneeSplit[1].trim() : undefined
-
-          actionItems.push({ task, assignee, dueDate })
-        }
-      }
-    }
-
-    return { summary, decisions, actionItems }
   }
 }
 

@@ -3,8 +3,10 @@ import { join } from 'node:path'
 import { AudioCaptureService } from './services/audio-capture'
 import { AudioTeeService } from './services/audiotee'
 import { DeepgramService } from './services/deepgram'
-import { OpenAIService } from './services/openai'
-import { listModels as listAiModels } from './services/ai-client'
+import { complete, listModels as listAiModels } from './services/ai-client'
+import { buildNotesPrompt, cleanNotesMarkdown } from './services/notes-generator'
+import { parseNotesMarkdown } from '../shared/notes-markdown'
+import { BUILT_IN_TEMPLATES, DEFAULT_TEMPLATE_ID } from '../shared/note-templates'
 import { LocalStorageService } from './services/local-storage'
 import { WhisperModelManager, type ModelName } from './services/whisper-model-manager'
 import { LocalWhisperService } from './services/local-whisper'
@@ -23,6 +25,7 @@ import {
   RenameMeetingArgsSchema,
   RecordingStartArgsSchema,
   GenerateNotesArgsSchema,
+  UserTemplatesSchema,
   AiConfigSchema,
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
@@ -290,14 +293,17 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
     broadcast('recording:status', 'stopped')
   })
 
+  ipcMain.handle('templates:list', async () => [
+    ...BUILT_IN_TEMPLATES,
+    ...(await localStorageService.getUserTemplates())
+  ])
+
+  ipcMain.handle('templates:save', async (_event, userTemplates: unknown) =>
+    localStorageService.saveUserTemplates(UserTemplatesSchema.parse(userTemplates))
+  )
+
   ipcMain.handle('meetings:generateNotes', async (_event, rawArgs: unknown) => {
-    const args = GenerateNotesArgsSchema.parse(rawArgs)
-    const { meetingId } = args
-    const openaiApiKey = args.openaiApiKey || process.env.OPENAI_API_KEY || ''
-    const openaiModel = args.openaiModel || ''
-    const notesProvider = args.notesProvider || 'openai'
-    const ollamaUrl = args.ollamaUrl || 'http://localhost:11434'
-    const ollamaModel = args.ollamaModel || ''
+    const { meetingId, templateId, ai } = GenerateNotesArgsSchema.parse(rawArgs)
 
     try {
       await localStorageService.updateMeetingStatus(meetingId, 'processing')
@@ -314,29 +320,21 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
       }
 
       const meetingMeta = await localStorageService.getMeeting(meetingId)
-      const openaiService =
-        notesProvider === 'ollama'
-          ? new OpenAIService({
-              provider: 'ollama',
-              ollamaUrl: ollamaUrl,
-              ollamaModel: ollamaModel
-            })
-          : new OpenAIService({
-              provider: 'openai',
-              apiKey: openaiApiKey,
-              openaiModel: openaiModel || undefined
-            })
-      const { notes } = await openaiService.generateNotes(fullTranscript, {
-        title: meetingMeta.title,
-        startedAt: meetingMeta.startedAt
-      })
+      const allTemplates = [...BUILT_IN_TEMPLATES, ...(await localStorageService.getUserTemplates())]
+      const template =
+        allTemplates.find((candidate) => candidate.id === templateId) ??
+        allTemplates.find((candidate) => candidate.id === DEFAULT_TEMPLATE_ID)!
 
-      await localStorageService.saveNotes(
-        meetingId,
-        notes.summary,
-        notes.decisions,
-        notes.actionItems
-      )
+      const prompt = buildNotesPrompt(template, {
+        title: meetingMeta.title,
+        startedAt: meetingMeta.startedAt,
+        transcript: fullTranscript,
+        userNotes: await localStorageService.getMyNotes(meetingId)
+      })
+      const notesMarkdown = cleanNotesMarkdown(await complete(ai, prompt))
+
+      await localStorageService.saveNotesMarkdown(meetingId, notesMarkdown)
+      await localStorageService.setMeetingTemplate(meetingId, template.id)
 
       await localStorageService.updateMeetingStatus(
         meetingId,
@@ -344,7 +342,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
         new Date().toISOString()
       )
 
-      return notes
+      return parseNotesMarkdown(notesMarkdown)
     } catch (error) {
       console.error('Failed to generate notes:', error)
       await localStorageService.updateMeetingStatus(meetingId, 'completed')

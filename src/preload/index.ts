@@ -3,6 +3,7 @@ import { electronAPI } from '@electron-toolkit/preload'
 import type {
   AiConfig,
   MintAPI,
+  NoteTemplate,
   StartRecordingArgs,
   TranscriptChunk,
   TagDefinition,
@@ -74,14 +75,11 @@ const mintAPI: MintAPI = {
   saveTags: (tags: TagDefinition[]) => ipcRenderer.invoke('tags:save', tags),
   setMeetingTags: (meetingId: string, tags: string[]) =>
     ipcRenderer.invoke('meetings:setTags', meetingId, tags),
-  generateNotes: (args: {
-    meetingId: string
-    openaiApiKey?: string
-    openaiModel?: string
-    notesProvider?: 'openai' | 'ollama'
-    ollamaUrl?: string
-    ollamaModel?: string
-  }) => ipcRenderer.invoke('meetings:generateNotes', args),
+  generateNotes: (args: { meetingId: string; templateId: string; ai: AiConfig }) =>
+    ipcRenderer.invoke('meetings:generateNotes', args),
+  listTemplates: () => ipcRenderer.invoke('templates:list'),
+  saveTemplates: (userTemplates: NoteTemplate[]) =>
+    ipcRenderer.invoke('templates:save', userTemplates),
 
   listModels: (config: AiConfig) => ipcRenderer.invoke('ai:listModels', config),
 

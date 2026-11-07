@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TagPicker } from './TagPicker'
+import { getAiConfig } from '../lib/ai-config'
+import type { NoteData, NoteTemplate } from '../../../shared/api-types'
 
 interface TagDefinition {
   id: string
@@ -14,12 +16,7 @@ interface Meeting {
   endedAt: string | null
   status: string
   tags?: string[]
-}
-
-interface Note {
-  summary: string
-  decisions: string[]
-  actionItems: Array<{ task: string; assignee?: string; dueDate?: string }>
+  templateId?: string
 }
 
 interface Transcript {
@@ -78,11 +75,13 @@ export function MeetingDetail({
   onBack
 }: MeetingDetailProps): React.JSX.Element {
   const [meeting, setMeeting] = useState<Meeting | null>(null)
-  const [notes, setNotes] = useState<Note | null>(null)
+  const [notes, setNotes] = useState<NoteData | null>(null)
   const [transcripts, setTranscripts] = useState<Transcript[]>([])
   const [activeTab, setActiveTab] = useState<ActiveTab>('summary')
   const [availableTags, setAvailableTags] = useState<TagDefinition[]>([])
   const [searchQuery, setSearchQuery] = useState('')
+  const [templates, setTemplates] = useState<NoteTemplate[]>([])
+  const [selectedTemplateId, setSelectedTemplateId] = useState('general')
   const [isGenerating, setIsGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
   const [isEditingTitle, setIsEditingTitle] = useState(false)
@@ -92,17 +91,22 @@ export function MeetingDetail({
   const contentRef = useRef<HTMLDivElement>(null)
 
   const loadMeetingData = useCallback(async (): Promise<void> => {
-    const [meetingData, notesData, transcriptsData, tagsData] = await Promise.all([
+    const [meetingData, notesData, transcriptsData, tagsData, templatesData] = await Promise.all([
       window.mintAPI.getMeeting(meetingId),
       window.mintAPI.getMeetingNotes(meetingId),
       window.mintAPI.getMeetingTranscripts(meetingId),
-      window.mintAPI.getTags()
+      window.mintAPI.getTags(),
+      window.mintAPI.listTemplates()
     ])
 
     setMeeting(meetingData)
     if (notesData) setNotes(notesData)
     setTranscripts(transcriptsData)
     setAvailableTags(tagsData)
+    setTemplates(templatesData)
+    setSelectedTemplateId(
+      meetingData.templateId ?? localStorage.getItem('defaultTemplateId') ?? 'general'
+    )
   }, [meetingId])
 
   useEffect(() => {
@@ -118,9 +122,9 @@ export function MeetingDetail({
     const lowered = activeHighlight.toLowerCase()
     const summaryHasMatch =
       notes !== null &&
-      (notes.summary.toLowerCase().includes(lowered) ||
-        notes.decisions.some((decision) => decision.toLowerCase().includes(lowered)) ||
-        notes.actionItems.some((item) => item.task.toLowerCase().includes(lowered)))
+      notes.sections.some((section) =>
+        section.items.some((item) => item.toLowerCase().includes(lowered))
+      )
     const transcriptHasMatch = transcripts.some((transcript) =>
       transcript.content.toLowerCase().includes(lowered)
     )
@@ -176,18 +180,13 @@ export function MeetingDetail({
     setIsGenerating(true)
     setGenerateError(null)
     try {
-      const notesProvider =
-        (localStorage.getItem('notesProvider') as 'openai' | 'ollama') || 'openai'
       const generatedNotes = await window.mintAPI.generateNotes({
         meetingId,
-        openaiApiKey: localStorage.getItem('openaiApiKey') || undefined,
-        openaiModel: localStorage.getItem('openaiModel') || undefined,
-        notesProvider,
-        ollamaUrl: localStorage.getItem('ollamaUrl') || undefined,
-        ollamaModel: localStorage.getItem('ollamaModel') || undefined
+        templateId: selectedTemplateId,
+        ai: getAiConfig()
       })
       setNotes(generatedNotes)
-      setMeeting({ ...meeting, status: 'completed' })
+      setMeeting({ ...meeting, status: 'completed', templateId: selectedTemplateId })
     } catch (error) {
       setGenerateError(error instanceof Error ? error.message : 'Failed to generate notes.')
     } finally {
@@ -196,6 +195,21 @@ export function MeetingDetail({
   }
 
   const hasTranscripts = transcripts.length > 0
+
+  const templateSelect = (
+    <select
+      className="template-select"
+      aria-label="Note template"
+      value={selectedTemplateId}
+      onChange={(event) => setSelectedTemplateId(event.target.value)}
+    >
+      {templates.map((template) => (
+        <option key={template.id} value={template.id}>
+          {template.name}
+        </option>
+      ))}
+    </select>
+  )
 
   if (!meeting) {
     return (
@@ -297,62 +311,54 @@ export function MeetingDetail({
           </div>
           {isGenerating ? null : notes ? (
             <div className="summary-content">
-              <section className="summary-section">
-                <h3>Executive Summary</h3>
-                <p>
-                  <HighlightedText text={notes.summary} query={activeHighlight} />
-                </p>
-              </section>
-
-              {notes.decisions.length > 0 && (
-                <section className="summary-section">
-                  <h3>Decisions</h3>
-                  <ul>
-                    {notes.decisions.map((decision, index) => (
-                      <li key={index}>
-                        <HighlightedText text={decision} query={activeHighlight} />
-                      </li>
+              {notes.sections.map((section, sectionIndex) => (
+                <section key={sectionIndex} className="summary-section">
+                  <h3>{section.title}</h3>
+                  {section.format === 'paragraph' &&
+                    section.items.map((item, index) => (
+                      <p key={index}>
+                        <HighlightedText text={item} query={activeHighlight} />
+                      </p>
                     ))}
-                  </ul>
-                </section>
-              )}
-
-              {notes.actionItems.length > 0 && (
-                <section className="summary-section">
-                  <h3>Action Items</h3>
-                  <ul className="action-items">
-                    {notes.actionItems.map((item, index) => (
-                      <li key={index} className="action-item">
-                        <label>
-                          <input type="checkbox" />
-                          <span>
-                            <HighlightedText text={item.task} query={activeHighlight} />
-                          </span>
-                          {item.assignee && (
-                            <span className="action-assignee">
-                              {' — '}
-                              <HighlightedText text={item.assignee} query={activeHighlight} />
+                  {section.format === 'bullets' && section.items.length > 0 && (
+                    <ul>
+                      {section.items.map((item, index) => (
+                        <li key={index}>
+                          <HighlightedText text={item} query={activeHighlight} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {section.format === 'tasks' && section.items.length > 0 && (
+                    <ul className="action-items">
+                      {section.items.map((item, index) => (
+                        <li key={index} className="action-item">
+                          <label>
+                            <input type="checkbox" />
+                            <span>
+                              <HighlightedText text={item} query={activeHighlight} />
                             </span>
-                          )}
-                          {item.dueDate && (
-                            <span className="action-due-date"> (due: {item.dueDate})</span>
-                          )}
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </section>
-              )}
+              ))}
 
-              <button className="generate-notes-button" onClick={handleGenerateNotes}>
-                Regenerate Notes
-              </button>
+              <div className="generate-notes-row">
+                {templateSelect}
+                <button className="generate-notes-button" onClick={handleGenerateNotes}>
+                  Regenerate Notes
+                </button>
+              </div>
             </div>
           ) : (
             <div className="no-notes">
               {hasTranscripts ? (
                 <>
                   <p>No notes have been generated for this meeting yet.</p>
+                  {templateSelect}
                   <button className="generate-notes-button" onClick={handleGenerateNotes}>
                     Generate Notes
                   </button>

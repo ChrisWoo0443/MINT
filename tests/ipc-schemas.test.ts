@@ -171,12 +171,35 @@ describe('AiConfigSchema', () => {
 })
 
 describe('GenerateNotesArgsSchema', () => {
+  const ai = { provider: 'openai', apiKey: 'k' }
+
   it('accepts minimal input', () => {
-    expect(GenerateNotesArgsSchema.parse({ meetingId: 'm1' }).meetingId).toBe('m1')
+    expect(
+      GenerateNotesArgsSchema.parse({ meetingId: 'm1', templateId: 'general', ai }).meetingId
+    ).toBe('m1')
   })
 
   it('rejects empty meetingId', () => {
-    expect(() => GenerateNotesArgsSchema.parse({ meetingId: '' })).toThrow()
+    expect(() =>
+      GenerateNotesArgsSchema.parse({ meetingId: '', templateId: 'general', ai })
+    ).toThrow()
+  })
+
+  it('requires templateId and ai', () => {
+    expect(() => GenerateNotesArgsSchema.parse({ meetingId: 'm1', ai })).toThrow()
+    expect(() =>
+      GenerateNotesArgsSchema.parse({ meetingId: 'm1', templateId: 'general' })
+    ).toThrow()
+  })
+
+  it('rejects a non-localhost ollama baseUrl in ai (SSRF guard)', () => {
+    expect(() =>
+      GenerateNotesArgsSchema.parse({
+        meetingId: 'm1',
+        templateId: 'general',
+        ai: { provider: 'ollama', baseUrl: 'http://169.254.169.254' }
+      })
+    ).toThrow()
   })
 })
 

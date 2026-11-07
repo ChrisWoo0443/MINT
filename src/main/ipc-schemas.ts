@@ -56,15 +56,6 @@ export const RecordingStartArgsSchema = z.object({
   whisperModel: WhisperModelSchema.optional()
 })
 
-export const GenerateNotesArgsSchema = z.object({
-  meetingId: MeetingIdSchema,
-  openaiApiKey: ApiKeySchema.optional(),
-  openaiModel: z.string().max(MAX_NAME_LEN).optional(),
-  notesProvider: z.enum(['openai', 'ollama']).optional(),
-  ollamaUrl: OllamaUrlSchema.optional(),
-  ollamaModel: z.string().max(MAX_NAME_LEN).optional()
-})
-
 export const CustomBaseUrlSchema = z
   .string()
   .min(1)
@@ -110,6 +101,30 @@ export const AiConfigSchema = z
       })
     }
   })
+
+export const GenerateNotesArgsSchema = z.object({
+  meetingId: MeetingIdSchema,
+  templateId: z.string().min(1).max(MAX_ID_LEN),
+  ai: AiConfigSchema
+})
+
+export const NoteTemplateSchema = z.object({
+  id: z.string().min(1).max(MAX_ID_LEN),
+  name: z.string().min(1).max(MAX_NAME_LEN),
+  instructions: z.string().max(MAX_PATH_LEN),
+  sections: z
+    .array(
+      z.object({
+        title: z.string().min(1).max(MAX_NAME_LEN),
+        format: z.enum(['paragraph', 'bullets', 'tasks']),
+        description: z.string().max(MAX_PATH_LEN)
+      })
+    )
+    .min(1)
+    .max(50)
+})
+
+export const UserTemplatesSchema = z.array(NoteTemplateSchema).max(200)
 
 export const TagSchema = z.object({
   id: z.string().min(1).max(MAX_ID_LEN),

@@ -1638,3 +1638,14 @@ button.meeting-section-label {
     scroll-behavior: smooth;
   }
 }
+
+.generate-notes-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.template-select {
+  max-width: 100%;
+}
