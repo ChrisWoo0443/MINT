@@ -271,6 +271,41 @@ describe('component markup', () => {
     expect(markup).toContain('id="meetings-folder"')
   })
 
+  it('Settings offers every AI provider', async () => {
+    const { Settings } = await import('../src/renderer/src/components/Settings')
+    const markup = render(Settings, { onRerunOnboarding: () => {}, onResetApp: () => {} })
+    const providerSelect = markup.match(/<select[^>]*id="notes-provider"[\s\S]*?<\/select>/)![0]
+    for (const provider of ['openai', 'anthropic', 'gemini', 'ollama', 'custom']) {
+      expect(providerSelect).toContain(`value="${provider}"`)
+    }
+    expect(markup).toContain('>AI Provider</h3>')
+  })
+
+  it('Settings has a template section and no custom prompt textarea', async () => {
+    const { Settings } = await import('../src/renderer/src/components/Settings')
+    const markup = render(Settings, { onRerunOnboarding: () => {}, onResetApp: () => {} })
+    expect(markup).toContain('Note Templates')
+    expect(markup).toContain('id="default-template"')
+    expect(markup).toContain('>Duplicate</button>')
+    expect(markup).not.toContain('custom-prompt')
+  })
+
+  it('Settings shows the Ollama context hint', async () => {
+    storage.set('notesProvider', 'ollama')
+    const { Settings } = await import('../src/renderer/src/components/Settings')
+    const markup = render(Settings, { onRerunOnboarding: () => {}, onResetApp: () => {} })
+    expect(markup).toContain('Long meetings need a larger context length')
+    expect(markup).toContain('Ollama’s settings.')
+  })
+
+  it('Settings shows the base URL for a custom provider', async () => {
+    storage.set('notesProvider', 'custom')
+    const { Settings } = await import('../src/renderer/src/components/Settings')
+    const markup = render(Settings, { onRerunOnboarding: () => {}, onResetApp: () => {} })
+    expect(markup).toContain('id="custom-base-url"')
+    expect(markup).toContain('id="custom-model"')
+  })
+
   it('AudioSetup keeps Get Started enabled and validates on submit', async () => {
     const { AudioSetup } = await import('../src/renderer/src/components/AudioSetup')
     const markup = render(AudioSetup, { onComplete: () => {} })
@@ -315,7 +350,8 @@ describe('document and source text', () => {
       'MeetingList',
       'OverlayRecording',
       'Settings',
-      'TagPicker'
+      'TagPicker',
+      'TemplateEditor'
     ].map((componentName) => `components/${componentName}.tsx`)
   ].map((relativePath) => ({
     relativePath,

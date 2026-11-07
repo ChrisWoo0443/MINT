@@ -1,4 +1,29 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { AiProvider } from '../../../shared/api-types'
+import { getAiConfig } from '../lib/ai-config'
+import { TemplateEditor } from './TemplateEditor'
+
+const PROVIDER_OPTIONS: { value: AiProvider; label: string }[] = [
+  { value: 'openai', label: 'OpenAI' },
+  { value: 'anthropic', label: 'Anthropic' },
+  { value: 'gemini', label: 'Google Gemini' },
+  { value: 'ollama', label: 'Ollama (Local)' },
+  { value: 'custom', label: 'Custom (OpenAI-compatible)' }
+]
+
+const PROVIDER_FIELD_KEYS = [
+  'openaiApiKey',
+  'openaiModel',
+  'anthropicApiKey',
+  'anthropicModel',
+  'geminiApiKey',
+  'geminiModel',
+  'ollamaUrl',
+  'ollamaModel',
+  'customBaseUrl',
+  'customApiKey',
+  'customModel'
+]
 
 interface TagDefinition {
   id: string
@@ -44,25 +69,21 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
   const [whisperStatus, setWhisperStatus] = useState<WhisperModelStatus>('not-downloaded')
   const [whisperDownloadPct, setWhisperDownloadPct] = useState<number | null>(null)
   const [whisperError, setWhisperError] = useState<string | null>(null)
-  const [notesProvider, setNotesProvider] = useState<'openai' | 'ollama'>(
-    () => (localStorage.getItem('notesProvider') as 'openai' | 'ollama') || 'openai'
+  const [notesProvider, setNotesProvider] = useState<AiProvider>(
+    () => (localStorage.getItem('notesProvider') as AiProvider) || 'openai'
   )
-  const [openaiKey, setOpenaiKey] = useState(() => localStorage.getItem('openaiApiKey') || '')
-  const [openaiModel, setOpenaiModel] = useState(
-    () => localStorage.getItem('openaiModel') || 'gpt-4o'
+  const [providerFields, setProviderFields] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      PROVIDER_FIELD_KEYS.map((key) => [
+        key,
+        localStorage.getItem(key) ||
+          (key === 'openaiModel' ? 'gpt-4o' : key === 'ollamaUrl' ? 'http://localhost:11434' : '')
+      ])
+    )
   )
-  const [openaiModels, setOpenaiModels] = useState<string[]>([])
-  const [openaiStatus, setOpenaiStatus] = useState<'idle' | 'loading' | 'error'>('idle')
-  const [ollamaUrl, setOllamaUrl] = useState(
-    () => localStorage.getItem('ollamaUrl') || 'http://localhost:11434'
-  )
-  const [ollamaModel, setOllamaModel] = useState(() => localStorage.getItem('ollamaModel') || '')
-  const [ollamaModels, setOllamaModels] = useState<string[]>([])
-  const [ollamaStatus, setOllamaStatus] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [availableModels, setAvailableModels] = useState<string[]>([])
+  const [modelStatus, setModelStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [tags, setTags] = useState<TagDefinition[]>([])
-  const [customPrompt, setCustomPrompt] = useState(
-    () => localStorage.getItem('notesCustomPrompt') || ''
-  )
   const [updateStatus, setUpdateStatus] = useState<UpdateStatusPayload>({ kind: 'idle' })
   const [autoCheckUpdates, setAutoCheckUpdates] = useState<boolean>(
     () => localStorage.getItem('autoCheckUpdates') !== 'false'
@@ -79,63 +100,49 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
   }, [selectedDevice])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadDevices()
     window.mintAPI.getStoragePath().then(setStoragePath)
     window.mintAPI.getTags().then(setTags)
   }, [loadDevices])
 
-  const loadOllamaModels = useCallback(
-    async (url: string): Promise<void> => {
-      setOllamaStatus('loading')
-      const models = await window.mintAPI.listOllamaModels(url)
-      if (models === null) {
-        setOllamaModels([])
-        setOllamaStatus('error')
-        return
-      }
-      setOllamaModels(models)
-      setOllamaStatus('idle')
-      if (models.length > 0 && !ollamaModel) {
-        setOllamaModel(models[0])
-        localStorage.setItem('ollamaModel', models[0])
-      }
-    },
-    [ollamaModel]
-  )
+  const updateProviderField = (key: string, value: string): void => {
+    setProviderFields((current) => ({ ...current, [key]: value }))
+    localStorage.setItem(key, value)
+  }
+
+  const activeApiKey = providerFields[`${notesProvider}ApiKey`] ?? ''
+  const activeBaseUrl =
+    notesProvider === 'ollama'
+      ? providerFields.ollamaUrl
+      : notesProvider === 'custom'
+        ? providerFields.customBaseUrl
+        : ''
+  const needsKey = notesProvider !== 'ollama'
+  const needsUrl = notesProvider === 'ollama' || notesProvider === 'custom'
 
   useEffect(() => {
-    if (notesProvider === 'ollama') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      loadOllamaModels(ollamaUrl)
-    }
-  }, [notesProvider, ollamaUrl, loadOllamaModels])
-
-  const loadOpenAIModels = useCallback(async (key: string): Promise<void> => {
-    if (!key) {
-      setOpenaiModels([])
-      setOpenaiStatus('idle')
+    if ((needsKey && !activeApiKey) || (needsUrl && !activeBaseUrl)) {
+      setAvailableModels([])
+      setModelStatus('idle')
       return
     }
-    setOpenaiStatus('loading')
-    const models = await window.mintAPI.listModels({ provider: 'openai', apiKey: key })
-    if (models === null) {
-      setOpenaiModels([])
-      setOpenaiStatus('error')
-      return
-    }
-    setOpenaiModels(models)
-    setOpenaiStatus('idle')
-  }, [])
-
-  useEffect(() => {
-    if (notesProvider !== 'openai' || !openaiKey) return
-    // Debounce key changes so we don't fire a request on every keystroke.
-    const handle = window.setTimeout(() => {
-      loadOpenAIModels(openaiKey)
+    let cancelled = false
+    // Debounce key and URL changes so we don't fire a request on every keystroke.
+    const handle = window.setTimeout(async () => {
+      setModelStatus('loading')
+      const models =
+        notesProvider === 'ollama'
+          ? await window.mintAPI.listOllamaModels(activeBaseUrl)
+          : await window.mintAPI.listModels(getAiConfig())
+      if (cancelled) return
+      setAvailableModels(models ?? [])
+      setModelStatus(models === null ? 'error' : 'idle')
     }, 600)
-    return () => window.clearTimeout(handle)
-  }, [notesProvider, openaiKey, loadOpenAIModels])
+    return () => {
+      cancelled = true
+      window.clearTimeout(handle)
+    }
+  }, [notesProvider, activeApiKey, activeBaseUrl, needsKey, needsUrl])
 
   useEffect(() => {
     window.mintAPI.whisper.getModelStatus(whisperModel).then(setWhisperStatus)
@@ -337,72 +344,24 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
       </section>
 
       <section>
-        <h3>Notes Generation</h3>
+        <h3>AI Provider</h3>
+        <p className="settings-hint">Used for generating notes and for Ask.</p>
         <label htmlFor="notes-provider">Provider</label>
         <select
           id="notes-provider"
           value={notesProvider}
           onChange={(e) => {
-            const value = e.target.value as 'openai' | 'ollama'
+            const value = e.target.value as AiProvider
             setNotesProvider(value)
             localStorage.setItem('notesProvider', value)
           }}
         >
-          <option value="openai">OpenAI</option>
-          <option value="ollama">Ollama (Local)</option>
+          {PROVIDER_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
-
-        {notesProvider === 'openai' && (
-          <>
-            <label htmlFor="openai-key">OpenAI API Key</label>
-            <input
-              id="openai-key"
-              type="password"
-              value={openaiKey}
-              onChange={(e) => {
-                setOpenaiKey(e.target.value)
-                localStorage.setItem('openaiApiKey', e.target.value)
-              }}
-              placeholder="Enter OpenAI API key"
-            />
-            <label htmlFor="openai-model">Model</label>
-            {!openaiKey ? (
-              <p className="settings-hint">Enter an API key to load available models.</p>
-            ) : openaiStatus === 'loading' ? (
-              <p className="settings-hint">Loading models…</p>
-            ) : openaiStatus === 'error' ? (
-              <p className="settings-hint" style={{ color: 'var(--color-danger)' }}>
-                Could not load models. Check your API key.
-              </p>
-            ) : (
-              <select
-                id="openai-model"
-                value={openaiModel}
-                onChange={(e) => {
-                  setOpenaiModel(e.target.value)
-                  localStorage.setItem('openaiModel', e.target.value)
-                }}
-              >
-                {/* Always include the saved value as an option so it stays selectable
-                    even if the fetched list temporarily doesn't contain it. */}
-                {openaiModels.length === 0 && <option value={openaiModel}>{openaiModel}</option>}
-                {openaiModels.length > 0 &&
-                  !openaiModels.includes(openaiModel) && (
-                    <option value={openaiModel}>{openaiModel}</option>
-                  )}
-                {openaiModels.map((model) => (
-                  <option key={model} value={model}>
-                    {model}
-                  </option>
-                ))}
-              </select>
-            )}
-            <p className="settings-hint">
-              Defaults to gpt-4o. Newer models with structured-output support produce the most
-              reliable notes.
-            </p>
-          </>
-        )}
 
         {notesProvider === 'ollama' && (
           <>
@@ -410,61 +369,90 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
             <input
               id="ollama-url"
               type="text"
-              value={ollamaUrl}
-              onChange={(e) => {
-                setOllamaUrl(e.target.value)
-                localStorage.setItem('ollamaUrl', e.target.value)
-              }}
+              value={providerFields.ollamaUrl}
+              onChange={(e) => updateProviderField('ollamaUrl', e.target.value)}
               placeholder="http://localhost:11434"
             />
-            <label htmlFor="ollama-model">Model</label>
-            {ollamaStatus === 'loading' ? (
-              <p className="settings-hint">Loading models…</p>
-            ) : ollamaStatus === 'error' ? (
-              <p className="settings-hint" style={{ color: 'var(--color-danger)' }}>
-                Could not connect to Ollama. Make sure it is running.
-              </p>
-            ) : ollamaModels.length === 0 ? (
-              <p className="settings-hint">No models found. Pull a model with <code>ollama pull</code>.</p>
-            ) : (
-              <select
-                id="ollama-model"
-                value={ollamaModel}
-                onChange={(e) => {
-                  setOllamaModel(e.target.value)
-                  localStorage.setItem('ollamaModel', e.target.value)
-                }}
-              >
-                {ollamaModels.map((model) => (
-                  <option key={model} value={model}>
-                    {model}
-                  </option>
-                ))}
-              </select>
-            )}
           </>
+        )}
+
+        {notesProvider === 'custom' && (
+          <>
+            <label htmlFor="custom-base-url">Base URL</label>
+            <input
+              id="custom-base-url"
+              type="text"
+              value={providerFields.customBaseUrl}
+              onChange={(e) => updateProviderField('customBaseUrl', e.target.value)}
+              placeholder="https://api.example.com/v1"
+            />
+          </>
+        )}
+
+        {needsKey && (
+          <>
+            <label htmlFor="ai-api-key">API Key</label>
+            <input
+              id="ai-api-key"
+              type="password"
+              value={activeApiKey}
+              onChange={(e) => updateProviderField(`${notesProvider}ApiKey`, e.target.value)}
+              placeholder="Enter API key"
+            />
+          </>
+        )}
+
+        <label htmlFor={`${notesProvider}-model`}>Model</label>
+        {availableModels.length > 0 ? (
+          <select
+            id={`${notesProvider}-model`}
+            value={providerFields[`${notesProvider}Model`]}
+            onChange={(e) => updateProviderField(`${notesProvider}Model`, e.target.value)}
+          >
+            {/* Keep the saved value selectable even if the fetched list lacks it. */}
+            {!availableModels.includes(providerFields[`${notesProvider}Model`]) && (
+              <option value={providerFields[`${notesProvider}Model`]}>
+                {providerFields[`${notesProvider}Model`] || 'Default'}
+              </option>
+            )}
+            {availableModels.map((model) => (
+              <option key={model} value={model}>
+                {model}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={`${notesProvider}-model`}
+            type="text"
+            value={providerFields[`${notesProvider}Model`]}
+            onChange={(e) => updateProviderField(`${notesProvider}Model`, e.target.value)}
+            placeholder="Model name"
+          />
+        )}
+        <div role="status">
+          {modelStatus === 'loading' && <p className="settings-hint">Loading models…</p>}
+          {modelStatus === 'error' && (
+            <p className="settings-hint" style={{ color: 'var(--color-danger)' }}>
+              Could not load models. Check your connection and settings, or type a model name.
+            </p>
+          )}
+          {modelStatus === 'idle' && availableModels.length === 0 && (
+            <p className="settings-hint">
+              {needsKey && !activeApiKey
+                ? 'Enter an API key to load available models.'
+                : 'No models listed. Type a model name.'}
+            </p>
+          )}
+        </div>
+        {notesProvider === 'ollama' && (
+          <p className="settings-hint">
+            Long meetings need a larger context length — raise it in Ollama’s settings.
+          </p>
         )}
       </section>
 
-      <section>
-        <h3>Notes Style</h3>
-        <label htmlFor="custom-prompt">Custom Instructions</label>
-        <textarea
-          id="custom-prompt"
-          className="custom-prompt-textarea"
-          value={customPrompt}
-          onChange={(e) => {
-            setCustomPrompt(e.target.value)
-            localStorage.setItem('notesCustomPrompt', e.target.value)
-          }}
-          placeholder="e.g., Focus on technical decisions and code changes. Extract specific deadlines mentioned."
-          rows={4}
-        />
-        <p className="settings-hint">
-          These instructions guide how meeting notes are generated. Leave empty for default
-          behavior.
-        </p>
-      </section>
+      <TemplateEditor />
 
       <section>
         <h3>Tags</h3>
@@ -567,7 +555,8 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
           onClick={async () => {
             const confirmed = await window.mintAPI.confirm({
               message: 'Reset all settings?',
-              detail: 'Your API keys and preferences will be cleared. Meetings stay in your folder.',
+              detail:
+                'Your API keys and preferences will be cleared. Meetings stay in your folder.',
               confirmLabel: 'Reset All Settings'
             })
             if (confirmed) onResetApp()
