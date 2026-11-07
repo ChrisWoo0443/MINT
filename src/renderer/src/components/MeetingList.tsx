@@ -377,9 +377,6 @@ export function MeetingList({
                 onClick={() => onSelectMeeting(meeting.id, searchQuery.trim())}
                 onDelete={handleDeleteMeeting}
                 onToggleTag={handleToggleTag}
-                moveTargets={customSections}
-                currentSectionId={sectionAssignments[meeting.id]}
-                onMove={moveMeeting}
               />
             ))}
           </div>
@@ -451,9 +448,6 @@ export function MeetingList({
                     onClick={() => onSelectMeeting(meeting.id)}
                     onDelete={handleDeleteMeeting}
                     onToggleTag={handleToggleTag}
-                    moveTargets={customSections}
-                    currentSectionId={sectionAssignments[meeting.id]}
-                    onMove={moveMeeting}
                   />
                 ))}
             </div>

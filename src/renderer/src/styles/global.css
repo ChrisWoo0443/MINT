@@ -554,14 +554,6 @@ button.meeting-section-label {
   cursor: text;
 }
 
-.meeting-card-move {
-  width: auto;
-  flex-shrink: 0;
-  padding: 4px 24px 4px 8px;
-  font-size: 12px;
-  background-position: right 6px center;
-}
-
 .rename-input-detail {
   font-size: 20px;
   font-weight: 600;

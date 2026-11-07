@@ -16,31 +16,20 @@ interface Meeting {
   tags?: string[]
 }
 
-interface SectionOption {
-  id: string
-  name: string
-}
-
 interface MeetingCardProps {
   meeting: Meeting
   availableTags: TagDefinition[]
-  moveTargets: SectionOption[]
-  currentSectionId: string | undefined
   onClick: () => void
   onDelete: (meetingId: string) => void
   onToggleTag: (meetingId: string, tagId: string) => void
-  onMove: (meetingId: string, sectionId: string | null) => void
 }
 
 export function MeetingCard({
   meeting,
   availableTags,
-  moveTargets,
-  currentSectionId,
   onClick,
   onDelete,
-  onToggleTag,
-  onMove
+  onToggleTag
 }: MeetingCardProps): React.JSX.Element {
   const date = new Date(meeting.startedAt).toLocaleDateString()
   const duration = meeting.endedAt
@@ -48,9 +37,6 @@ export function MeetingCard({
     : 'In progress'
 
   const meetingTags = meeting.tags ?? []
-  const selectedMoveTarget = moveTargets.some((section) => section.id === currentSectionId)
-    ? currentSectionId
-    : ''
   const assignedTags = availableTags.filter((t) => meetingTags.includes(t.id))
 
   const didDrag = useRef(false)
@@ -123,22 +109,6 @@ export function MeetingCard({
       <p>{date}</p>
       <p>{duration}</p>
       <span className={`status-badge status-${meeting.status}`}>{meeting.status}</span>
-      {moveTargets.length > 0 && (
-        <select
-          className="meeting-card-move"
-          aria-label="Move to section"
-          value={selectedMoveTarget}
-          onClick={(e) => e.stopPropagation()}
-          onChange={(e) => onMove(meeting.id, e.target.value || null)}
-        >
-          <option value="">By date</option>
-          {moveTargets.map((section) => (
-            <option key={section.id} value={section.id}>
-              {section.name}
-            </option>
-          ))}
-        </select>
-      )}
       <TagPicker
         tags={availableTags}
         selectedTagIds={meetingTags}

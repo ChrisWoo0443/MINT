@@ -226,16 +226,12 @@ describe('component markup', () => {
     const markup = render(MeetingCard, {
       meeting: sampleMeeting,
       availableTags: sampleTags,
-      moveTargets: [{ id: 'section-1', name: 'Clients' }],
-      currentSectionId: undefined,
       onClick: () => {},
       onDelete: () => {},
-      onToggleTag: () => {},
-      onMove: () => {}
+      onToggleTag: () => {}
     })
     expect(markup).toMatch(/<button[^>]*class="meeting-card-title"[^>]*>Planning sync<\/button>/)
     expect(markup).toContain('aria-label="Delete meeting"')
-    expect(markup).toMatch(/<select[^>]*aria-label="Move to section"/)
     expect(markup).toMatch(/class="tag-label"[^>]*>.*Yellow/)
   })
 
