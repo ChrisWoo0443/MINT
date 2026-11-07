@@ -38,7 +38,7 @@
   --font-family:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue',
     sans-serif;
-  --font-display: ui-serif, 'New York', 'Iowan Old Style', Palatino, Georgia, serif;
+  --font-display: var(--font-family);
   --font-mono: ui-monospace, 'SF Mono', 'Fira Code', 'Roboto Mono', monospace;
 
   --radius-sm: 6px;
