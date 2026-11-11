@@ -68,6 +68,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   const [recordingTitle, setRecordingTitle] = useState('')
   const [renameRequest, setRenameRequest] = useState<RenameRequest | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const renameNonceRef = useRef(0)
   const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null)
   const [startError, setStartError] = useState<string | null>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -246,6 +247,8 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
 
   const selectMeeting = (meetingId: string, query?: string): void => {
     setSelectedMeetingId(meetingId)
+    // A pending rename belongs to one meeting; drop it when another is selected.
+    setRenameRequest((request) => (request?.meetingId === meetingId ? request : null))
     setHighlightQuery(query && query.length > 0 ? query : null)
     setQuickAnswer(null)
   }
@@ -313,7 +316,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
         break
       case 'rename':
         selectMeeting(meetingId)
-        setRenameRequest((request) => ({ meetingId, nonce: (request?.nonce ?? 0) + 1 }))
+        setRenameRequest({ meetingId, nonce: ++renameNonceRef.current })
         break
       case 'toggleTag':
         void library.toggleTag(meetingId, action.tagId)
