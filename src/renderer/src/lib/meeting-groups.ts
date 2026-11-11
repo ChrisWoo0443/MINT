@@ -140,3 +140,11 @@ export function nextSelectionAfterDelete(orderedIds: string[], deletedId: string
   if (index === -1) return null
   return orderedIds[index + 1] ?? orderedIds[index - 1] ?? null
 }
+
+export function selectionAfterDelete(
+  selectedId: string | null,
+  deletedId: string,
+  visibleIds: string[]
+): string | null {
+  return selectedId === deletedId ? nextSelectionAfterDelete(visibleIds, deletedId) : selectedId
+}

@@ -43,7 +43,7 @@ export function AudioSetup({ onComplete }: AudioSetupProps): React.JSX.Element {
           <h1>Welcome to MINT</h1>
           <p className="setup-subtitle">Meeting Intelligence Notes & Transcription</p>
           <p className="setup-tagline">
-            Just press <strong>Start Recording</strong> and let MINT do the rest.
+            Just press <strong>Record</strong> and let MINT do the rest.
           </p>
           <div className="setup-step-content">
             <div className="field">

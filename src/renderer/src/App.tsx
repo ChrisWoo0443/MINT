@@ -14,12 +14,13 @@ import { isCurrentQuery } from './lib/ask-state'
 import {
   adjacentMeetingId,
   groupMeetings,
-  nextSelectionAfterDelete,
   resolveSectionFilter,
+  selectionAfterDelete,
   visibleMeetingIds
 } from './lib/meeting-groups'
 import {
   isEditableTarget,
+  isInDetailPane,
   listKeyAction,
   meetingMenuArgs,
   type RenameRequest
@@ -74,6 +75,8 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   const mainRef = useRef<HTMLElement>(null)
   const previousViewRef = useRef<View>(view)
   const searchQueryRef = useRef(searchQuery)
+  // The ids MeetingList shows, search results included, for arrow keys and the delete fallback.
+  const visibleIdsRef = useRef<string[]>([])
   const [onboardingComplete, setOnboardingComplete] = useState(
     () => localStorage.getItem('onboardingComplete') === 'true'
   )
@@ -260,12 +263,11 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   }
 
   const handleDeleted = (meetingId: string): void => {
-    const visibleIdsBeforeRemoval = visibleMeetingIds(
-      groupMeetings(library.meetings, { ...groupingOptions, filterSectionId: sectionFilter }),
-      library.collapsed
-    )
+    const visibleIdsBeforeRemoval = visibleIdsRef.current
     library.removeMeeting(meetingId)
-    setSelectedMeetingId(nextSelectionAfterDelete(visibleIdsBeforeRemoval, meetingId))
+    setSelectedMeetingId((current) =>
+      selectionAfterDelete(current, meetingId, visibleIdsBeforeRemoval)
+    )
   }
 
   const navigate = (target: View): void => {
@@ -316,7 +318,18 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
         break
       case 'rename':
         selectMeeting(meetingId)
-        setRenameRequest({ meetingId, nonce: ++renameNonceRef.current })
+        // The live view has its own title field; a pending request would fire after Stop.
+        if (isRecording && meetingId === recordingMeetingId) {
+          requestAnimationFrame(() => {
+            const titleInput = document.querySelector<HTMLInputElement>(
+              '.live-recording .meeting-title-input'
+            )
+            titleInput?.focus()
+            titleInput?.select()
+          })
+        } else {
+          setRenameRequest({ meetingId, nonce: ++renameNonceRef.current })
+        }
         break
       case 'toggleTag':
         void library.toggleTag(meetingId, action.tagId)
@@ -353,6 +366,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   // Re-subscribed every render so handlers always see current state.
   useEffect(() => {
     return window.mintAPI.menus.onCommand((command: MenuCommand) => {
+      if (!onboardingComplete) return
       if (command === 'toggle-recording') toggleRecording()
       else if (command === 'find') {
         setView('meetings')
@@ -364,21 +378,23 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   })
 
   useEffect(() => {
-    if (view !== 'meetings') return
+    if (view !== 'meetings' || !onboardingComplete) return
     const onKeyDown = (event: KeyboardEvent): void => {
       const action = listKeyAction({
         key: event.key,
         metaKey: event.metaKey,
         ctrlKey: event.ctrlKey,
         altKey: event.altKey,
-        targetIsEditable: isEditableTarget(event.target)
+        targetIsEditable: isEditableTarget(event.target),
+        targetInDetailPane: isInDetailPane(event.target),
+        defaultPrevented: event.defaultPrevented
       })
       if (action === 'next' || action === 'previous') {
-        const visibleIds = visibleMeetingIds(
-          groupMeetings(library.meetings, { ...groupingOptions, filterSectionId: sectionFilter }),
-          library.collapsed
+        const nextId = adjacentMeetingId(
+          visibleIdsRef.current,
+          selectedMeetingId,
+          action === 'next' ? 1 : -1
         )
-        const nextId = adjacentMeetingId(visibleIds, selectedMeetingId, action === 'next' ? 1 : -1)
         if (!nextId) return
         event.preventDefault()
         selectMeeting(nextId)
@@ -502,10 +518,13 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
               )
             }
             searchInputRef={searchInputRef}
+            onVisibleIdsChange={(ids) => {
+              visibleIdsRef.current = ids
+            }}
           />
         )}
         {isRecording && recordingMeetingId && (
-          <div className="live-recording-host" hidden={!showLive}>
+          <div className="live-recording-host" hidden={!showLive} tabIndex={-1}>
             <LiveRecording
               meetingId={recordingMeetingId}
               initialTitle={recordingTitle}
@@ -516,7 +535,10 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           </div>
         )}
         {view === 'meetings' && !showLive && (
-          <div className="detail-pane">{renderDetailPane()}</div>
+          // Focusable so clicks inside it take focus from main and arrows scroll it.
+          <div className="detail-pane" tabIndex={-1}>
+            {renderDetailPane()}
+          </div>
         )}
         {view === 'ask' && (
           <AskPage

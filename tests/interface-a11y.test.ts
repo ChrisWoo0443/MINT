@@ -522,6 +522,7 @@ describe('component markup', () => {
     const markup = render(AudioSetup, { onComplete: () => {} })
     expect(markup).toMatch(/<button[^>]*>Get Started<\/button>/)
     expect(markup).not.toMatch(/<button[^>]*disabled[^>]*>Get Started/)
+    expect(markup).toContain('<strong>Record</strong>')
   })
 
   it('App marks the current sidebar view', async () => {

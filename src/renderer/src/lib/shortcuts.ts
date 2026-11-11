@@ -8,10 +8,13 @@ export function listKeyAction(event: {
   ctrlKey: boolean
   altKey: boolean
   targetIsEditable: boolean
+  targetInDetailPane?: boolean
+  defaultPrevented?: boolean
 }): ListKeyAction {
-  if (event.targetIsEditable) return null
+  if (event.targetIsEditable || event.defaultPrevented) return null
   if (event.key === 'Escape') return 'escape'
-  if (event.metaKey || event.ctrlKey || event.altKey) return null
+  // Arrows scroll the detail pane, and its own toolbar has Delete.
+  if (event.metaKey || event.ctrlKey || event.altKey || event.targetInDetailPane) return null
   if (event.key === 'ArrowDown') return 'next'
   if (event.key === 'ArrowUp') return 'previous'
   if (event.key === 'Backspace' || event.key === 'Delete') return 'delete'
@@ -26,6 +29,10 @@ export function isEditableTarget(target: EventTarget | null): boolean {
     target.tagName === 'TEXTAREA' ||
     target.tagName === 'SELECT'
   )
+}
+
+export function isInDetailPane(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('.detail-pane, .live-recording-host') !== null
 }
 
 export function meetingMenuArgs(

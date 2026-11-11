@@ -89,6 +89,13 @@ export function LiveRecording({
     }
   }
 
+  // Stopping with ⌘R unmounts the view without a blur, so save a pending title on the way out.
+  const saveTitleRef = useRef(saveTitle)
+  useEffect(() => {
+    saveTitleRef.current = saveTitle
+  })
+  useEffect(() => () => void saveTitleRef.current(), [])
+
   useEffect(() => {
     const cleanup = window.mintAPI.onTranscriptChunk((chunk) => {
       setTranscript((prev) => {

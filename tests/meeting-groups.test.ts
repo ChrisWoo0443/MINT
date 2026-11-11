@@ -8,7 +8,8 @@ import {
   resolveSectionFilter,
   visibleMeetingIds,
   adjacentMeetingId,
-  nextSelectionAfterDelete
+  nextSelectionAfterDelete,
+  selectionAfterDelete
 } from '../src/renderer/src/lib/meeting-groups'
 
 describe('meeting-groups', () => {
@@ -102,5 +103,12 @@ describe('meeting-groups', () => {
     expect(nextSelectionAfterDelete(['a', 'b', 'c'], 'b')).toBe('c')
     expect(nextSelectionAfterDelete(['a', 'b', 'c'], 'c')).toBe('b')
     expect(nextSelectionAfterDelete(['a'], 'a')).toBeNull()
+  })
+  it('moves the selection only when the selected meeting is deleted', () => {
+    expect(selectionAfterDelete('b', 'b', ['a', 'b', 'c'])).toBe('c')
+    expect(selectionAfterDelete('a', 'b', ['a', 'b', 'c'])).toBe('a')
+    expect(selectionAfterDelete('x', 'b', ['a', 'b', 'c'])).toBe('x')
+    expect(selectionAfterDelete(null, 'b', ['a', 'b', 'c'])).toBeNull()
+    expect(selectionAfterDelete('x', 'x', ['a', 'b'])).toBeNull()
   })
 })

@@ -13,6 +13,8 @@ const key = (
     ctrlKey: boolean
     altKey: boolean
     targetIsEditable: boolean
+    targetInDetailPane: boolean
+    defaultPrevented: boolean
   }> = {}
 ): ListKeyAction =>
   listKeyAction({
@@ -42,6 +44,17 @@ describe('shortcuts', () => {
     expect(key('Backspace', { metaKey: true })).toBeNull()
     expect(key('ArrowDown', { altKey: true })).toBeNull()
     expect(key('Escape', { metaKey: true })).toBe('escape')
+  })
+  it('leaves arrows and delete to the detail pane when focus is inside it', () => {
+    for (const k of ['ArrowDown', 'ArrowUp', 'Backspace', 'Delete']) {
+      expect(key(k, { targetInDetailPane: true })).toBeNull()
+    }
+    expect(key('Escape', { targetInDetailPane: true })).toBe('escape')
+  })
+  it('ignores keys another handler already consumed', () => {
+    for (const k of ['ArrowDown', 'Backspace', 'Escape']) {
+      expect(key(k, { defaultPrevented: true })).toBeNull()
+    }
   })
   it('builds context menu args with selection state', () => {
     expect(

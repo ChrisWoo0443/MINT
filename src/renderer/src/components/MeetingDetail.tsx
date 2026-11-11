@@ -309,6 +309,7 @@ export function MeetingDetail({
           className="export-menu"
           onKeyDown={(event) => {
             if (event.key === 'Escape' && isExportOpen) {
+              event.preventDefault()
               setIsExportOpen(false)
               exportButtonRef.current?.focus()
             }

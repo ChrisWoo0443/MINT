@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { MeetingCard } from './MeetingCard'
-import { canDropOnDateGroup, groupMeetings } from '../lib/meeting-groups'
+import { canDropOnDateGroup, groupMeetings, visibleMeetingIds } from '../lib/meeting-groups'
 import type { Library, LibraryMeeting } from '../lib/use-library'
 
 export interface MeetingListProps {
@@ -21,6 +21,7 @@ export interface MeetingListProps {
   onStopRecording: () => void
   onMeetingContextMenu?: (meetingId: string) => void
   searchInputRef?: React.Ref<HTMLInputElement>
+  onVisibleIdsChange?: (meetingIds: string[]) => void
 }
 
 export function MeetingList({
@@ -40,7 +41,8 @@ export function MeetingList({
   onStartRecording,
   onStopRecording,
   onMeetingContextMenu,
-  searchInputRef
+  searchInputRef,
+  onVisibleIdsChange
 }: MeetingListProps): React.JSX.Element {
   const { meetings, customSections, sectionAssignments, sectionNames, collapsed } = library
   const [editingSection, setEditingSection] = useState<string | null>(null)
@@ -94,6 +96,17 @@ export function MeetingList({
       }),
     [meetings, customSections, sectionAssignments, sectionNames, sectionFilter]
   )
+
+  const visibleIds = useMemo(
+    () =>
+      searchResults !== null
+        ? searchResults.map((meeting) => meeting.id)
+        : visibleMeetingIds(groups, collapsed),
+    [searchResults, groups, collapsed]
+  )
+  useEffect(() => {
+    onVisibleIdsChange?.(visibleIds)
+  }, [visibleIds, onVisibleIdsChange])
 
   const startRename = (section: string, currentName: string): void => {
     setEditingSection(section)

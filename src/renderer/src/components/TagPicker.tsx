@@ -29,6 +29,7 @@ export function TagPicker({
     }
     const handleEscape = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
+        event.preventDefault()
         setIsOpen(false)
         triggerRef.current?.focus()
       }
