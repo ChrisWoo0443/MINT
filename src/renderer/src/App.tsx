@@ -6,9 +6,20 @@ import { OverlayRecording } from './components/OverlayRecording'
 import { AskPage } from './components/AskPage'
 import { Settings } from './components/Settings'
 import { AudioSetup } from './components/AudioSetup'
-import { BrandMark } from './components/BrandMark'
+import { Sidebar } from './components/Sidebar'
+import { QuickAnswerPane } from './components/QuickAnswerPane'
+import { useLibrary } from './lib/use-library'
+import { getAiConfig } from './lib/ai-config'
+import { isCurrentQuery } from './lib/ask-state'
+import {
+  groupMeetings,
+  nextSelectionAfterDelete,
+  resolveSectionFilter,
+  visibleMeetingIds
+} from './lib/meeting-groups'
+import type { AskChat } from '../../shared/api-types'
 
-type View = 'meetings' | 'recording' | 'detail' | 'ask' | 'settings'
+type View = 'meetings' | 'ask' | 'settings'
 
 const isOverlay = new URLSearchParams(window.location.search).get('overlay') === '1'
 
@@ -23,28 +34,64 @@ if (!storedTranscriptionProvider) {
 }
 
 function App(): React.JSX.Element {
+  // Reset remounts the workspace so library state re-reads the cleared storage.
+  const [workspaceKey, setWorkspaceKey] = useState(0)
   if (isOverlay) {
     return <OverlayRecording />
   }
 
-  return <MainApp />
+  return <MainApp key={workspaceKey} onReset={() => setWorkspaceKey((key) => key + 1)} />
 }
 
-function MainApp(): React.JSX.Element {
+function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
+  const library = useLibrary()
   const [view, setView] = useState<View>('meetings')
+  const [sectionFilterState, setSectionFilter] = useState<string | null>(null)
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null)
-  const [askChatId, setAskChatId] = useState<string | null>(null)
-  const [detailReturnView, setDetailReturnView] = useState<View>('meetings')
   const [highlightQuery, setHighlightQuery] = useState<string | null>(null)
-  const [meetingListKey, setMeetingListKey] = useState(0)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [quickAnswer, setQuickAnswer] = useState<AskChat | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [askError, setAskError] = useState<string | null>(null)
+  const [askChatId, setAskChatId] = useState<string | null>(null)
+  const [renamingSectionId, setRenamingSectionId] = useState<string | null>(null)
   const [isRecording, setIsRecording] = useState(false)
   const [recordingMeetingId, setRecordingMeetingId] = useState<string | null>(null)
+  const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null)
   const [startError, setStartError] = useState<string | null>(null)
   const mainRef = useRef<HTMLElement>(null)
   const previousViewRef = useRef<View>(view)
+  const searchQueryRef = useRef(searchQuery)
   const [onboardingComplete, setOnboardingComplete] = useState(
     () => localStorage.getItem('onboardingComplete') === 'true'
   )
+
+  const sectionFilter = resolveSectionFilter(sectionFilterState, library.customSections)
+  const groupingOptions = {
+    customSections: library.customSections,
+    sectionAssignments: library.sectionAssignments,
+    sectionNames: library.sectionNames
+  }
+  const firstMeetingId =
+    visibleMeetingIds(
+      groupMeetings(library.meetings, { ...groupingOptions, filterSectionId: null }),
+      library.collapsed
+    )[0] ?? null
+
+  // Select the most recent meeting on first load, and fall back to it when the selection disappears.
+  useEffect(() => {
+    setSelectedMeetingId((current) =>
+      current !== null && library.meetings.some((meeting) => meeting.id === current)
+        ? current
+        : firstMeetingId
+    )
+  }, [library.meetings, firstMeetingId])
+
+  // The list no longer remounts, so pick up folder or tag changes made elsewhere on return.
+  const { reload } = library
+  useEffect(() => {
+    if (view === 'meetings' && onboardingComplete) void reload()
+  }, [view, onboardingComplete, reload])
 
   const startingRef = useRef(false)
 
@@ -72,8 +119,16 @@ function MainApp(): React.JSX.Element {
         whisperModel
       })
       setRecordingMeetingId(startedMeetingId)
+      setRecordingStartedAt(Date.now())
       setIsRecording(true)
-      setView('recording')
+      setSectionFilter(null)
+      setQuickAnswer(null)
+      setView('meetings')
+      // Select after the reload so the new row exists and the fallback keeps it.
+      library
+        .reload()
+        .catch((error) => console.error('Failed to reload meetings:', error))
+        .then(() => setSelectedMeetingId(startedMeetingId))
     } catch (error) {
       console.error('Failed to start recording:', error)
       setStartError(
@@ -114,8 +169,7 @@ function MainApp(): React.JSX.Element {
     const cleanupStatus = window.mintAPI.onRecordingStatus((status) => {
       if (status === 'stopped') {
         setIsRecording(false)
-        setMeetingListKey((k) => k + 1)
-        setView('meetings')
+        void reload()
       }
     })
 
@@ -124,7 +178,7 @@ function MainApp(): React.JSX.Element {
       cleanupFocus()
       cleanupStatus()
     }
-  }, [isRecording])
+  }, [isRecording, reload])
 
   // Views swap without a page load, so move focus to the new view like a navigation would.
   useEffect(() => {
@@ -132,6 +186,12 @@ function MainApp(): React.JSX.Element {
     previousViewRef.current = view
     mainRef.current?.focus()
   }, [view])
+
+  useEffect(() => {
+    searchQueryRef.current = searchQuery
+    setQuickAnswer(null)
+    setAskError(null)
+  }, [searchQuery])
 
   const handleOnboardingComplete = (displayName: string): void => {
     localStorage.setItem('displayName', displayName)
@@ -143,141 +203,169 @@ function MainApp(): React.JSX.Element {
     return <AudioSetup onComplete={handleOnboardingComplete} />
   }
 
-  const stopRecording = (): void => {
-    window.mintAPI.stopRecording()
-    setIsRecording(false)
+  const transcriptionProvider = localStorage.getItem('transcriptionProvider') || 'local'
+  const canRecord =
+    transcriptionProvider === 'local' || Boolean(localStorage.getItem('deepgramApiKey'))
+
+  const stopRecording = async (): Promise<void> => {
     window.mintAPI.destroyOverlay()
-    setMeetingListKey((k) => k + 1)
-    setView('meetings')
+    try {
+      await window.mintAPI.stopRecording()
+    } finally {
+      // Swap to the detail view only once main has written the final status and end time.
+      setIsRecording(false)
+      await reload()
+    }
   }
 
-  const renderContent = (): React.JSX.Element | null => {
-    // The live view stays mounted below while recording, so its transcript survives navigation.
-    if (view === 'recording' && isRecording) return null
+  const askAboutQuery = async (): Promise<void> => {
+    const question = searchQuery.trim()
+    if (!question || asking) return
+    setAsking(true)
+    setAskError(null)
+    setQuickAnswer(null)
+    try {
+      const answer = await window.mintAPI.ask.send({ question, ai: getAiConfig() })
+      if (isCurrentQuery(question, searchQueryRef.current)) setQuickAnswer(answer)
+    } catch (error) {
+      if (isCurrentQuery(question, searchQueryRef.current)) {
+        setAskError(error instanceof Error ? error.message : 'Unable to get an answer. Try again.')
+      }
+    } finally {
+      setAsking(false)
+    }
+  }
 
-    if (view === 'detail' && selectedMeetingId) {
+  const selectMeeting = (meetingId: string, query?: string): void => {
+    setSelectedMeetingId(meetingId)
+    setHighlightQuery(query && query.length > 0 ? query : null)
+    setQuickAnswer(null)
+  }
+
+  const openMeetingFromAsk = (meetingId: string): void => {
+    setView('meetings')
+    setSectionFilter(null)
+    selectMeeting(meetingId)
+  }
+
+  const handleDeleted = (meetingId: string): void => {
+    const visibleIdsBeforeRemoval = visibleMeetingIds(
+      groupMeetings(library.meetings, { ...groupingOptions, filterSectionId: sectionFilter }),
+      library.collapsed
+    )
+    library.removeMeeting(meetingId)
+    setSelectedMeetingId(nextSelectionAfterDelete(visibleIdsBeforeRemoval, meetingId))
+  }
+
+  const navigate = (target: View): void => {
+    if (target === 'meetings') setSectionFilter(null)
+    if (target === 'ask') setAskChatId(null)
+    setView(target)
+  }
+
+  // The live view stays mounted while recording, so its transcript survives navigation.
+  const showLive = view === 'meetings' && isRecording && selectedMeetingId === recordingMeetingId
+
+  const renderDetailPane = (): React.JSX.Element => {
+    if (quickAnswer) {
+      return (
+        <QuickAnswerPane
+          chat={quickAnswer}
+          onOpenMeeting={openMeetingFromAsk}
+          onContinueInAsk={(chatId) => {
+            setAskChatId(chatId)
+            setView('ask')
+          }}
+          onDismiss={() => setQuickAnswer(null)}
+        />
+      )
+    }
+    if (selectedMeetingId) {
       return (
         <MeetingDetail
+          key={selectedMeetingId}
           meetingId={selectedMeetingId}
           highlightQuery={highlightQuery}
-          onBack={() => setView(detailReturnView)}
+          onDeleted={handleDeleted}
+          onChanged={() => void reload()}
         />
       )
     }
-
-    if (view === 'ask') {
-      return (
-        <AskPage
-          initialChatId={askChatId}
-          onActiveChatChange={setAskChatId}
-          onOpenMeeting={(meetingId) => {
-            setSelectedMeetingId(meetingId)
-            setHighlightQuery(null)
-            setDetailReturnView('ask')
-            setView('detail')
-          }}
-        />
-      )
-    }
-
-    if (view === 'settings') {
-      return (
-        <Settings
-          onRerunOnboarding={() => {
-            localStorage.removeItem('onboardingComplete')
-            setOnboardingComplete(false)
-          }}
-          onResetApp={() => {
-            localStorage.clear()
-            setOnboardingComplete(false)
-          }}
-        />
-      )
-    }
-
-    return (
-      <MeetingList
-        key={meetingListKey}
-        onContinueInAsk={(chatId) => {
-          setAskChatId(chatId)
-          setView('ask')
-        }}
-        onSelectMeeting={(meetingId, searchQuery) => {
-          setDetailReturnView('meetings')
-          setSelectedMeetingId(meetingId)
-          setHighlightQuery(searchQuery && searchQuery.length > 0 ? searchQuery : null)
-          setView('detail')
-        }}
-        startError={startError}
-        isRecording={isRecording}
-        onReturnToRecording={() => setView('recording')}
-        onStartRecording={() => startRecording(`Meeting — ${new Date().toLocaleString()}`)}
-      />
-    )
+    return <div className="detail-empty">No meeting selected</div>
   }
-
-  const isAskView = view === 'ask' || (view === 'detail' && detailReturnView === 'ask')
-  const isMeetingsView =
-    view === 'meetings' || view === 'recording' || (view === 'detail' && !isAskView)
 
   return (
     <div className="app-layout">
       <div className="titlebar-drag" aria-hidden="true" />
-      <nav className="sidebar" aria-label="Main">
-        <div className="sidebar-brand">
-          <BrandMark size={26} />
-          <span className="sidebar-brand-name">MINT</span>
-        </div>
-        <div className="sidebar-nav">
-          <button
-            className={`nav-item nav-meetings ${isMeetingsView ? 'active' : ''}`}
-            aria-current={isMeetingsView ? 'page' : undefined}
-            onClick={() => setView('meetings')}
-          >
-            Meetings
-          </button>
-          <button
-            className={`nav-item nav-ask ${isAskView ? 'active' : ''}`}
-            aria-current={isAskView ? 'page' : undefined}
-            onClick={() => {
-              setAskChatId(null)
-              setView('ask')
-            }}
-          >
-            Ask
-          </button>
-          <button
-            className={`nav-item nav-settings ${view === 'settings' ? 'active' : ''}`}
-            aria-current={view === 'settings' ? 'page' : undefined}
-            onClick={() => setView('settings')}
-          >
-            Settings
-          </button>
-        </div>
-        {isRecording && view !== 'recording' && (
-          <button className="sidebar-recording" onClick={() => setView('recording')}>
-            <span className="sidebar-recording-dot" aria-hidden="true" />
-            Return to recording
-          </button>
+      <Sidebar
+        view={view}
+        sectionFilter={sectionFilter}
+        library={library}
+        isRecording={isRecording}
+        recordingStartedAt={recordingStartedAt}
+        onNavigate={navigate}
+        onSelectSection={(sectionId) => {
+          setSectionFilter(sectionId)
+          setView('meetings')
+        }}
+        renamingSectionId={renamingSectionId}
+        onRenamingChange={setRenamingSectionId}
+      />
+      <main
+        className={`main-content ${view === 'meetings' ? 'three-pane' : ''}`}
+        ref={mainRef}
+        tabIndex={-1}
+      >
+        {view === 'meetings' && (
+          <MeetingList
+            library={library}
+            sectionFilter={sectionFilter}
+            selectedMeetingId={selectedMeetingId}
+            recordingMeetingId={recordingMeetingId}
+            isRecording={isRecording}
+            canRecord={canRecord}
+            startError={startError}
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            onAsk={askAboutQuery}
+            asking={asking}
+            askError={askError}
+            onSelectMeeting={selectMeeting}
+            onStartRecording={() => startRecording(`Meeting — ${new Date().toLocaleString()}`)}
+            onStopRecording={stopRecording}
+          />
         )}
-        <div className="sidebar-footer">
-          <span className="sidebar-avatar" aria-hidden="true">
-            {(localStorage.getItem('displayName') || 'You').trim().charAt(0).toUpperCase()}
-          </span>
-          <span className="sidebar-user">{localStorage.getItem('displayName') || 'You'}</span>
-        </div>
-      </nav>
-      <main className="main-content" ref={mainRef} tabIndex={-1}>
         {isRecording && recordingMeetingId && (
-          <div className="live-recording-host" hidden={view !== 'recording'}>
+          <div className="live-recording-host" hidden={!showLive}>
             <LiveRecording
               meetingId={recordingMeetingId}
               onStop={stopRecording}
-              isActive={view === 'recording'}
+              isActive={showLive}
             />
           </div>
         )}
-        {renderContent()}
+        {view === 'meetings' && !showLive && (
+          <div className="detail-pane">{renderDetailPane()}</div>
+        )}
+        {view === 'ask' && (
+          <AskPage
+            initialChatId={askChatId}
+            onActiveChatChange={setAskChatId}
+            onOpenMeeting={openMeetingFromAsk}
+          />
+        )}
+        {view === 'settings' && (
+          <Settings
+            onRerunOnboarding={() => {
+              localStorage.removeItem('onboardingComplete')
+              setOnboardingComplete(false)
+            }}
+            onResetApp={() => {
+              localStorage.clear()
+              onReset()
+            }}
+          />
+        )}
       </main>
     </div>
   )

@@ -33,7 +33,9 @@ type ActiveTab = 'summary' | 'transcript'
 interface MeetingDetailProps {
   meetingId: string
   highlightQuery?: string | null
-  onBack: () => void
+  onDeleted: (meetingId: string) => void
+  onChanged: () => void
+  onContextMenu?: (e: React.MouseEvent) => void
 }
 
 function formatTimestamp(seconds: number): string {
@@ -75,7 +77,9 @@ function HighlightedText({
 export function MeetingDetail({
   meetingId,
   highlightQuery = null,
-  onBack
+  onDeleted,
+  onChanged,
+  onContextMenu
 }: MeetingDetailProps): React.JSX.Element {
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [notes, setNotes] = useState<NoteData | null>(null)
@@ -186,6 +190,7 @@ export function MeetingDetail({
     if (trimmed && meeting && trimmed !== meeting.title) {
       await window.mintAPI.renameMeeting(meetingId, trimmed)
       setMeeting({ ...meeting, title: trimmed })
+      onChanged()
     }
     setIsEditingTitle(false)
   }
@@ -198,6 +203,7 @@ export function MeetingDetail({
       : [...currentTags, tagId]
     await window.mintAPI.setMeetingTags(meetingId, newTags)
     setMeeting({ ...meeting, tags: newTags })
+    onChanged()
   }
 
   const filteredTranscripts = transcripts.filter((transcript) =>
@@ -217,6 +223,7 @@ export function MeetingDetail({
       })
       setNotes(generatedNotes)
       setMeeting({ ...meeting, status: 'completed', templateId: selectedTemplateId })
+      onChanged()
     } catch (error) {
       setGenerateError(error instanceof Error ? error.message : 'Failed to generate notes.')
     } finally {
@@ -268,11 +275,6 @@ export function MeetingDetail({
   if (!meeting) {
     return (
       <div className="meeting-detail page">
-        <div className="detail-header-actions">
-          <button className="back-button" onClick={onBack}>
-            Back
-          </button>
-        </div>
         <p className="list-message">Loading…</p>
       </div>
     )
@@ -280,87 +282,100 @@ export function MeetingDetail({
 
   return (
     <div className="meeting-detail page" ref={contentRef}>
-      <div className="detail-header-actions">
-        <button className="back-button" onClick={onBack}>
-          Back
-        </button>
-        <div className="detail-header-right">
-          <div
-            className="export-menu"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && isExportOpen) {
-                setIsExportOpen(false)
-                exportButtonRef.current?.focus()
-              }
-            }}
-          >
+      <div className="detail-toolbar">
+        {hasTranscripts && (
+          <>
+            {templateSelect}
             <button
-              ref={exportButtonRef}
-              className="export-button"
-              aria-expanded={isExportOpen}
-              aria-controls="export-popover"
-              onClick={() => {
-                if (!isExportOpen) {
-                  setExportStatus('')
-                  setExportError('')
-                }
-                setIsExportOpen((wasOpen) => !wasOpen)
-              }}
+              className="generate-notes-button"
+              onClick={handleGenerateNotes}
+              disabled={isGenerating}
             >
-              Export
+              {notes ? 'Regenerate Notes' : 'Generate Notes'}
             </button>
-            {isExportOpen && (
-              <div id="export-popover" className="export-popover">
-                <p className="export-popover-heading">Export</p>
-                <label className="export-option">
-                  <input
-                    type="checkbox"
-                    checked={includeTranscript}
-                    onChange={(event) => setIncludeTranscript(event.target.checked)}
-                  />
-                  Include transcript
-                </label>
-                <div className="export-actions">
-                  <button disabled={isExporting} onClick={() => runExport('clipboard')}>
-                    Copy to Clipboard
-                  </button>
-                  <button disabled={isExporting} onClick={() => runExport('markdown')}>
-                    Save as Markdown…
-                  </button>
-                  <button disabled={isExporting} onClick={() => runExport('pdf')}>
-                    Save as PDF…
-                  </button>
-                </div>
-                <p role="status" className="export-status">
-                  {exportStatus}
-                </p>
-                {exportError && (
-                  <p role="alert" className="export-error">
-                    {exportError}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
+          </>
+        )}
+        <div
+          className="export-menu"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && isExportOpen) {
+              setIsExportOpen(false)
+              exportButtonRef.current?.focus()
+            }
+          }}
+        >
           <button
-            className="delete-button"
-            onClick={async () => {
-              const confirmed = await window.mintAPI.confirm({
-                message: `Delete “${meeting.title}”?`,
-                detail: 'Its transcript and notes will be permanently deleted.',
-                confirmLabel: 'Delete Meeting'
-              })
-              if (!confirmed) return
-              await window.mintAPI.deleteMeeting(meetingId)
-              onBack()
+            ref={exportButtonRef}
+            className="export-button"
+            aria-expanded={isExportOpen}
+            aria-controls="export-popover"
+            onClick={() => {
+              if (!isExportOpen) {
+                setExportStatus('')
+                setExportError('')
+              }
+              setIsExportOpen((wasOpen) => !wasOpen)
             }}
           >
-            Delete
+            Export
           </button>
+          {isExportOpen && (
+            <div id="export-popover" className="export-popover">
+              <p className="export-popover-heading">Export</p>
+              <label className="export-option">
+                <input
+                  type="checkbox"
+                  checked={includeTranscript}
+                  onChange={(event) => setIncludeTranscript(event.target.checked)}
+                />
+                Include transcript
+              </label>
+              <div className="export-actions">
+                <button disabled={isExporting} onClick={() => runExport('clipboard')}>
+                  Copy to Clipboard
+                </button>
+                <button disabled={isExporting} onClick={() => runExport('markdown')}>
+                  Save as Markdown…
+                </button>
+                <button disabled={isExporting} onClick={() => runExport('pdf')}>
+                  Save as PDF…
+                </button>
+              </div>
+              <p role="status" className="export-status">
+                {exportStatus}
+              </p>
+              {exportError && (
+                <p role="alert" className="export-error">
+                  {exportError}
+                </p>
+              )}
+            </div>
+          )}
         </div>
+        <TagPicker
+          tags={availableTags}
+          selectedTagIds={meeting.tags ?? []}
+          onToggleTag={handleToggleTag}
+        />
+        <button
+          className="delete-button"
+          aria-label="Delete meeting"
+          onClick={async () => {
+            const confirmed = await window.mintAPI.confirm({
+              message: `Delete “${meeting.title}”?`,
+              detail: 'Its transcript and notes will be permanently deleted.',
+              confirmLabel: 'Delete Meeting'
+            })
+            if (!confirmed) return
+            await window.mintAPI.deleteMeeting(meetingId)
+            onDeleted(meetingId)
+          }}
+        >
+          Delete
+        </button>
       </div>
 
-      <header className="detail-hero">
+      <header className="detail-hero" onContextMenu={onContextMenu}>
         {isEditingTitle ? (
           <input
             ref={titleInputRef}
@@ -398,11 +413,6 @@ export function MeetingDetail({
                 {tag.name}
               </span>
             ))}
-          <TagPicker
-            tags={availableTags}
-            selectedTagIds={meeting.tags ?? []}
-            onToggleTag={handleToggleTag}
-          />
         </div>
       </header>
 
@@ -483,24 +493,11 @@ export function MeetingDetail({
                       )}
                     </section>
                   ))}
-
-                  <div className="generate-notes-row">
-                    {templateSelect}
-                    <button className="generate-notes-button" onClick={handleGenerateNotes}>
-                      Regenerate Notes
-                    </button>
-                  </div>
                 </div>
               ) : (
                 <div className="no-notes">
                   {hasTranscripts ? (
-                    <>
-                      <p>No notes have been generated for this meeting yet.</p>
-                      {templateSelect}
-                      <button className="generate-notes-button" onClick={handleGenerateNotes}>
-                        Generate Notes
-                      </button>
-                    </>
+                    <p>No notes have been generated for this meeting yet.</p>
                   ) : (
                     <p>No transcript available to generate notes from.</p>
                   )}

@@ -3155,3 +3155,71 @@ span.meeting-section-label {
     }
   }
 }
+
+/* three-pane layout */
+.main-content.three-pane {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-areas: 'list detail';
+  overflow: hidden;
+}
+
+.meeting-list-pane {
+  grid-area: list;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: var(--titlebar-height);
+  border-right: 1px solid var(--color-border);
+}
+
+.meeting-search,
+.meeting-list-footer {
+  padding: 0 12px;
+}
+
+.meeting-list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px;
+}
+
+.meeting-list-footer {
+  padding-block: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.meeting-list-footer .record-button,
+.meeting-list-footer .stop-button {
+  width: 100%;
+}
+
+.three-pane > .detail-pane,
+.three-pane > .live-recording-host {
+  grid-area: detail;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.live-recording-host[hidden] {
+  display: none;
+}
+
+.detail-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--color-text-tertiary);
+}
+
+.sidebar-sections {
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.sidebar input {
+  -webkit-app-region: no-drag;
+}

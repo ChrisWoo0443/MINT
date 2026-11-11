@@ -3,6 +3,9 @@ import { join } from 'node:path'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { Library } from '../src/renderer/src/lib/use-library'
+import type { MeetingCardProps } from '../src/renderer/src/components/MeetingCard'
+import type { MeetingListProps } from '../src/renderer/src/components/MeetingList'
 
 const stylesheet = readFileSync(join(__dirname, '../src/renderer/src/styles/global.css'), 'utf8')
 
@@ -207,6 +210,56 @@ const sampleMeeting = {
   tags: ['yellow']
 }
 
+function sampleLibrary(): Library {
+  return {
+    meetings: [sampleMeeting],
+    tags: sampleTags,
+    customSections: [{ id: 'section-1', name: 'Hiring' }],
+    sectionAssignments: {},
+    sectionNames: {},
+    collapsed: {},
+    reload: async () => {},
+    removeMeeting: () => {},
+    toggleTag: async () => {},
+    moveMeeting: () => {},
+    addSection: () => 'section-2',
+    renameSection: () => {},
+    deleteSection: () => {},
+    toggleCollapse: () => {}
+  }
+}
+
+function cardProps(): MeetingCardProps {
+  return {
+    meeting: sampleMeeting,
+    availableTags: sampleTags,
+    selected: false,
+    isLive: false,
+    onClick: () => {}
+  }
+}
+
+function listProps(overrides: Partial<MeetingListProps> = {}): MeetingListProps {
+  return {
+    library: sampleLibrary(),
+    sectionFilter: null,
+    selectedMeetingId: null,
+    recordingMeetingId: null,
+    isRecording: false,
+    canRecord: true,
+    startError: null,
+    searchQuery: '',
+    onSearchQueryChange: () => {},
+    onAsk: () => {},
+    asking: false,
+    askError: null,
+    onSelectMeeting: () => {},
+    onStartRecording: () => {},
+    onStopRecording: () => {},
+    ...overrides
+  }
+}
+
 describe('component markup', () => {
   beforeAll(() => {
     vi.stubGlobal('localStorage', {
@@ -221,44 +274,26 @@ describe('component markup', () => {
 
   beforeEach(() => storage.clear())
 
-  it('MeetingCard opens via a button, names its controls and shows tag names', async () => {
+  it('MeetingCard opens via a button and shows tag names', async () => {
     const { MeetingCard } = await import('../src/renderer/src/components/MeetingCard')
-    const markup = render(MeetingCard, {
-      meeting: sampleMeeting,
-      availableTags: sampleTags,
-      onClick: () => {},
-      onDelete: () => {},
-      onToggleTag: () => {}
-    })
+    const markup = render(MeetingCard, cardProps())
     expect(markup).toMatch(/<button[^>]*class="meeting-card-title"[^>]*>Planning sync<\/button>/)
-    expect(markup).toContain('aria-label="Delete meeting"')
+    expect(markup).not.toContain('aria-label="Delete meeting"')
     expect(markup).toMatch(/class="tag-label"[^>]*>.*Yellow/)
   })
 
   it('MeetingCard exposes the meeting date to assistive tech', async () => {
     const { MeetingCard } = await import('../src/renderer/src/components/MeetingCard')
-    const markup = render(MeetingCard, {
-      meeting: sampleMeeting,
-      availableTags: sampleTags,
-      onClick: () => {},
-      onDelete: () => {},
-      onToggleTag: () => {}
-    })
-    const dateMarkup = markup.match(/<div class="meeting-card-date"[^>]*>/)![0]
+    const markup = render(MeetingCard, cardProps())
+    const dateMarkup = markup.match(/<div class="meeting-card-date"[^>]*>/)?.[0] ?? ''
     expect(dateMarkup).not.toContain('aria-hidden')
   })
 
-  it('MeetingList offers a way back to an active recording instead of a second start', async () => {
+  it('MeetingList swaps Record for Stop while recording', async () => {
     const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
-    const markup = render(MeetingList, {
-      onSelectMeeting: () => {},
-      onStartRecording: () => {},
-      onContinueInAsk: () => {},
-      isRecording: true,
-      onReturnToRecording: () => {}
-    })
-    expect(markup).toMatch(/<button[^>]*>Return to Recording<\/button>/)
-    expect(markup).not.toContain('>Start Recording</button>')
+    const markup = render(MeetingList, listProps({ isRecording: true }))
+    expect(markup).toContain('>Stop</button>')
+    expect(markup).not.toContain('>Record</button>')
   })
 
   it('keeps a visible focus ring on custom toggles and choice cards', () => {
@@ -277,19 +312,37 @@ describe('component markup', () => {
     expect(markup).toContain('aria-expanded="false"')
   })
 
-  it('MeetingList names its header controls and surfaces errors and recording blockers', async () => {
-    storage.set('transcriptionProvider', 'deepgram')
+  it('MeetingList surfaces errors and recording blockers', async () => {
     const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
-    const markup = render(MeetingList, {
-      onSelectMeeting: () => {},
-      onStartRecording: () => {},
-      onContinueInAsk: () => {},
-      startError: 'Unable to start recording.'
+    const blocked = render(
+      MeetingList,
+      listProps({ canRecord: false, startError: 'Unable to start recording.' })
+    )
+    expect(blocked).toMatch(/role="alert"[^>]*>.*Unable to start recording\./)
+    expect(blocked).toContain('add a Deepgram API key in Settings')
+    expect(render(MeetingList, listProps({ canRecord: true }))).toContain(
+      '<button class="record-button"'
+    )
+  })
+
+  it('Sidebar offers a new section button and adjacent nav items', async () => {
+    const { Sidebar } = await import('../src/renderer/src/components/Sidebar')
+    const markup = render(Sidebar, {
+      view: 'meetings',
+      sectionFilter: null,
+      library: sampleLibrary(),
+      isRecording: false,
+      recordingStartedAt: null,
+      onNavigate: () => {},
+      onSelectSection: () => {},
+      renamingSectionId: null,
+      onRenamingChange: () => {}
     })
-    // Section headers only render once meetings load in an effect, which SSR never runs.
     expect(markup).toContain('aria-label="New section"')
-    expect(markup).toMatch(/role="alert"[^>]*>.*Unable to start recording\./)
-    expect(markup).toContain('add a Deepgram API key in Settings')
+    expect(markup).toMatch(
+      /<button class="nav-item nav-meetings[^"]*"[^>]*aria-current="page"[^>]*>Meetings<\/button><button class="nav-item nav-ask[^"]*"[^>]*>Ask<\/button><button class="nav-item nav-settings[^"]*"[^>]*>Settings<\/button>/
+    )
+    expect(markup).toMatch(/<button[^>]*class="sidebar-section"[^>]*>Hiring<\/button>/)
   })
 
   it('LiveRecording labels the my notes textarea', async () => {
@@ -396,11 +449,7 @@ describe('component markup', () => {
 
   it('MeetingList shows an Ask AI button next to search', async () => {
     const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
-    const markup = render(MeetingList, {
-      onSelectMeeting: () => {},
-      onStartRecording: () => {},
-      onContinueInAsk: () => {}
-    })
+    const markup = render(MeetingList, listProps())
     expect(markup).toMatch(/<button[^>]*disabled[^>]*>Ask AI<\/button>/)
     expect(markup).toContain('aria-label="Search meetings"')
   })
@@ -409,6 +458,15 @@ describe('component markup', () => {
     storage.set('onboardingComplete', 'true')
     const { default: App } = await import('../src/renderer/src/App')
     expect(render(App, {})).toMatch(/<main[^>]*tabindex="-1"/)
+  })
+
+  it('MeetingDetail has a toolbar and no back button', () => {
+    const source = readFileSync(
+      join(__dirname, '../src/renderer/src/components/MeetingDetail.tsx'),
+      'utf8'
+    )
+    expect(source).not.toContain('back-button')
+    expect(source).toContain('detail-toolbar')
   })
 })
 
@@ -424,7 +482,9 @@ describe('document and source text', () => {
       'MeetingList',
       'MyNotesEditor',
       'OverlayRecording',
+      'QuickAnswerPane',
       'Settings',
+      'Sidebar',
       'TagPicker',
       'TemplateEditor'
     ].map((componentName) => `components/${componentName}.tsx`)
