@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   listKeyAction,
   meetingMenuArgs,
+  shouldStartRename,
   type ListKeyAction
 } from '../src/renderer/src/lib/shortcuts'
 
@@ -62,5 +63,11 @@ describe('shortcuts', () => {
       ],
       sections: [{ id: 's1', name: 'Hiring', selected: true }]
     })
+  })
+  it('starts a rename only for the requested meeting, once', () => {
+    expect(shouldStartRename(null, 'm1', 0)).toBe(false)
+    expect(shouldStartRename({ meetingId: 'm2', nonce: 1 }, 'm1', 0)).toBe(false)
+    expect(shouldStartRename({ meetingId: 'm1', nonce: 1 }, 'm1', 0)).toBe(true)
+    expect(shouldStartRename({ meetingId: 'm1', nonce: 1 }, 'm1', 1)).toBe(false)
   })
 })

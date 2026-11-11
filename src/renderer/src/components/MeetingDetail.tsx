@@ -1,3 +1,4 @@
+import { shouldStartRename, type RenameRequest } from '../lib/shortcuts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TagPicker } from './TagPicker'
 import { MyNotesEditor } from './MyNotesEditor'
@@ -36,7 +37,8 @@ interface MeetingDetailProps {
   onRequestDelete: (meetingId: string) => void
   onChanged: () => void
   onContextMenu?: (e: React.MouseEvent) => void
-  renameRequest?: number
+  renameRequest?: RenameRequest | null
+  onRenameHandled?: () => void
 }
 
 function formatTimestamp(seconds: number): string {
@@ -81,7 +83,8 @@ export function MeetingDetail({
   onRequestDelete,
   onChanged,
   onContextMenu,
-  renameRequest = 0
+  renameRequest = null,
+  onRenameHandled
 }: MeetingDetailProps): React.JSX.Element {
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [notes, setNotes] = useState<NoteData | null>(null)
@@ -187,14 +190,16 @@ export function MeetingDetail({
     setIsEditingTitle(true)
   }
 
-  // A context-menu Rename bumps renameRequest; start editing once the meeting has loaded.
-  const handledRenameRequestRef = useRef(0)
+  // A context-menu Rename targets one meeting; start editing once it has loaded, then clear it.
+  const handledRenameNonceRef = useRef(0)
   useEffect(() => {
-    if (!meeting || renameRequest === handledRenameRequestRef.current) return
-    handledRenameRequestRef.current = renameRequest
+    if (!meeting || !renameRequest) return
+    if (!shouldStartRename(renameRequest, meetingId, handledRenameNonceRef.current)) return
+    handledRenameNonceRef.current = renameRequest.nonce
     setEditTitle(meeting.title)
     setIsEditingTitle(true)
-  }, [renameRequest, meeting])
+    onRenameHandled?.()
+  }, [renameRequest, meeting, meetingId, onRenameHandled])
 
   const commitRename = async (): Promise<void> => {
     const trimmed = editTitle.trim()

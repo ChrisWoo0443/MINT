@@ -18,7 +18,12 @@ import {
   resolveSectionFilter,
   visibleMeetingIds
 } from './lib/meeting-groups'
-import { isEditableTarget, listKeyAction, meetingMenuArgs } from './lib/shortcuts'
+import {
+  isEditableTarget,
+  listKeyAction,
+  meetingMenuArgs,
+  type RenameRequest
+} from './lib/shortcuts'
 import type { MeetingMenuAction, MenuCommand } from '../../shared/api-types'
 import type { AskChat } from '../../shared/api-types'
 
@@ -61,7 +66,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   const [isRecording, setIsRecording] = useState(false)
   const [recordingMeetingId, setRecordingMeetingId] = useState<string | null>(null)
   const [recordingTitle, setRecordingTitle] = useState('')
-  const [renameRequest, setRenameRequest] = useState(0)
+  const [renameRequest, setRenameRequest] = useState<RenameRequest | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null)
   const [startError, setStartError] = useState<string | null>(null)
@@ -308,7 +313,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
         break
       case 'rename':
         selectMeeting(meetingId)
-        setRenameRequest((request) => request + 1)
+        setRenameRequest((request) => ({ meetingId, nonce: (request?.nonce ?? 0) + 1 }))
         break
       case 'toggleTag':
         void library.toggleTag(meetingId, action.tagId)
@@ -317,11 +322,9 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
         library.moveMeeting(meetingId, action.sectionId)
         break
       case 'export':
-        void window.mintAPI.exportMeeting({
-          meetingId,
-          includeTranscript: true,
-          format: action.format
-        })
+        window.mintAPI
+          .exportMeeting({ meetingId, includeTranscript: true, format: action.format })
+          .catch((error) => console.error('Failed to export meeting:', error))
         break
       case 'delete':
         if (isRecording && meetingId === recordingMeetingId) break
@@ -380,7 +383,12 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           document.querySelector('.meeting-card.selected')?.scrollIntoView({ block: 'nearest' })
         )
       } else if (action === 'delete') {
-        if (!selectedMeetingId || (isRecording && selectedMeetingId === recordingMeetingId)) return
+        if (
+          quickAnswer ||
+          !selectedMeetingId ||
+          (isRecording && selectedMeetingId === recordingMeetingId)
+        )
+          return
         event.preventDefault()
         void confirmAndDeleteMeeting(selectedMeetingId)
       } else if (action === 'escape') {
@@ -425,9 +433,12 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           onChanged={() => void reload()}
           onContextMenu={(event) => {
             event.preventDefault()
-            void showMeetingMenu(selectedMeetingId)
+            showMeetingMenu(selectedMeetingId).catch((error) =>
+              console.error('Meeting menu failed:', error)
+            )
           }}
           renameRequest={renameRequest}
+          onRenameHandled={() => setRenameRequest(null)}
         />
       )
     }
@@ -448,7 +459,9 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           setSectionFilter(sectionId)
           setView('meetings')
         }}
-        onSectionContextMenu={(sectionId) => void showSectionMenu(sectionId)}
+        onSectionContextMenu={(sectionId) =>
+          showSectionMenu(sectionId).catch((error) => console.error('Section menu failed:', error))
+        }
         renamingSectionId={renamingSectionId}
         onRenamingChange={setRenamingSectionId}
       />
@@ -474,7 +487,11 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
             onSelectMeeting={selectMeeting}
             onStartRecording={toggleRecording}
             onStopRecording={stopRecording}
-            onMeetingContextMenu={(meetingId) => void showMeetingMenu(meetingId)}
+            onMeetingContextMenu={(meetingId) =>
+              showMeetingMenu(meetingId).catch((error) =>
+                console.error('Meeting menu failed:', error)
+              )
+            }
             searchInputRef={searchInputRef}
           />
         )}

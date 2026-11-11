@@ -45,3 +45,16 @@ export function meetingMenuArgs(
     }))
   }
 }
+
+export interface RenameRequest {
+  meetingId: string
+  nonce: number
+}
+
+export function shouldStartRename(
+  request: RenameRequest | null,
+  meetingId: string,
+  handledNonce: number
+): boolean {
+  return request !== null && request.meetingId === meetingId && request.nonce !== handledNonce
+}
