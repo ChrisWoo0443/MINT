@@ -1,11 +1,10 @@
 import { shouldStartRename, type RenameRequest } from '../lib/shortcuts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TagPicker } from './TagPicker'
-import { MyNotesEditor } from './MyNotesEditor'
+import { NoteLinesEditor, type NoteLinesHandle } from './NoteLinesEditor'
 import { getAiConfig } from '../lib/ai-config'
-import type { DebouncedSaver } from '../lib/debounced-saver'
-import { itemToMarkdown, sectionToMarkdown } from '../../../shared/notes-markdown'
-import type { NoteData, NoteSection, NoteTemplate } from '../../../shared/api-types'
+import { mergeWovenNotes } from '../../../shared/woven-notes'
+import type { NoteData, NoteTemplate } from '../../../shared/api-types'
 
 interface TagDefinition {
   id: string
@@ -105,6 +104,7 @@ export function MeetingDetail({
   const [editTitle, setEditTitle] = useState('')
   const [activeHighlight, setActiveHighlight] = useState<string | null>(highlightQuery)
   const [myNotes, setMyNotes] = useState('')
+  const [rawNotes, setRawNotes] = useState('')
   const [addedMessage, setAddedMessage] = useState('')
   const [isExportOpen, setIsExportOpen] = useState(false)
   const [includeTranscript, setIncludeTranscript] = useState(false)
@@ -112,21 +112,30 @@ export function MeetingDetail({
   const exportButtonRef = useRef<HTMLButtonElement>(null)
   const [exportStatus, setExportStatus] = useState('')
   const [exportError, setExportError] = useState('')
-  const myNotesSaverRef = useRef<DebouncedSaver>(null)
+  const myNotesRef = useRef<NoteLinesHandle>(null)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
   const loadMeetingData = useCallback(async (): Promise<void> => {
-    const [meetingData, notesData, transcriptsData, tagsData, templatesData, myNotesData] =
-      await Promise.all([
-        window.mintAPI.getMeeting(meetingId),
-        window.mintAPI.getMeetingNotes(meetingId),
-        window.mintAPI.getMeetingTranscripts(meetingId),
-        window.mintAPI.getTags(),
-        window.mintAPI.listTemplates(),
-        window.mintAPI.getMyNotes(meetingId)
-      ])
+    const [
+      meetingData,
+      notesData,
+      transcriptsData,
+      tagsData,
+      templatesData,
+      myNotesData,
+      rawNotesData
+    ] = await Promise.all([
+      window.mintAPI.getMeeting(meetingId),
+      window.mintAPI.getMeetingNotes(meetingId),
+      window.mintAPI.getMeetingTranscripts(meetingId),
+      window.mintAPI.getTags(),
+      window.mintAPI.listTemplates(),
+      window.mintAPI.getMyNotes(meetingId),
+      window.mintAPI.getRawNotes(meetingId)
+    ])
     setMyNotes(myNotesData)
+    setRawNotes(rawNotesData)
 
     setMeeting(meetingData)
     if (notesData) setNotes(notesData)
@@ -225,13 +234,18 @@ export function MeetingDetail({
     setIsGenerating(true)
     setGenerateError(null)
     try {
-      await myNotesSaverRef.current?.flush().catch(() => {})
+      await myNotesRef.current?.flush().catch(() => {})
       const generatedNotes = await window.mintAPI.generateNotes({
         meetingId,
         templateId: selectedTemplateId,
         ai: getAiConfig()
       })
       setNotes(generatedNotes)
+      // Notes are already shown; a failed refresh only delays the details under the user's lines.
+      void window.mintAPI
+        .getRawNotes(meetingId)
+        .then(setRawNotes)
+        .catch(() => {})
       setMeeting({ ...meeting, status: 'completed', templateId: selectedTemplateId })
       onChanged()
     } catch (error) {
@@ -247,25 +261,24 @@ export function MeetingDetail({
     return () => clearTimeout(timeout)
   }, [addedMessage])
 
-  const appendToMyNotes = (markdown: string): void => {
-    const nextText = myNotes ? `${myNotes}\n\n${markdown}` : markdown
-    setMyNotes(nextText)
-    myNotesSaverRef.current?.schedule(nextText)
+  const addToMyNotes = (items: string[]): void => {
+    myNotesRef.current?.appendLines(items)
     setAddedMessage('Added')
   }
 
-  const addItemButton = (section: NoteSection, item: string): React.JSX.Element => (
+  const addItemButton = (item: string): React.JSX.Element => (
     <button
       type="button"
       className="add-to-notes-button add-item-button"
       aria-label={`Add to my notes: ${item.split(/\s+/).slice(0, 6).join(' ')}`}
-      onClick={() => appendToMyNotes(itemToMarkdown(section.format, item))}
+      onClick={() => addToMyNotes([item])}
     >
       Add
     </button>
   )
 
   const hasTranscripts = transcripts.length > 0
+  const woven = mergeWovenNotes(myNotes, rawNotes)
 
   const templateSelect = (
     <select
@@ -443,82 +456,81 @@ export function MeetingDetail({
           <div role="alert">
             {generateError && <p className="generate-error">{generateError}</p>}
           </div>
-          <div className="summary-columns">
-            <section className="ai-notes-column" aria-labelledby="ai-notes-heading">
-              <h3 id="ai-notes-heading">AI notes</h3>
-              {isGenerating ? null : notes ? (
-                <div className="summary-content">
-                  {notes.sections.map((section, sectionIndex) => (
-                    <section key={sectionIndex} className="summary-section">
-                      <div className="summary-section-header">
-                        <h3>{section.title}</h3>
-                        <button
-                          type="button"
-                          className="add-to-notes-button"
-                          aria-label={`Add section to my notes: ${section.title}`}
-                          onClick={() => appendToMyNotes(sectionToMarkdown(section))}
-                        >
-                          Add section
-                        </button>
-                      </div>
-                      {section.format === 'paragraph' &&
-                        section.items.map((item, index) => (
-                          <p key={index} className="summary-item">
+          <section className="your-notes" aria-labelledby="your-notes-heading">
+            <h3 id="your-notes-heading">Your notes</h3>
+            <NoteLinesEditor
+              ref={myNotesRef}
+              meetingId={meetingId}
+              text={myNotes}
+              onTextChange={setMyNotes}
+              woven={woven.lines}
+            />
+            <div role="status" className="added-status">
+              {addedMessage}
+            </div>
+          </section>
+          <section className="ai-notes-column" aria-labelledby="ai-notes-heading">
+            <h3 id="ai-notes-heading">AI notes</h3>
+            {isGenerating ? null : notes ? (
+              <div className="summary-content">
+                {notes.sections.map((section, sectionIndex) => (
+                  <section key={sectionIndex} className="summary-section">
+                    <div className="summary-section-header">
+                      <h3>{section.title}</h3>
+                      <button
+                        type="button"
+                        className="add-to-notes-button"
+                        aria-label={`Add section to my notes: ${section.title}`}
+                        onClick={() => addToMyNotes(section.items)}
+                      >
+                        Add section
+                      </button>
+                    </div>
+                    {section.format === 'paragraph' &&
+                      section.items.map((item, index) => (
+                        <p key={index} className="summary-item">
+                          <HighlightedText text={item} query={activeHighlight} />
+                          {addItemButton(item)}
+                        </p>
+                      ))}
+                    {section.format === 'bullets' && section.items.length > 0 && (
+                      <ul>
+                        {section.items.map((item, index) => (
+                          <li key={index} className="summary-item">
                             <HighlightedText text={item} query={activeHighlight} />
-                            {addItemButton(section, item)}
-                          </p>
+                            {addItemButton(item)}
+                          </li>
                         ))}
-                      {section.format === 'bullets' && section.items.length > 0 && (
-                        <ul>
-                          {section.items.map((item, index) => (
-                            <li key={index} className="summary-item">
-                              <HighlightedText text={item} query={activeHighlight} />
-                              {addItemButton(section, item)}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      {section.format === 'tasks' && section.items.length > 0 && (
-                        <ul className="action-items">
-                          {section.items.map((item, index) => (
-                            <li key={index} className="action-item summary-item">
-                              <label>
-                                <input type="checkbox" />
-                                <span>
-                                  <HighlightedText text={item} query={activeHighlight} />
-                                </span>
-                              </label>
-                              {addItemButton(section, item)}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </section>
-                  ))}
-                </div>
-              ) : (
-                <div className="no-notes">
-                  {hasTranscripts ? (
-                    <p>No notes have been generated for this meeting yet.</p>
-                  ) : (
-                    <p>No transcript available to generate notes from.</p>
-                  )}
-                </div>
-              )}
-            </section>
-            <section className="my-notes-column" aria-labelledby="my-notes-heading">
-              <h3 id="my-notes-heading">My notes</h3>
-              <MyNotesEditor
-                ref={myNotesSaverRef}
-                meetingId={meetingId}
-                text={myNotes}
-                onTextChange={setMyNotes}
-              />
-              <div role="status" className="added-status">
-                {addedMessage}
+                      </ul>
+                    )}
+                    {section.format === 'tasks' && section.items.length > 0 && (
+                      <ul className="action-items">
+                        {section.items.map((item, index) => (
+                          <li key={index} className="action-item summary-item">
+                            <label>
+                              <input type="checkbox" />
+                              <span>
+                                <HighlightedText text={item} query={activeHighlight} />
+                              </span>
+                            </label>
+                            {addItemButton(item)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                ))}
               </div>
-            </section>
-          </div>
+            ) : (
+              <div className="no-notes">
+                {hasTranscripts ? (
+                  <p>No notes have been generated for this meeting yet.</p>
+                ) : (
+                  <p>No transcript available to generate notes from.</p>
+                )}
+              </div>
+            )}
+          </section>
         </div>
       )}
 

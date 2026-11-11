@@ -22,12 +22,14 @@ export function listKeyAction(event: {
 }
 
 export function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
+  // Duck-typed so it works outside the DOM (tests) as well as on real elements.
+  if (target === null || !('tagName' in target)) return false
+  const element = target as HTMLElement
   return (
-    target.isContentEditable ||
-    target.tagName === 'INPUT' ||
-    target.tagName === 'TEXTAREA' ||
-    target.tagName === 'SELECT'
+    element.isContentEditable ||
+    element.tagName === 'INPUT' ||
+    element.tagName === 'TEXTAREA' ||
+    element.tagName === 'SELECT'
   )
 }
 

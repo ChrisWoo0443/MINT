@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  isEditableTarget,
   listKeyAction,
   meetingMenuArgs,
   shouldStartRename,
@@ -76,6 +77,14 @@ describe('shortcuts', () => {
       ],
       sections: [{ id: 's1', name: 'Hiring', selected: true }]
     })
+  })
+  it('isEditableTarget covers note line inputs', () => {
+    const noteLineInput = { tagName: 'INPUT', isContentEditable: false } as unknown as EventTarget
+    expect(isEditableTarget(noteLineInput)).toBe(true)
+    expect(
+      isEditableTarget({ tagName: 'DIV', isContentEditable: false } as unknown as EventTarget)
+    ).toBe(false)
+    expect(isEditableTarget(null)).toBe(false)
   })
   it('starts a rename only for the requested meeting, once', () => {
     expect(shouldStartRename(null, 'm1', 0)).toBe(false)

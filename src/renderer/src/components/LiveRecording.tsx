@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { MyNotesEditor } from './MyNotesEditor'
+import { NoteLinesEditor, type NoteLinesHandle } from './NoteLinesEditor'
 import { SILENCE_RMS, isSourceSilent, levelToMeter } from '../../../shared/audio-level'
-import type { DebouncedSaver } from '../lib/debounced-saver'
 import type { TranscriptionDegradedEvent, TranscriptionDegradedSource } from '../types/global'
 
 interface TranscriptEntry {
@@ -46,7 +45,7 @@ export function LiveRecording({
   const [myNotes, setMyNotes] = useState('')
   const [displayName] = useState(() => localStorage.getItem('displayName') || 'You')
   const transcriptEndRef = useRef<HTMLDivElement>(null)
-  const myNotesSaverRef = useRef<DebouncedSaver>(null)
+  const myNotesSaverRef = useRef<NoteLinesHandle>(null)
   const [levels, setLevels] = useState<Record<AudioSource, SourceLevel>>({
     mic: { meter: 0, clipped: false },
     system: { meter: 0, clipped: false }
@@ -294,9 +293,9 @@ export function LiveRecording({
         </section>
         <section className="live-panel live-notes-panel" aria-labelledby="live-notes-heading">
           <h3 id="live-notes-heading" className="panel-title">
-            My notes
+            Your notes
           </h3>
-          <MyNotesEditor
+          <NoteLinesEditor
             ref={myNotesSaverRef}
             meetingId={meetingId}
             text={myNotes}

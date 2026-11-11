@@ -437,11 +437,39 @@ describe('component markup', () => {
     expect(markup).toMatch(/<button[^>]*class="sidebar-section"[^>]*>Hiring<\/button>/)
   })
 
-  it('LiveRecording labels the my notes textarea', async () => {
+  it('LiveRecording shows labeled note line inputs in the notes panel', async () => {
     const { LiveRecording } = await import('../src/renderer/src/components/LiveRecording')
-    expect(render(LiveRecording, { meetingId: 'mtg-1', onStop: () => {} })).toMatch(
-      /<textarea[^>]*aria-label="My notes"/
-    )
+    const markup = render(LiveRecording, { meetingId: 'mtg-1', onStop: () => {} })
+    const panel = markup.slice(markup.indexOf('live-notes-panel'))
+    expect(panel).toContain('>Your notes</h3>')
+    expect(panel).toMatch(/<input[^>]*class="note-line-input"[^>]*aria-label="Note 1"/)
+    expect(panel).toContain('placeholder="Write a note…"')
+    expect(panel).not.toContain('<textarea')
+  })
+
+  it('NoteLinesEditor renders one labeled input per line', async () => {
+    const { NoteLinesEditor } = await import('../src/renderer/src/components/NoteLinesEditor')
+    const markup = render(NoteLinesEditor, {
+      meetingId: 'mtg-1',
+      text: 'A\nB',
+      onTextChange: () => {}
+    })
+    expect(markup).toMatch(/<input(?=[^>]*aria-label="Note 1")(?=[^>]*value="A")[^>]*>/)
+    expect(markup).toContain('aria-label="Note 2"')
+    expect(markup).toContain('placeholder="Write a note…"')
+    expect(markup).not.toContain('<textarea')
+  })
+
+  it('NoteLinesEditor shows AI details and stale note', async () => {
+    const { NoteLinesEditor } = await import('../src/renderer/src/components/NoteLinesEditor')
+    const markup = render(NoteLinesEditor, {
+      meetingId: 'mtg-1',
+      text: 'A',
+      onTextChange: () => {},
+      woven: [{ text: 'A', details: ['a'], stale: true }]
+    })
+    expect(markup).toContain('note-line-details')
+    expect(markup).toContain('Out of date — regenerate to update')
   })
 
   it('LiveRecording renders two level meters and a Stop button', async () => {
@@ -615,7 +643,7 @@ describe('document and source text', () => {
       'MeetingCard',
       'MeetingDetail',
       'MeetingList',
-      'MyNotesEditor',
+      'NoteLinesEditor',
       'OverlayRecording',
       'QuickAnswerPane',
       'Settings',
