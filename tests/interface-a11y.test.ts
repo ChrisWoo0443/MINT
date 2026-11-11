@@ -131,6 +131,22 @@ describe('stylesheet contrast', () => {
     }
   })
 
+  it('tertiary text passes 4.5:1 on the selected row tint', () => {
+    for (const scheme of schemes) {
+      const token = tokenReader(scheme)
+      const selected = parseColor(token('--color-bg-selected'))
+      const selectedRow = tintOver(
+        `rgb(${selected.slice(0, 3).join(', ')})`,
+        selected[3],
+        token('--color-bg-primary')
+      )
+      expect(
+        contrastRatio(token('--color-text-tertiary'), selectedRow),
+        scheme
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('primary button text passes on the primary fill and hover', () => {
     const buttonRule = readRule('button')
     expect(buttonRule).toMatch(/background:\s*var\(--color-primary-fill\)/)

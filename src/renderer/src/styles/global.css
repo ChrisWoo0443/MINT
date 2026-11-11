@@ -80,7 +80,7 @@
 
     --color-text-primary: #ededec;
     --color-text-secondary: #b8b6b1;
-    --color-text-tertiary: #8f8e8b;
+    --color-text-tertiary: #979693;
 
     --color-border: #2e2e2d;
     --color-border-strong: #6b6a67;
@@ -246,7 +246,6 @@ button:where(:disabled) {
 /* Quiet buttons: no fill until hovered. */
 .secondary-button,
 .ghost-button,
-.icon-button,
 .nav-item,
 .nav-recording,
 .sidebar-section,
@@ -274,7 +273,6 @@ button:where(:disabled) {
 
 .secondary-button:hover:not(:disabled),
 .ghost-button:hover:not(:disabled),
-.icon-button:hover:not(:disabled),
 .nav-item:hover,
 .nav-recording:hover,
 .sidebar-section:hover,
@@ -289,8 +287,6 @@ button:where(:disabled) {
 .delete-button:hover,
 .add-to-notes-button:hover,
 .ask-new-chat:hover,
-.ask-chat-title:hover,
-.ask-chat-delete:hover,
 .ask-suggestion:hover,
 .ask-source-button:hover {
   background: var(--color-bg-hover);
@@ -327,15 +323,6 @@ button:where(:disabled) {
 
 .stop-button:hover:not(:disabled) {
   background: var(--color-danger-fill-hover);
-}
-
-.icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
 }
 
 .button-row {
@@ -879,7 +866,7 @@ legend {
 }
 
 .meeting-section {
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .meeting-section.drag-over {
@@ -1776,11 +1763,6 @@ legend {
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: left;
-}
-
-.ask-chat-title:hover,
-.ask-chat-delete:hover {
-  background: transparent;
 }
 
 .ask-chat-list li.active .ask-chat-title {

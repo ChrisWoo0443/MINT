@@ -81,7 +81,10 @@ export function TagPicker({
                   onToggleTag(tag.id)
                 }}
               >
-                <span className="tag-dot" style={{ background: tag.color }} />
+                <span
+                  className="tag-dot"
+                  style={{ '--tag-color': tag.color } as React.CSSProperties}
+                />
                 <span className="tag-option-name">{tag.name}</span>
                 {isSelected && (
                   <span className="tag-check" aria-hidden="true">

@@ -420,7 +420,7 @@ export function MeetingDetail({
                 className="tag-label"
                 style={{ '--tag-color': tag.color } as React.CSSProperties}
               >
-                <span className="tag-dot" style={{ background: tag.color }} />
+                <span className="tag-dot" />
                 {tag.name}
               </span>
             ))}
