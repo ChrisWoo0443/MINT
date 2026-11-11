@@ -1,5 +1,7 @@
 import type { NoteData, NoteSection, SectionFormat } from './api-types'
 
+// Kept local: woven-notes.ts imports this module, so importing back would be circular.
+const WOVEN_SECTION_TITLE = 'Your notes'
 const TASK_LINE = /^-\s*\[[ xX]\]\s*(.*)$/
 const BULLET_LINE = /^-\s+(.*)$/
 
@@ -45,7 +47,10 @@ function parseSection(chunk: string): NoteSection {
 export function parseNotesMarkdown(markdown: string): NoteData {
   // First chunk is the "# Notes — title" preamble, before any "## " heading.
   const chunks = markdown.split(/^## /m).slice(1)
-  return { sections: chunks.map(parseSection) }
+  const sections = chunks
+    .map(parseSection)
+    .filter((section) => section.title.toLowerCase() !== WOVEN_SECTION_TITLE.toLowerCase())
+  return { sections }
 }
 
 export function itemToMarkdown(format: SectionFormat, item: string): string {

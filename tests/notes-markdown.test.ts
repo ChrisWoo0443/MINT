@@ -75,4 +75,9 @@ describe('parseNotesMarkdown', () => {
     expect(itemToMarkdown('bullets', 'A')).toBe('- A')
     expect(itemToMarkdown('paragraph', 'A')).toBe('A')
   })
+
+  it('skips the Your notes section', () => {
+    const { sections } = parseNotesMarkdown('## your notes\n- A\n  - a\n\n## Summary\nX')
+    expect(sections.map((section) => section.title)).toEqual(['Summary'])
+  })
 })
