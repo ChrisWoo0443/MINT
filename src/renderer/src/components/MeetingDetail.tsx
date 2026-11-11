@@ -270,7 +270,7 @@ export function MeetingDetail({
     <button
       type="button"
       className="add-to-notes-button add-item-button"
-      aria-label={`Add to my notes: ${item.split(/\s+/).slice(0, 6).join(' ')}`}
+      aria-label={`Add to your notes: ${item.split(/\s+/).slice(0, 6).join(' ')}`}
       onClick={() => addToMyNotes([item])}
     >
       Add
@@ -279,6 +279,8 @@ export function MeetingDetail({
 
   const hasTranscripts = transcripts.length > 0
   const woven = mergeWovenNotes(myNotes, rawNotes)
+  // A woven-only reply has its details under the user's lines and nothing for this column.
+  const hasEmptyAiNotes = !isGenerating && notes !== null && notes.sections.length === 0
 
   const templateSelect = (
     <select
@@ -469,68 +471,70 @@ export function MeetingDetail({
               {addedMessage}
             </div>
           </section>
-          <section className="ai-notes-column" aria-labelledby="ai-notes-heading">
-            <h3 id="ai-notes-heading">AI notes</h3>
-            {isGenerating ? null : notes ? (
-              <div className="summary-content">
-                {notes.sections.map((section, sectionIndex) => (
-                  <section key={sectionIndex} className="summary-section">
-                    <div className="summary-section-header">
-                      <h3>{section.title}</h3>
-                      <button
-                        type="button"
-                        className="add-to-notes-button"
-                        aria-label={`Add section to my notes: ${section.title}`}
-                        onClick={() => addToMyNotes(section.items)}
-                      >
-                        Add section
-                      </button>
-                    </div>
-                    {section.format === 'paragraph' &&
-                      section.items.map((item, index) => (
-                        <p key={index} className="summary-item">
-                          <HighlightedText text={item} query={activeHighlight} />
-                          {addItemButton(item)}
-                        </p>
-                      ))}
-                    {section.format === 'bullets' && section.items.length > 0 && (
-                      <ul>
-                        {section.items.map((item, index) => (
-                          <li key={index} className="summary-item">
+          {!hasEmptyAiNotes && (
+            <section className="ai-notes-column" aria-labelledby="ai-notes-heading">
+              <h3 id="ai-notes-heading">AI notes</h3>
+              {isGenerating ? null : notes ? (
+                <div className="summary-content">
+                  {notes.sections.map((section, sectionIndex) => (
+                    <section key={sectionIndex} className="summary-section">
+                      <div className="summary-section-header">
+                        <h3>{section.title}</h3>
+                        <button
+                          type="button"
+                          className="add-to-notes-button"
+                          aria-label={`Add section to your notes: ${section.title}`}
+                          onClick={() => addToMyNotes(section.items)}
+                        >
+                          Add section
+                        </button>
+                      </div>
+                      {section.format === 'paragraph' &&
+                        section.items.map((item, index) => (
+                          <p key={index} className="summary-item">
                             <HighlightedText text={item} query={activeHighlight} />
                             {addItemButton(item)}
-                          </li>
+                          </p>
                         ))}
-                      </ul>
-                    )}
-                    {section.format === 'tasks' && section.items.length > 0 && (
-                      <ul className="action-items">
-                        {section.items.map((item, index) => (
-                          <li key={index} className="action-item summary-item">
-                            <label>
-                              <input type="checkbox" />
-                              <span>
-                                <HighlightedText text={item} query={activeHighlight} />
-                              </span>
-                            </label>
-                            {addItemButton(item)}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                ))}
-              </div>
-            ) : (
-              <div className="no-notes">
-                {hasTranscripts ? (
-                  <p>No notes have been generated for this meeting yet.</p>
-                ) : (
-                  <p>No transcript available to generate notes from.</p>
-                )}
-              </div>
-            )}
-          </section>
+                      {section.format === 'bullets' && section.items.length > 0 && (
+                        <ul>
+                          {section.items.map((item, index) => (
+                            <li key={index} className="summary-item">
+                              <HighlightedText text={item} query={activeHighlight} />
+                              {addItemButton(item)}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {section.format === 'tasks' && section.items.length > 0 && (
+                        <ul className="action-items">
+                          {section.items.map((item, index) => (
+                            <li key={index} className="action-item summary-item">
+                              <label>
+                                <input type="checkbox" />
+                                <span>
+                                  <HighlightedText text={item} query={activeHighlight} />
+                                </span>
+                              </label>
+                              {addItemButton(item)}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  ))}
+                </div>
+              ) : (
+                <div className="no-notes">
+                  {hasTranscripts ? (
+                    <p>No notes have been generated for this meeting yet.</p>
+                  ) : (
+                    <p>No transcript available to generate notes from.</p>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
         </div>
       )}
 

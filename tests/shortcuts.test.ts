@@ -79,7 +79,7 @@ describe('shortcuts', () => {
     })
   })
   it('isEditableTarget covers note line inputs', () => {
-    const noteLineInput = { tagName: 'INPUT', isContentEditable: false } as unknown as EventTarget
+    const noteLineInput = { tagName: 'TEXTAREA', isContentEditable: false } as unknown as EventTarget
     expect(isEditableTarget(noteLineInput)).toBe(true)
     expect(
       isEditableTarget({ tagName: 'DIV', isContentEditable: false } as unknown as EventTarget)

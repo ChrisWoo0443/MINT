@@ -34,12 +34,15 @@ export function NoteLinesEditor({
   const [saveFailed, setSaveFailed] = useState(false)
   // The line array is the source of truth once loaded; `text` only seeds it per meeting.
   const [lines, setLines] = useState(() => noteLinesFromText(text))
+  // Roving tabindex: only the last focused line is in the tab order; ↑/↓ move between lines.
+  const [focusedIndex, setFocusedIndex] = useState(0)
   const [linesMeetingId, setLinesMeetingId] = useState(meetingId)
   if (linesMeetingId !== meetingId) {
     setLinesMeetingId(meetingId)
     setLines(noteLinesFromText(text))
+    setFocusedIndex(0)
   }
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([])
+  const inputRefs = useRef<(HTMLTextAreaElement | null)[]>([])
   const pendingFocusRef = useRef<LineEdit['focus'] | null>(null)
 
   const saver = useMemo(
@@ -86,13 +89,14 @@ export function NoteLinesEditor({
   // Always show one empty row at the end to type into.
   const rows = lines.at(-1) === '' ? lines : [...lines, '']
   const wovenRows = woven ? wovenForLines(rows, woven) : []
+  const tabbableIndex = Math.min(focusedIndex, rows.length - 1)
 
   // Edits on the trailing placeholder row include it; edits elsewhere leave it out.
   const baseFor = (index: number): string[] => (index < lines.length ? lines : rows)
 
   // Returns the lines with the input's selection deleted, and the caret where it was.
   const withoutSelection = (
-    input: HTMLInputElement,
+    input: HTMLTextAreaElement,
     index: number
   ): { base: string[]; caret: number } => {
     const start = input.selectionStart ?? input.value.length
@@ -110,10 +114,12 @@ export function NoteLinesEditor({
     input.setSelectionRange(clampedCaret, clampedCaret)
   }
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, index: number): void => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>, index: number): void => {
     if (event.nativeEvent.isComposing) return
     const input = event.currentTarget
     const caret = input.selectionStart ?? 0
+    const caretAt = (position: number): boolean =>
+      input.selectionStart === position && input.selectionEnd === position
     const isLastRow = index === rows.length - 1
     if (event.key === 'Enter') {
       event.preventDefault()
@@ -123,16 +129,17 @@ export function NoteLinesEditor({
     } else if (event.key === 'Backspace' && index > 0 && caret === 0 && input.selectionEnd === 0) {
       event.preventDefault()
       applyEdit(mergeWithPrevious(baseFor(index), index))
-    } else if (event.key === 'ArrowUp' && index > 0) {
+    } else if (event.key === 'ArrowUp' && index > 0 && caretAt(0)) {
+      // Elsewhere in a wrapped line the browser moves the caret within it.
       event.preventDefault()
-      focusRow(index - 1, caret)
-    } else if (event.key === 'ArrowDown' && !isLastRow) {
+      focusRow(index - 1, 0)
+    } else if (event.key === 'ArrowDown' && !isLastRow && caretAt(input.value.length)) {
       event.preventDefault()
-      focusRow(index + 1, caret)
+      focusRow(index + 1, Infinity)
     }
   }
 
-  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>, index: number): void => {
+  const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>, index: number): void => {
     const pasted = event.clipboardData.getData('text/plain')
     if (!pasted.includes('\n')) return
     event.preventDefault()
@@ -148,20 +155,22 @@ export function NoteLinesEditor({
           const hasDetails = wovenLine != null && wovenLine.details.length > 0
           return (
             <li key={index} className="note-line">
-              <input
+              <textarea
                 ref={(element) => {
                   inputRefs.current[index] = element
                 }}
-                type="text"
+                rows={1}
                 className="note-line-input"
                 aria-label={`Note ${index + 1}`}
                 placeholder={index === rows.length - 1 ? 'Write a note…' : undefined}
+                tabIndex={index === tabbableIndex ? 0 : -1}
                 value={line}
                 onChange={(event) => {
                   const nextLines = [...baseFor(index)]
                   nextLines[index] = event.target.value
                   commitLines(nextLines)
                 }}
+                onFocus={() => setFocusedIndex(index)}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 onPaste={(event) => handlePaste(event, index)}
               />

@@ -273,6 +273,24 @@ describe('stylesheet behavior', () => {
   it('AI notes text uses the secondary color', () => {
     expect(readRule('.summary-section p')).toMatch(/color:\s*var\(--color-text-secondary\)/)
   })
+
+  it('stale note details use the tertiary color at full opacity', () => {
+    const staleRule = readRule('.note-line-details.stale')
+    expect(staleRule).toMatch(/color:\s*var\(--color-text-tertiary\)/)
+    expect(staleRule).not.toMatch(/opacity:\s*0?\.\d/)
+  })
+
+  it('note lines wrap and grow instead of scrolling sideways', () => {
+    const lineRule = readRule('.note-line-input')
+    expect(lineRule).toMatch(/field-sizing:\s*content/)
+    expect(lineRule).toMatch(/resize:\s*none/)
+  })
+
+  it('focused note lines show a left accent bar instead of the ring', () => {
+    const focusRule = readRule('.note-line-input:focus-visible')
+    expect(focusRule).toMatch(/outline:\s*none/)
+    expect(focusRule).toMatch(/box-shadow:\s*inset 2px 0 0 var\(--color-accent\)/)
+  })
 })
 
 // ---------- Markup assertions ----------
@@ -442,9 +460,8 @@ describe('component markup', () => {
     const markup = render(LiveRecording, { meetingId: 'mtg-1', onStop: () => {} })
     const panel = markup.slice(markup.indexOf('live-notes-panel'))
     expect(panel).toContain('>Your notes</h3>')
-    expect(panel).toMatch(/<input[^>]*class="note-line-input"[^>]*aria-label="Note 1"/)
+    expect(panel).toMatch(/<textarea[^>]*class="note-line-input"[^>]*aria-label="Note 1"/)
     expect(panel).toContain('placeholder="Write a note…"')
-    expect(panel).not.toContain('<textarea')
   })
 
   it('NoteLinesEditor renders one labeled input per line', async () => {
@@ -454,10 +471,32 @@ describe('component markup', () => {
       text: 'A\nB',
       onTextChange: () => {}
     })
-    expect(markup).toMatch(/<input(?=[^>]*aria-label="Note 1")(?=[^>]*value="A")[^>]*>/)
+    expect(markup).toMatch(
+      /<textarea(?=[^>]*aria-label="Note 1")(?=[^>]*rows="1")[^>]*>A<\/textarea>/
+    )
     expect(markup).toContain('aria-label="Note 2"')
     expect(markup).toContain('placeholder="Write a note…"')
-    expect(markup).not.toContain('<textarea')
+    expect(markup).not.toContain('<input')
+  })
+
+  it('NoteLinesEditor puts only one note line in the tab order', async () => {
+    const { NoteLinesEditor } = await import('../src/renderer/src/components/NoteLinesEditor')
+    const tabIndexOf = (markup: string, label: string): string | undefined =>
+      markup.match(
+        new RegExp(`<textarea(?=[^>]*aria-label="${label}")[^>]*tabindex="(-?\\d)"`)
+      )?.[1]
+    const withLines = render(NoteLinesEditor, {
+      meetingId: 'mtg-1',
+      text: 'A\nB',
+      onTextChange: () => {}
+    })
+    expect(['Note 1', 'Note 2', 'Note 3'].map((label) => tabIndexOf(withLines, label))).toEqual([
+      '0',
+      '-1',
+      '-1'
+    ])
+    const empty = render(NoteLinesEditor, { meetingId: 'mtg-1', text: '', onTextChange: () => {} })
+    expect(tabIndexOf(empty, 'Note 1')).toBe('0')
   })
 
   it('NoteLinesEditor shows AI details and stale note', async () => {
@@ -622,6 +661,24 @@ describe('component markup', () => {
     )
     expect(source).not.toContain('back-button')
     expect(source).toContain('detail-toolbar')
+  })
+
+  it('MeetingDetail labels add buttons with your notes', () => {
+    const source = readFileSync(
+      join(__dirname, '../src/renderer/src/components/MeetingDetail.tsx'),
+      'utf8'
+    )
+    expect(source).toContain('aria-label={`Add to your notes: ')
+    expect(source).toContain('aria-label={`Add section to your notes: ')
+    expect(source).not.toMatch(/my notes/i)
+  })
+
+  it('MeetingDetail hides the AI notes column when notes have no template sections', () => {
+    const source = readFileSync(
+      join(__dirname, '../src/renderer/src/components/MeetingDetail.tsx'),
+      'utf8'
+    )
+    expect(source).toMatch(/notes\.sections\.length === 0/)
   })
 
   it('MeetingDetail toggles tags through the library instead of writing them itself', () => {
