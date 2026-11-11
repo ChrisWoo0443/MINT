@@ -41,6 +41,13 @@ import { complete, listModels, resolveModel } from '../src/main/services/ai-clie
 
 const prompt = { system: 'sys', user: 'usr' }
 
+interface OllamaRequestBody {
+  model: string
+  stream: boolean
+  messages: Array<{ role: string; content: string }>
+  options: { num_ctx: number }
+}
+
 beforeEach(() => {
   openAiConstructorOptions.length = 0
   openAiRequestBodies.length = 0
@@ -58,10 +65,37 @@ describe('ai-client openai-compatible routing', () => {
     expect(openAiRequestBodies[0].temperature).toBe(0.2)
   })
 
-  it('routes ollama to url plus /v1', async () => {
-    await complete({ provider: 'ollama', baseUrl: 'http://localhost:11434' }, prompt)
-    expect(openAiConstructorOptions[0].baseURL).toBe('http://localhost:11434/v1')
-    expect(openAiRequestBodies[0].model).toBe('llama3.2:latest')
+  it('sends ollama chats to the native api with a context window that fits the prompt', async () => {
+    const requests: Array<{ url: string; body: OllamaRequestBody }> = []
+    vi.stubGlobal('fetch', async (url: string, init: { body: string }) => {
+      requests.push({ url, body: JSON.parse(init.body) })
+      return { ok: true, json: async () => ({ message: { content: '## Summary\nok' } }) }
+    })
+    const longPrompt = { system: 'rules', user: 'x'.repeat(26_000) }
+    const result = await complete(
+      { provider: 'ollama', baseUrl: 'http://localhost:11434' },
+      longPrompt
+    )
+    vi.unstubAllGlobals()
+
+    expect(result).toBe('## Summary\nok')
+    expect(requests[0].url).toBe('http://localhost:11434/api/chat')
+    expect(requests[0].body.model).toBe('llama3.2:latest')
+    expect(requests[0].body.stream).toBe(false)
+    expect(requests[0].body.messages[0]).toEqual({ role: 'system', content: 'rules' })
+    // 26k characters is roughly 6.5k+ tokens; the default 2-4k window would cut off the system prompt.
+    expect(requests[0].body.options.num_ctx).toBeGreaterThanOrEqual(12_000)
+    expect(openAiRequestBodies).toHaveLength(0)
+  })
+
+  it('surfaces an ollama http error', async () => {
+    vi.stubGlobal('fetch', async () => ({
+      ok: false,
+      status: 404,
+      text: async () => 'model not found'
+    }))
+    await expect(complete({ provider: 'ollama' }, prompt)).rejects.toThrow(/404.*model not found/)
+    vi.unstubAllGlobals()
   })
 
   it('routes custom to the given base url', async () => {

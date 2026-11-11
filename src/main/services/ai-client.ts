@@ -67,11 +67,50 @@ async function completeWithAnthropic(
   return message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('')
 }
 
+// Ollama's OpenAI-compatible endpoint runs with the server's default context (often 2-4k tokens)
+// and silently drops the start of longer prompts, which is where the instructions live. The native
+// API accepts num_ctx, so size the window to the prompt (about 3 characters per token, plus room
+// for the reply).
+const OLLAMA_REPLY_TOKENS = 2048
+const OLLAMA_MIN_CONTEXT = 8192
+const OLLAMA_MAX_CONTEXT = 131072
+
+function ollamaContextLength(prompt: { system: string; user: string }): number {
+  const promptTokens = Math.ceil((prompt.system.length + prompt.user.length) / 3)
+  const needed = Math.ceil((promptTokens + OLLAMA_REPLY_TOKENS) / 2048) * 2048
+  return Math.min(OLLAMA_MAX_CONTEXT, Math.max(OLLAMA_MIN_CONTEXT, needed))
+}
+
+async function completeWithOllama(
+  config: AiConfig,
+  prompt: { system: string; user: string }
+): Promise<string> {
+  const response = await fetch(`${config.baseUrl || DEFAULT_OLLAMA_URL}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: resolveModel(config),
+      stream: false,
+      messages: [
+        { role: 'system', content: prompt.system },
+        { role: 'user', content: prompt.user }
+      ],
+      options: { temperature: 0.2, num_ctx: ollamaContextLength(prompt) }
+    })
+  })
+  if (!response.ok) {
+    throw new Error(`Ollama returned ${response.status}: ${await response.text()}`)
+  }
+  const data = (await response.json()) as { message?: { content?: string } }
+  return data.message?.content ?? ''
+}
+
 export async function complete(
   config: AiConfig,
   prompt: { system: string; user: string }
 ): Promise<string> {
   if (config.provider === 'anthropic') return completeWithAnthropic(config, prompt)
+  if (config.provider === 'ollama') return completeWithOllama(config, prompt)
   const model = resolveModel(config)
   const response = await createOpenAiCompatibleClient(config).chat.completions.create({
     model,
