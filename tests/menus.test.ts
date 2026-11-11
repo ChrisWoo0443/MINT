@@ -63,6 +63,17 @@ describe('menus', () => {
     await expect(result).resolves.toBeNull()
   })
 
+  it('resolves a choice clicked right after close', async () => {
+    const result = popupForChoice<string>(
+      (template, onClosed) => {
+        onClosed()
+        ;(template[0].click as () => void)()
+      },
+      (choose) => [{ label: 'x', click: () => choose('x') }]
+    )
+    await expect(result).resolves.toBe('x')
+  })
+
   it('resolves the choice made before close', async () => {
     const result = popupForChoice<string>(
       (template, onClosed) => {

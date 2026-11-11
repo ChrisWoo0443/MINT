@@ -89,10 +89,9 @@ app.whenReady().then(() => {
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
+  // Open or close DevTools with F12 (dev only). Not registered in production, where the
+  // optimizer preventDefaults Cmd+R and would block the Start/Stop Recording menu accelerator.
   // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  // Dev only: in production it swallows Cmd+R before the menu accelerator can fire.
   if (is.dev) {
     app.on('browser-window-created', (_, window) => {
       optimizer.watchWindowShortcuts(window)

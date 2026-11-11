@@ -113,7 +113,10 @@ export function popupForChoice<T>(
   build: (choose: (choice: T) => void) => MenuItemConstructorOptions[]
 ): Promise<T | null> {
   return new Promise((resolve) => {
-    // Promise ignores later resolves, so the first choice wins and close-without-choice gives null.
-    popup(build(resolve), () => resolve(null))
+    // Promise ignores later resolves, so the first choice wins. macOS can fire the close
+    // callback before the clicked item's click handler, so null is deferred a macrotask.
+    popup(build(resolve), () => {
+      setTimeout(() => resolve(null), 0)
+    })
   })
 }
