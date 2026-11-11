@@ -40,6 +40,14 @@ describe('buildNotesPrompt', () => {
     expect(user).not.toContain('- Pricing')
   })
 
+  it('lists the woven section first among the sections to write', () => {
+    const sectionsHeader = 'in this order, each starting with its "## " heading:\n'
+    const withNotes = buildNotesPrompt(template, { ...baseInput, userNotes: 'Pricing' }).system
+    expect(withNotes).toContain(`${sectionsHeader}## Your notes`)
+    const withoutNotes = buildNotesPrompt(template, baseInput).system
+    expect(withoutNotes).toContain(`${sectionsHeader}## ${template.sections[0].title} (`)
+  })
+
   it('caps note lines sent to the model', () => {
     const lines = Array.from({ length: 150 }, (_, index) => `L${index + 1} `.padEnd(400, 'x'))
     const { user } = buildNotesPrompt(template, { ...baseInput, userNotes: lines.join('\n') })
