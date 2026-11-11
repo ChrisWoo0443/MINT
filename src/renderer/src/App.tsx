@@ -12,11 +12,14 @@ import { useLibrary } from './lib/use-library'
 import { getAiConfig } from './lib/ai-config'
 import { isCurrentQuery } from './lib/ask-state'
 import {
+  adjacentMeetingId,
   groupMeetings,
   nextSelectionAfterDelete,
   resolveSectionFilter,
   visibleMeetingIds
 } from './lib/meeting-groups'
+import { isEditableTarget, listKeyAction, meetingMenuArgs } from './lib/shortcuts'
+import type { MeetingMenuAction, MenuCommand } from '../../shared/api-types'
 import type { AskChat } from '../../shared/api-types'
 
 type View = 'meetings' | 'ask' | 'settings'
@@ -57,6 +60,9 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   const [renamingSectionId, setRenamingSectionId] = useState<string | null>(null)
   const [isRecording, setIsRecording] = useState(false)
   const [recordingMeetingId, setRecordingMeetingId] = useState<string | null>(null)
+  const [recordingTitle, setRecordingTitle] = useState('')
+  const [renameRequest, setRenameRequest] = useState(0)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const [recordingStartedAt, setRecordingStartedAt] = useState<number | null>(null)
   const [startError, setStartError] = useState<string | null>(null)
   const mainRef = useRef<HTMLElement>(null)
@@ -119,6 +125,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
         whisperModel
       })
       setRecordingMeetingId(startedMeetingId)
+      setRecordingTitle(title)
       setRecordingStartedAt(Date.now())
       setIsRecording(true)
       setSectionFilter(null)
@@ -199,10 +206,6 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
     setOnboardingComplete(true)
   }
 
-  if (!onboardingComplete) {
-    return <AudioSetup onComplete={handleOnboardingComplete} />
-  }
-
   const transcriptionProvider = localStorage.getItem('transcriptionProvider') || 'local'
   const canRecord =
     transcriptionProvider === 'local' || Boolean(localStorage.getItem('deepgramApiKey'))
@@ -260,11 +263,137 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   const navigate = (target: View): void => {
     if (target === 'meetings') {
       setSectionFilter(null)
+      setQuickAnswer(null)
       // Returning to Meetings while recording goes back to the live view.
       if (isRecording && recordingMeetingId) setSelectedMeetingId(recordingMeetingId)
     }
     if (target === 'ask') setAskChatId(null)
     setView(target)
+  }
+
+  const confirmAndDeleteMeeting = async (meetingId: string): Promise<void> => {
+    const title =
+      library.meetings.find((meeting) => meeting.id === meetingId)?.title ?? 'this meeting'
+    const confirmed = await window.mintAPI.confirm({
+      message: `Delete “${title}”?`,
+      detail: 'Its transcript and notes will be permanently deleted.',
+      confirmLabel: 'Delete Meeting'
+    })
+    if (!confirmed) return
+    await window.mintAPI.deleteMeeting(meetingId)
+    handleDeleted(meetingId)
+  }
+
+  const toggleRecording = (): void => {
+    if (isRecording) void stopRecording()
+    else if (canRecord) void startRecording(`Meeting — ${new Date().toLocaleString()}`)
+  }
+
+  const showMeetingMenu = async (meetingId: string): Promise<void> => {
+    const meeting = library.meetings.find((candidate) => candidate.id === meetingId)
+    if (!meeting) return
+    const action: MeetingMenuAction | null = await window.mintAPI.menus.showMeetingMenu(
+      meetingMenuArgs(
+        meetingId,
+        meeting.tags ?? [],
+        library.tags,
+        library.customSections,
+        library.sectionAssignments
+      )
+    )
+    if (!action) return
+    switch (action.type) {
+      case 'open':
+        selectMeeting(meetingId)
+        break
+      case 'rename':
+        selectMeeting(meetingId)
+        setRenameRequest((request) => request + 1)
+        break
+      case 'toggleTag':
+        void library.toggleTag(meetingId, action.tagId)
+        break
+      case 'moveToSection':
+        library.moveMeeting(meetingId, action.sectionId)
+        break
+      case 'export':
+        void window.mintAPI.exportMeeting({
+          meetingId,
+          includeTranscript: true,
+          format: action.format
+        })
+        break
+      case 'delete':
+        if (isRecording && meetingId === recordingMeetingId) break
+        void confirmAndDeleteMeeting(meetingId)
+        break
+    }
+  }
+
+  const showSectionMenu = async (sectionId: string): Promise<void> => {
+    const action = await window.mintAPI.menus.showSectionMenu()
+    if (action === 'rename') {
+      setRenamingSectionId(sectionId)
+    } else if (action === 'delete') {
+      const confirmed = await window.mintAPI.confirm({
+        message: 'Delete section?',
+        detail: 'Meetings in it stay in your library.',
+        confirmLabel: 'Delete Section'
+      })
+      if (confirmed) library.deleteSection(sectionId)
+    }
+  }
+
+  // Re-subscribed every render so handlers always see current state.
+  useEffect(() => {
+    return window.mintAPI.menus.onCommand((command: MenuCommand) => {
+      if (command === 'toggle-recording') toggleRecording()
+      else if (command === 'find') {
+        setView('meetings')
+        requestAnimationFrame(() => searchInputRef.current?.focus())
+      } else if (command === 'view-meetings') navigate('meetings')
+      else if (command === 'view-ask') navigate('ask')
+      else navigate('settings')
+    })
+  })
+
+  useEffect(() => {
+    if (view !== 'meetings') return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const action = listKeyAction({
+        key: event.key,
+        metaKey: event.metaKey,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        targetIsEditable: isEditableTarget(event.target)
+      })
+      if (action === 'next' || action === 'previous') {
+        const visibleIds = visibleMeetingIds(
+          groupMeetings(library.meetings, { ...groupingOptions, filterSectionId: sectionFilter }),
+          library.collapsed
+        )
+        const nextId = adjacentMeetingId(visibleIds, selectedMeetingId, action === 'next' ? 1 : -1)
+        if (!nextId) return
+        event.preventDefault()
+        selectMeeting(nextId)
+        requestAnimationFrame(() =>
+          document.querySelector('.meeting-card.selected')?.scrollIntoView({ block: 'nearest' })
+        )
+      } else if (action === 'delete') {
+        if (!selectedMeetingId || (isRecording && selectedMeetingId === recordingMeetingId)) return
+        event.preventDefault()
+        void confirmAndDeleteMeeting(selectedMeetingId)
+      } else if (action === 'escape') {
+        if (quickAnswer) setQuickAnswer(null)
+        else if (searchQuery) setSearchQuery('')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
+  if (!onboardingComplete) {
+    return <AudioSetup onComplete={handleOnboardingComplete} />
   }
 
   // The live view stays mounted while recording, so its transcript survives navigation.
@@ -292,8 +421,13 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           key={selectedMeetingId}
           meetingId={selectedMeetingId}
           highlightQuery={highlightQuery}
-          onDeleted={handleDeleted}
+          onRequestDelete={(meetingId) => void confirmAndDeleteMeeting(meetingId)}
           onChanged={() => void reload()}
+          onContextMenu={(event) => {
+            event.preventDefault()
+            void showMeetingMenu(selectedMeetingId)
+          }}
+          renameRequest={renameRequest}
         />
       )
     }
@@ -314,6 +448,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           setSectionFilter(sectionId)
           setView('meetings')
         }}
+        onSectionContextMenu={(sectionId) => void showSectionMenu(sectionId)}
         renamingSectionId={renamingSectionId}
         onRenamingChange={setRenamingSectionId}
       />
@@ -337,14 +472,17 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
             asking={asking}
             askError={askError}
             onSelectMeeting={selectMeeting}
-            onStartRecording={() => startRecording(`Meeting — ${new Date().toLocaleString()}`)}
+            onStartRecording={toggleRecording}
             onStopRecording={stopRecording}
+            onMeetingContextMenu={(meetingId) => void showMeetingMenu(meetingId)}
+            searchInputRef={searchInputRef}
           />
         )}
         {isRecording && recordingMeetingId && (
           <div className="live-recording-host" hidden={!showLive}>
             <LiveRecording
               meetingId={recordingMeetingId}
+              initialTitle={recordingTitle}
               onStop={stopRecording}
               isActive={showLive}
               onRenamed={() => void reload()}

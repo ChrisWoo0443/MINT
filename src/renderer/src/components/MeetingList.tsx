@@ -263,8 +263,14 @@ export function MeetingList({
           placeholder="Search meetings…"
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
+          title="Search (⌘F)"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) onAsk()
+            // Clearing the query also dismisses an open quick answer.
+            if (e.key === 'Escape' && searchQuery) {
+              e.preventDefault()
+              onSearchQueryChange('')
+            }
           }}
         />
         <button
@@ -297,7 +303,12 @@ export function MeetingList({
             Stop
           </button>
         ) : (
-          <button className="record-button" onClick={onStartRecording} disabled={!canRecord}>
+          <button
+            className="record-button"
+            title="Record (⌘R)"
+            onClick={onStartRecording}
+            disabled={!canRecord}
+          >
             Record
           </button>
         )}

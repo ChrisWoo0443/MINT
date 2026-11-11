@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import {
+  listKeyAction,
+  meetingMenuArgs,
+  type ListKeyAction
+} from '../src/renderer/src/lib/shortcuts'
+
+const key = (
+  k: string,
+  extra: Partial<{
+    metaKey: boolean
+    ctrlKey: boolean
+    altKey: boolean
+    targetIsEditable: boolean
+  }> = {}
+): ListKeyAction =>
+  listKeyAction({
+    key: k,
+    metaKey: false,
+    ctrlKey: false,
+    altKey: false,
+    targetIsEditable: false,
+    ...extra
+  })
+
+describe('shortcuts', () => {
+  it('maps arrows, delete and escape', () => {
+    expect(key('ArrowDown')).toBe('next')
+    expect(key('ArrowUp')).toBe('previous')
+    expect(key('Backspace')).toBe('delete')
+    expect(key('Delete')).toBe('delete')
+    expect(key('Escape')).toBe('escape')
+    expect(key('a')).toBeNull()
+  })
+  it('ignores list keys while typing in a field', () => {
+    for (const k of ['ArrowDown', 'ArrowUp', 'Backspace', 'Delete', 'Escape']) {
+      expect(key(k, { targetIsEditable: true })).toBeNull()
+    }
+  })
+  it('ignores list keys with a command modifier', () => {
+    expect(key('Backspace', { metaKey: true })).toBeNull()
+    expect(key('ArrowDown', { altKey: true })).toBeNull()
+    expect(key('Escape', { metaKey: true })).toBe('escape')
+  })
+  it('builds context menu args with selection state', () => {
+    expect(
+      meetingMenuArgs(
+        'm1',
+        ['t1'],
+        [
+          { id: 't1', name: 'Product' },
+          { id: 't2', name: 'Design' }
+        ],
+        [{ id: 's1', name: 'Hiring' }],
+        { m1: 's1' }
+      )
+    ).toEqual({
+      meetingId: 'm1',
+      tags: [
+        { id: 't1', name: 'Product', selected: true },
+        { id: 't2', name: 'Design', selected: false }
+      ],
+      sections: [{ id: 's1', name: 'Hiring', selected: true }]
+    })
+  })
+})

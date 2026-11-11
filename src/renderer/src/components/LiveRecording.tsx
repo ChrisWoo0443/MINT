@@ -27,6 +27,7 @@ interface SourceLevel {
 interface LiveRecordingProps {
   meetingId: string
   onStop: () => void
+  initialTitle?: string
   isActive?: boolean
   onRenamed?: () => void
 }
@@ -34,10 +35,11 @@ interface LiveRecordingProps {
 export function LiveRecording({
   meetingId,
   onStop,
+  initialTitle = `Meeting — ${new Date().toLocaleString()}`,
   isActive = true,
   onRenamed
 }: LiveRecordingProps): React.JSX.Element {
-  const [title, setTitle] = useState(`Meeting — ${new Date().toLocaleString()}`)
+  const [title, setTitle] = useState(initialTitle)
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [degradation, setDegradation] = useState<DegradationBySource>({})

@@ -33,9 +33,10 @@ type ActiveTab = 'summary' | 'transcript'
 interface MeetingDetailProps {
   meetingId: string
   highlightQuery?: string | null
-  onDeleted: (meetingId: string) => void
+  onRequestDelete: (meetingId: string) => void
   onChanged: () => void
   onContextMenu?: (e: React.MouseEvent) => void
+  renameRequest?: number
 }
 
 function formatTimestamp(seconds: number): string {
@@ -77,9 +78,10 @@ function HighlightedText({
 export function MeetingDetail({
   meetingId,
   highlightQuery = null,
-  onDeleted,
+  onRequestDelete,
   onChanged,
-  onContextMenu
+  onContextMenu,
+  renameRequest = 0
 }: MeetingDetailProps): React.JSX.Element {
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [notes, setNotes] = useState<NoteData | null>(null)
@@ -184,6 +186,15 @@ export function MeetingDetail({
     setEditTitle(meeting.title)
     setIsEditingTitle(true)
   }
+
+  // A context-menu Rename bumps renameRequest; start editing once the meeting has loaded.
+  const handledRenameRequestRef = useRef(0)
+  useEffect(() => {
+    if (!meeting || renameRequest === handledRenameRequestRef.current) return
+    handledRenameRequestRef.current = renameRequest
+    setEditTitle(meeting.title)
+    setIsEditingTitle(true)
+  }, [renameRequest, meeting])
 
   const commitRename = async (): Promise<void> => {
     const trimmed = editTitle.trim()
@@ -360,16 +371,7 @@ export function MeetingDetail({
         <button
           className="delete-button"
           aria-label="Delete meeting"
-          onClick={async () => {
-            const confirmed = await window.mintAPI.confirm({
-              message: `Delete “${meeting.title}”?`,
-              detail: 'Its transcript and notes will be permanently deleted.',
-              confirmLabel: 'Delete Meeting'
-            })
-            if (!confirmed) return
-            await window.mintAPI.deleteMeeting(meetingId)
-            onDeleted(meetingId)
-          }}
+          onClick={() => onRequestDelete(meetingId)}
         >
           Delete
         </button>
