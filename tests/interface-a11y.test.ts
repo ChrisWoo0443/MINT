@@ -358,6 +358,23 @@ describe('component markup', () => {
     )
   })
 
+  it('LiveRecording renders two level meters and a Stop button', async () => {
+    const { LiveRecording } = await import('../src/renderer/src/components/LiveRecording')
+    const markup = render(LiveRecording, { meetingId: 'mtg-1', onStop: () => {} })
+    expect(markup.match(/role="meter"/g)).toHaveLength(2)
+    expect(markup).toContain('aria-label="Microphone level"')
+    expect(markup).toContain('aria-label="Meeting audio level"')
+    expect(markup).toContain('>Stop</button>')
+  })
+
+  it('LiveRecording saves the title through renameMeeting', () => {
+    const source = readFileSync(
+      join(__dirname, '../src/renderer/src/components/LiveRecording.tsx'),
+      'utf8'
+    )
+    expect(source).toContain('renameMeeting(')
+  })
+
   it('LiveRecording labels the title input', async () => {
     const { LiveRecording } = await import('../src/renderer/src/components/LiveRecording')
     expect(render(LiveRecording, { onStop: () => {} })).toContain('aria-label="Meeting title"')

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MyNotesEditor } from './MyNotesEditor'
+import { SILENCE_RMS, isSourceSilent, levelToMeter } from '../../../shared/audio-level'
 import type { DebouncedSaver } from '../lib/debounced-saver'
 import type { TranscriptionDegradedEvent, TranscriptionDegradedSource } from '../types/global'
 
@@ -17,16 +18,24 @@ type DegradationStatus =
 
 type DegradationBySource = Partial<Record<TranscriptionDegradedSource, DegradationStatus>>
 
+type AudioSource = 'mic' | 'system'
+interface SourceLevel {
+  meter: number
+  clipped: boolean
+}
+
 interface LiveRecordingProps {
   meetingId: string
   onStop: () => void
   isActive?: boolean
+  onRenamed?: () => void
 }
 
 export function LiveRecording({
   meetingId,
   onStop,
-  isActive = true
+  isActive = true,
+  onRenamed
 }: LiveRecordingProps): React.JSX.Element {
   const [title, setTitle] = useState(`Meeting — ${new Date().toLocaleString()}`)
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
@@ -36,11 +45,47 @@ export function LiveRecording({
   const [displayName] = useState(() => localStorage.getItem('displayName') || 'You')
   const transcriptEndRef = useRef<HTMLDivElement>(null)
   const myNotesSaverRef = useRef<DebouncedSaver>(null)
+  const [levels, setLevels] = useState<Record<AudioSource, SourceLevel>>({
+    mic: { meter: 0, clipped: false },
+    system: { meter: 0, clipped: false }
+  })
+  const [silent, setSilent] = useState<Record<AudioSource, boolean>>({ mic: false, system: false })
+  const startedAtRef = useRef(Date.now())
+  const lastHeardAtRef = useRef<Record<AudioSource, number | null>>({ mic: null, system: null })
+  const lastSavedTitleRef = useRef(title)
 
   useEffect(() => {
-    const timer = setInterval(() => setElapsedSeconds((s) => s + 1), 1000)
+    const timer = setInterval(() => {
+      setElapsedSeconds((s) => s + 1)
+      const now = Date.now()
+      const silentNow = (source: AudioSource): boolean =>
+        isSourceSilent(lastHeardAtRef.current[source], startedAtRef.current, now)
+      setSilent({ mic: silentNow('mic'), system: silentNow('system') })
+    }, 1000)
     return () => clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    return window.mintAPI.onAudioLevel((level) => {
+      if (level.rms >= SILENCE_RMS) lastHeardAtRef.current[level.source] = Date.now()
+      setLevels((prev) => ({
+        ...prev,
+        [level.source]: { meter: levelToMeter(level.rms), clipped: level.clipped }
+      }))
+    })
+  }, [])
+
+  const saveTitle = async (): Promise<void> => {
+    const trimmedTitle = title.trim()
+    if (!trimmedTitle || trimmedTitle === lastSavedTitleRef.current) return
+    try {
+      await window.mintAPI.renameMeeting(meetingId, trimmedTitle)
+      lastSavedTitleRef.current = trimmedTitle
+      onRenamed?.()
+    } catch (error) {
+      console.error('Failed to rename meeting:', error)
+    }
+  }
 
   useEffect(() => {
     const cleanup = window.mintAPI.onTranscriptChunk((chunk) => {
@@ -139,20 +184,39 @@ export function LiveRecording({
     )
   })
 
+  const otherSource: Record<AudioSource, AudioSource> = { mic: 'system', system: 'mic' }
+  const meterRows: Array<[AudioSource, string, string]> = [
+    ['mic', 'Microphone level', 'You'],
+    ['system', 'Meeting audio level', 'Meeting']
+  ]
+  const meters = meterRows.map(([source, ariaLabel, text]) => (
+    <div
+      key={source}
+      className={`audio-meter${levels[source].clipped ? ' clipping' : ''}`}
+      role="meter"
+      aria-label={ariaLabel}
+      aria-valuemin={0}
+      aria-valuemax={1}
+      aria-valuenow={levels[source].meter}
+    >
+      <span className="audio-meter-label">{text}</span>
+      <span className="audio-meter-track" aria-hidden="true">
+        <span className="audio-meter-fill" style={{ width: `${levels[source].meter * 100}%` }} />
+      </span>
+      {silent[source] && lastHeardAtRef.current[otherSource[source]] !== null && (
+        <span className="audio-meter-note">No audio</span>
+      )}
+    </div>
+  ))
+
   return (
     <div className="live-recording">
-      <header className="recording-header">
+      <div className="detail-toolbar">
         <div className="recording-status">
           <span className="recording-indicator" aria-hidden="true" />
           <span className="recording-label">Recording</span>
           <span className="recording-timer">{formatTime(elapsedSeconds)}</span>
         </div>
-        <input
-          className="meeting-title-input"
-          aria-label="Meeting title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
         <button
           className="stop-button"
           onClick={async () => {
@@ -165,9 +229,20 @@ export function LiveRecording({
             }
           }}
         >
-          Stop Recording
+          Stop
         </button>
-      </header>
+      </div>
+      <input
+        className="meeting-title-input"
+        aria-label="Meeting title"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onBlur={() => void saveTitle()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') void saveTitle()
+        }}
+      />
+      <div className="audio-meters">{meters}</div>
       <div className="transcription-degraded-banners" role="status">
         {degradationBanners}
       </div>

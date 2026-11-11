@@ -1874,17 +1874,11 @@ span.meeting-section-label {
   gap: 16px;
 }
 
-.recording-header {
+.detail-toolbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  padding: 12px 12px 12px 18px;
-  border-radius: var(--radius-xl);
-  background:
-    radial-gradient(60% 140% at 0% 50%, rgba(239, 68, 68, 0.12), transparent 70%),
-    var(--color-bg-secondary);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-card);
 }
 
 .recording-status {
@@ -1900,7 +1894,6 @@ span.meeting-section-label {
   height: 12px;
   border-radius: 50%;
   background: var(--color-status-recording);
-  box-shadow: 0 0 0 4px rgba(255, 143, 143, 0.18);
 }
 
 .recording-label {
@@ -1922,7 +1915,7 @@ span.meeting-section-label {
 }
 
 .meeting-title-input {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   font-family: var(--font-display);
   font-size: 18px;
@@ -3222,4 +3215,74 @@ span.meeting-section-label {
 
 .sidebar input {
   -webkit-app-region: no-drag;
+}
+
+.audio-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.audio-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.audio-meter-label {
+  width: 56px;
+  flex-shrink: 0;
+}
+
+.audio-meter-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-bg-elevated);
+  overflow: hidden;
+}
+
+.audio-meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.audio-meter.clipping .audio-meter-fill {
+  background: var(--color-danger);
+}
+
+.audio-meter-note {
+  color: var(--color-status-processing);
+  flex-shrink: 0;
+}
+
+.nav-recording {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-status-recording);
+}
+
+.nav-recording:hover {
+  background: var(--color-bg-hover);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-status-recording);
+}
+
+.nav-recording-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
 }

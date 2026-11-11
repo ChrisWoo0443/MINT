@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BrandMark } from './BrandMark'
 import type { Library } from '../lib/use-library'
 
@@ -22,6 +22,7 @@ export function Sidebar({
   sectionFilter,
   library,
   isRecording,
+  recordingStartedAt,
   onNavigate,
   onSelectSection,
   onSectionContextMenu,
@@ -31,6 +32,17 @@ export function Sidebar({
   const [editValue, setEditValue] = useState('')
   const [renameTarget, setRenameTarget] = useState<string | null>(null)
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!isRecording) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [isRecording])
+  const recordingSeconds =
+    recordingStartedAt === null ? 0 : Math.max(0, Math.floor((now - recordingStartedAt) / 1000))
+  const recordingClock = `${String(Math.floor(recordingSeconds / 60)).padStart(2, '0')}:${String(
+    recordingSeconds % 60
+  ).padStart(2, '0')}`
   const displayName = localStorage.getItem('displayName') || 'You'
 
   const navItem = (target: SidebarView, label: string, isCurrent: boolean): React.JSX.Element => (
@@ -69,9 +81,14 @@ export function Sidebar({
         {navItem('settings', 'Settings', view === 'settings')}
       </div>
       {isRecording && (
-        <span className="nav-recording" role="img" aria-label="Recording">
+        <button
+          className="nav-recording"
+          aria-label="Recording, return to live view"
+          onClick={() => onNavigate('meetings')}
+        >
           <span className="live-dot" aria-hidden="true" />
-        </span>
+          <span className="nav-recording-time">{recordingClock}</span>
+        </button>
       )}
       <div className="sidebar-sections-header">
         <h2 id="sidebar-sections-heading" className="sidebar-heading">

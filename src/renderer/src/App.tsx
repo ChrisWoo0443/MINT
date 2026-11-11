@@ -258,7 +258,11 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   }
 
   const navigate = (target: View): void => {
-    if (target === 'meetings') setSectionFilter(null)
+    if (target === 'meetings') {
+      setSectionFilter(null)
+      // Returning to Meetings while recording goes back to the live view.
+      if (isRecording && recordingMeetingId) setSelectedMeetingId(recordingMeetingId)
+    }
     if (target === 'ask') setAskChatId(null)
     setView(target)
   }
@@ -343,6 +347,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
               meetingId={recordingMeetingId}
               onStop={stopRecording}
               isActive={showLive}
+              onRenamed={() => void reload()}
             />
           </div>
         )}
