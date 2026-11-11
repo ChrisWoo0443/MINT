@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { noteLinesFromText, mergeWovenNotes, wovenToMarkdown } from '../src/shared/woven-notes'
+import {
+  noteLinesFromText,
+  mergeWovenNotes,
+  parseWovenSection,
+  wovenToMarkdown
+} from '../src/shared/woven-notes'
 
 const notes = (body: string): string =>
   `# Notes — x\n\n## Your notes\n${body}\n\n## Summary\nShipped.`
@@ -71,5 +76,55 @@ describe('woven notes', () => {
     const longLine = 'x'.repeat(400)
     const { lines } = mergeWovenNotes(longLine, `## Your notes\n- ${longLine.slice(0, 300)}\n  - d`)
     expect(lines).toEqual([{ text: longLine, details: ['d'], stale: false }])
+  })
+
+  it('keeps hashes that are part of the words', () => {
+    expect(noteLinesFromText('#followup\n#3 on list\n## Heading')).toEqual([
+      '#followup',
+      '#3 on list',
+      'Heading'
+    ])
+  })
+
+  it('gives a new duplicate line no details and keeps the originals', () => {
+    const { lines } = mergeWovenNotes('Dup\nA\nDup', notes('- A\n  - a\n- Dup\n  - d'))
+    expect(lines).toEqual([
+      { text: 'Dup', details: [], stale: false },
+      { text: 'A', details: ['a'], stale: false },
+      { text: 'Dup', details: ['d'], stale: false }
+    ])
+  })
+
+  it('keeps details of lines that stayed put when another line moves', () => {
+    const { lines } = mergeWovenNotes('C\nA\nB', notes('- A\n  - a\n- B\n  - b\n- C\n  - c'))
+    expect(lines).toEqual([
+      { text: 'C', details: [], stale: false },
+      { text: 'A', details: ['a'], stale: false },
+      { text: 'B', details: ['b'], stale: false }
+    ])
+  })
+
+  it('gives no details across a gap with unequal line counts', () => {
+    const { lines } = mergeWovenNotes('A\nX\nY\nB', notes('- A\n  - a\n- P\n  - p\n- B\n  - b'))
+    expect(lines.map((line) => line.details)).toEqual([['a'], [], [], ['b']])
+    expect(lines.some((line) => line.stale)).toBe(false)
+  })
+
+  it('reads a woven section with CRLF line endings', () => {
+    const { lines } = mergeWovenNotes('A', '## Your notes\r\n- A\r\n  - a\r\n\r\n## Summary\r\nS')
+    expect(lines).toEqual([{ text: 'A', details: ['a'], stale: false }])
+  })
+
+  it('reads tab-indented details', () => {
+    expect(parseWovenSection('## Your notes\n- A\n\t- a')).toEqual([{ text: 'A', details: ['a'] }])
+  })
+
+  it('matches lines the model echoed with emphasis or quotes', () => {
+    const { lines } = mergeWovenNotes(
+      'Pricing\nship_it\nRollout',
+      notes('- **Pricing**\n  - p\n- `ship_it`\n  - s\n- “Rollout.”\n  - r')
+    )
+    expect(lines.map((line) => line.details)).toEqual([['p'], ['s'], ['r']])
+    expect(lines.some((line) => line.stale)).toBe(false)
   })
 })

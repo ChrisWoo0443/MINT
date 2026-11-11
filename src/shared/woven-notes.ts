@@ -1,7 +1,7 @@
 import type { NoteSection } from './api-types'
-import { parseNotesMarkdown } from './notes-markdown'
+import { WOVEN_SECTION_TITLE, parseNotesMarkdown } from './notes-markdown'
 
-export const WOVEN_SECTION_TITLE = 'Your notes'
+export { WOVEN_SECTION_TITLE }
 
 export interface WovenLine {
   text: string
@@ -14,7 +14,7 @@ export interface WovenAnchor {
   details: string[]
 }
 
-const LINE_MARKER = /^(?:-\s*\[[ xX]\]\s*|[-*]\s+|#+\s*)/
+const LINE_MARKER = /^(?:-\s*\[[ xX]\]\s*|[-*]\s+|#+\s+)/
 
 export function noteLinesFromText(text: string): string[] {
   return text
@@ -30,13 +30,17 @@ export function noteLinesToText(lines: string[]): string {
 export const MAX_NOTE_LINES = 100
 export const MAX_NOTE_LINE_CHARS = 300
 
+// Decoration is stripped before the cap so a model wrapping a capped line in ** or quotes still matches.
 export function normalizeForMatch(line: string): string {
   return line
+    .replace(/[*_`]/g, '')
+    .trim()
+    .replace(/^["'“”‘’]+|["'“”‘’]+$/g, '')
     .slice(0, MAX_NOTE_LINE_CHARS)
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/[.,;:!?]+$/, '')
+    .replace(/[.,;:!?"'“”‘’]+$/, '')
 }
 
 export function parseWovenSection(notesMarkdown: string): WovenAnchor[] {
@@ -50,7 +54,7 @@ export function parseWovenSection(notesMarkdown: string): WovenAnchor[] {
   if (chunk === undefined) return []
 
   const anchors: WovenAnchor[] = []
-  for (const rawLine of chunk.split('\n').slice(1)) {
+  for (const rawLine of chunk.split(/\r?\n/).slice(1)) {
     const bullet = rawLine.match(/^(\s*)-\s+(.*)$/)
     if (!bullet) continue
     const text = bullet[2].trim()
@@ -67,15 +71,34 @@ export function mergeWovenNotes(
   const userLines = noteLinesFromText(userNotesText)
   const anchors = parseWovenSection(notesMarkdown)
   const sections = parseNotesMarkdown(notesMarkdown).sections
+  const userKeys = userLines.map(normalizeForMatch)
   const anchorKeys = anchors.map((anchor) => normalizeForMatch(anchor.text))
 
-  // Greedy exact matches in order; matchedAnchor[i] is the anchor index for user line i.
-  const matchedAnchor: (number | null)[] = []
-  let searchFrom = 0
-  for (const userLine of userLines) {
-    const found = anchorKeys.indexOf(normalizeForMatch(userLine), searchFrom)
-    matchedAnchor.push(found === -1 ? null : found)
-    if (found !== -1) searchFrom = found + 1
+  // Exact matches are the longest common subsequence of the keys, so a moved or new line
+  // never steals another line's details. commonFrom[u][a] is the LCS length of userKeys[u..]
+  // and anchorKeys[a..]; matchedAnchor[u] is the anchor index for user line u.
+  const commonFrom = Array.from({ length: userKeys.length + 1 }, () =>
+    new Array<number>(anchorKeys.length + 1).fill(0)
+  )
+  for (let userIndex = userKeys.length - 1; userIndex >= 0; userIndex--) {
+    for (let anchorIndex = anchorKeys.length - 1; anchorIndex >= 0; anchorIndex--) {
+      commonFrom[userIndex][anchorIndex] =
+        userKeys[userIndex] === anchorKeys[anchorIndex]
+          ? commonFrom[userIndex + 1][anchorIndex + 1] + 1
+          : Math.max(commonFrom[userIndex + 1][anchorIndex], commonFrom[userIndex][anchorIndex + 1])
+    }
+  }
+  const matchedAnchor: (number | null)[] = userKeys.map(() => null)
+  let userIndex = 0
+  let anchorIndex = 0
+  while (userIndex < userKeys.length && anchorIndex < anchorKeys.length) {
+    if (userKeys[userIndex] === anchorKeys[anchorIndex]) {
+      matchedAnchor[userIndex++] = anchorIndex++
+    } else if (commonFrom[userIndex + 1][anchorIndex] >= commonFrom[userIndex][anchorIndex + 1]) {
+      userIndex++
+    } else {
+      anchorIndex++
+    }
   }
 
   const lines: WovenLine[] = userLines.map((text) => ({ text, details: [], stale: false }))
