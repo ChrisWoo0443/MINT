@@ -152,6 +152,12 @@ export type TranscriptionDegradedEvent =
     }
   | { kind: 'terminal'; source: TranscriptionDegradedSource; reason: string }
 
+export interface AudioLevel {
+  source: 'mic' | 'system'
+  rms: number
+  clipped: boolean
+}
+
 export interface MintAPI {
   startRecording: (args: StartRecordingArgs) => Promise<string>
   getMyNotes: (meetingId: string) => Promise<string>
@@ -159,6 +165,7 @@ export interface MintAPI {
   exportMeeting: (args: ExportMeetingArgs) => Promise<{ saved: boolean; path?: string }>
   stopRecording: () => Promise<void>
   onTranscriptChunk: (callback: (chunk: TranscriptChunk) => void) => () => void
+  onAudioLevel: (callback: (level: AudioLevel) => void) => () => void
   onRecordingStatus: (callback: (status: string) => void) => () => void
   onTranscriptionDegraded: (callback: (event: TranscriptionDegradedEvent) => void) => () => void
   getAudioDevices: () => Promise<MediaDeviceInfo[]>

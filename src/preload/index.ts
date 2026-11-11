@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type {
   AiConfig,
+  AudioLevel,
   MintAPI,
   NoteTemplate,
   StartRecordingArgs,
@@ -12,10 +13,30 @@ import type {
   UpdateStatusPayload,
   TranscriptionDegradedEvent
 } from '../shared/api-types'
+import {
+  CLIP_PEAK,
+  LEVEL_INTERVAL_MS,
+  createLevelThrottle,
+  rmsFromFloat32
+} from '../shared/audio-level'
+
+const localAudioLevelListeners = new Set<(level: AudioLevel) => void>()
 
 const mintAPI: MintAPI = {
   startRecording: (args: StartRecordingArgs) => ipcRenderer.invoke('recording:start', args),
   stopRecording: () => ipcRenderer.invoke('recording:stop'),
+
+  onAudioLevel: (callback: (level: AudioLevel) => void) => {
+    const systemListener = (_event: Electron.IpcRendererEvent, level: AudioLevel): void => {
+      callback(level)
+    }
+    localAudioLevelListeners.add(callback)
+    ipcRenderer.on('audio:level', systemListener)
+    return () => {
+      localAudioLevelListeners.delete(callback)
+      ipcRenderer.removeListener('audio:level', systemListener)
+    }
+  },
 
   onTranscriptChunk: (callback: (chunk: TranscriptChunk) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, chunk: TranscriptChunk): void => {
@@ -217,12 +238,20 @@ function createAudioPipeline(
 ): ScriptProcessorNode {
   const nativeSampleRate = audioContext.sampleRate
   const processor = audioContext.createScriptProcessor(4096, 1, 1)
+  const throttleLevel = createLevelThrottle(LEVEL_INTERVAL_MS)
 
   processor.onaudioprocess = (audioProcessingEvent: AudioProcessingEvent): void => {
     const inputChannelData = audioProcessingEvent.inputBuffer.getChannelData(0)
     const downsampledData = downsampleBuffer(inputChannelData, nativeSampleRate, TARGET_SAMPLE_RATE)
     const linear16Chunk = convertFloat32ToLinear16(downsampledData)
     ipcRenderer.send(ipcChannel, linear16Chunk)
+    if (ipcChannel === 'audio:chunk:mic') {
+      throttleLevel(() => {
+        const { rms, peak } = rmsFromFloat32(inputChannelData)
+        const level: AudioLevel = { source: 'mic', rms, clipped: peak >= CLIP_PEAK }
+        for (const listener of localAudioLevelListeners) listener(level)
+      })
+    }
   }
 
   source.connect(processor)

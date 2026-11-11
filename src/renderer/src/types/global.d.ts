@@ -2,6 +2,7 @@ import type { MintAPI } from '../../../shared/api-types'
 
 export type {
   TranscriptChunk,
+  AudioLevel,
   StartRecordingArgs,
   MeetingMetadata,
   NoteData,

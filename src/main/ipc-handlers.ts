@@ -14,6 +14,12 @@ import { buildExportMarkdown, markdownToHtml } from './services/export'
 import { MeetingDetector, isZoomMeetingActive } from './services/meeting-detector'
 import { AudioCaptureService } from './services/audio-capture'
 import { AudioTeeService } from './services/audiotee'
+import {
+  CLIP_PEAK,
+  LEVEL_INTERVAL_MS,
+  createLevelThrottle,
+  rmsFromInt16
+} from '../shared/audio-level'
 import { DeepgramService } from './services/deepgram'
 import { complete, listModels as listAiModels } from './services/ai-client'
 import {
@@ -335,8 +341,13 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
           }
         })
 
+        const throttleSystemLevel = createLevelThrottle(LEVEL_INTERVAL_MS)
         await audioTeeService.start((chunk) => {
           systemTranscriptionService?.sendAudio(chunk)
+          throttleSystemLevel(() => {
+            const { rms, peak } = rmsFromInt16(chunk)
+            broadcast('audio:level', { source: 'system', rms, clipped: peak >= CLIP_PEAK })
+          })
         })
       } catch (systemError) {
         console.warn('[MINT] System audio transcription unavailable:', systemError)
