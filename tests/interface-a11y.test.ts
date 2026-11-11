@@ -594,6 +594,14 @@ describe('component markup', () => {
     expect(source).not.toContain('back-button')
     expect(source).toContain('detail-toolbar')
   })
+
+  it('MeetingDetail toggles tags through the library instead of writing them itself', () => {
+    const source = readFileSync(
+      join(__dirname, '../src/renderer/src/components/MeetingDetail.tsx'),
+      'utf8'
+    )
+    expect(source).not.toContain('setMeetingTags')
+  })
 })
 
 describe('document and source text', () => {

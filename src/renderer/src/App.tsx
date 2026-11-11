@@ -431,6 +431,12 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
         <MeetingDetail
           key={selectedMeetingId}
           meetingId={selectedMeetingId}
+          tags={library.meetings.find((meeting) => meeting.id === selectedMeetingId)?.tags ?? []}
+          onToggleTag={(tagId) =>
+            library
+              .toggleTag(selectedMeetingId, tagId)
+              .catch((error) => console.error('Failed to update tags:', error))
+          }
           highlightQuery={highlightQuery}
           onRequestDelete={(meetingId) => void confirmAndDeleteMeeting(meetingId)}
           onChanged={() => void reload()}

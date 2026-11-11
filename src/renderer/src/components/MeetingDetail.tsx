@@ -33,6 +33,9 @@ type ActiveTab = 'summary' | 'transcript'
 
 interface MeetingDetailProps {
   meetingId: string
+  // Tags come from library state so the context menu and the picker stay in sync.
+  tags: string[]
+  onToggleTag: (tagId: string) => void
   highlightQuery?: string | null
   onRequestDelete: (meetingId: string) => void
   onChanged: () => void
@@ -79,6 +82,8 @@ function HighlightedText({
 
 export function MeetingDetail({
   meetingId,
+  tags,
+  onToggleTag,
   highlightQuery = null,
   onRequestDelete,
   onChanged,
@@ -209,17 +214,6 @@ export function MeetingDetail({
       onChanged()
     }
     setIsEditingTitle(false)
-  }
-
-  const handleToggleTag = async (tagId: string): Promise<void> => {
-    if (!meeting) return
-    const currentTags = meeting.tags ?? []
-    const newTags = currentTags.includes(tagId)
-      ? currentTags.filter((t) => t !== tagId)
-      : [...currentTags, tagId]
-    await window.mintAPI.setMeetingTags(meetingId, newTags)
-    setMeeting({ ...meeting, tags: newTags })
-    onChanged()
   }
 
   const filteredTranscripts = transcripts.filter((transcript) =>
@@ -368,11 +362,7 @@ export function MeetingDetail({
             </div>
           )}
         </div>
-        <TagPicker
-          tags={availableTags}
-          selectedTagIds={meeting.tags ?? []}
-          onToggleTag={handleToggleTag}
-        />
+        <TagPicker tags={availableTags} selectedTagIds={tags} onToggleTag={onToggleTag} />
         <button
           className="delete-button"
           aria-label="Delete meeting"
@@ -413,7 +403,7 @@ export function MeetingDetail({
           <span className={`status-badge status-${meeting.status}`}>{meeting.status}</span>
           <span className="detail-meta-divider" aria-hidden="true" />
           {availableTags
-            .filter((t) => (meeting.tags ?? []).includes(t.id))
+            .filter((t) => tags.includes(t.id))
             .map((tag) => (
               <span
                 key={tag.id}
