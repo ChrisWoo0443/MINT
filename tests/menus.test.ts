@@ -10,6 +10,17 @@ describe('menus', () => {
     expect(roles).not.toMatch(/"role":"(viewMenu|reload|forceReload)"/)
   })
 
+  it('app menu keeps zoom and full screen in a View menu', () => {
+    const template = appMenuTemplate(() => {}, false)
+    const viewMenu = template.find((menu) => menu.label === 'View')
+    const viewRoles = ((viewMenu?.submenu as MenuItemConstructorOptions[]) ?? []).map(
+      (entry) => entry.role
+    )
+    expect(viewRoles).toEqual(
+      expect.arrayContaining(['resetZoom', 'zoomIn', 'zoomOut', 'togglefullscreen'])
+    )
+  })
+
   it('app menu items send their commands', () => {
     const sent: string[] = []
     const items = appMenuTemplate((c) => sent.push(c), false).flatMap(

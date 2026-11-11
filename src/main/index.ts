@@ -25,7 +25,10 @@ function createWindow(): BrowserWindow {
     }
   })
 
-  nativeTheme.on('updated', () => mainWindow.setBackgroundColor(windowBackground()))
+  // On macOS the app outlives a closed window, so skip destroyed ones.
+  nativeTheme.on('updated', () => {
+    if (!mainWindow.isDestroyed()) mainWindow.setBackgroundColor(windowBackground())
+  })
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -101,7 +104,9 @@ app.whenReady().then(() => {
   const mainWindow = createWindow()
   Menu.setApplicationMenu(
     Menu.buildFromTemplate(
-      appMenuTemplate((command) => mainWindow.webContents.send('menu:command', command), is.dev)
+      appMenuTemplate((command) => {
+        if (!mainWindow.isDestroyed()) mainWindow.webContents.send('menu:command', command)
+      }, is.dev)
     )
   )
   const { updateCheckerService, meetingDetector } = registerIpcHandlers(mainWindow)

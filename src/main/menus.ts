@@ -31,6 +31,17 @@ export function appMenuTemplate(
       ]
     },
     { role: 'editMenu' },
+    // Not role 'viewMenu': its Reload would take Cmd+R from recording.
+    {
+      label: 'View',
+      submenu: [
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' }
+      ]
+    },
     { role: 'windowMenu' },
     ...(isDev
       ? [

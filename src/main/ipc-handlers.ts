@@ -598,6 +598,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
     template: Parameters<typeof Menu.buildFromTemplate>[0],
     onClosed: () => void
   ): void => {
+    if (mainWindow.isDestroyed()) return onClosed()
     Menu.buildFromTemplate(template).popup({ window: mainWindow, callback: onClosed })
   }
 
