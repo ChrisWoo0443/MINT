@@ -51,6 +51,12 @@ describe('buildExportMarkdown', () => {
 })
 
 describe('markdownToHtml', () => {
+  it('renders one level of nested bullets', () => {
+    expect(markdownToHtml('- A\n  - a\n- B')).toBe(
+      '<ul><li>A<ul><li>a</li></ul></li><li>B</li></ul>'
+    )
+  })
+
   it('converts headings bullets and tasks to html', () => {
     expect(markdownToHtml('## A')).toBe('<h2>A</h2>')
     expect(markdownToHtml('- b')).toBe('<ul><li>b</li></ul>')

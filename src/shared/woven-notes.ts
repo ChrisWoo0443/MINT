@@ -27,8 +27,12 @@ export function noteLinesToText(lines: string[]): string {
   return lines.join('\n')
 }
 
+export const MAX_NOTE_LINES = 100
+export const MAX_NOTE_LINE_CHARS = 300
+
 export function normalizeForMatch(line: string): string {
   return line
+    .slice(0, MAX_NOTE_LINE_CHARS)
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim()

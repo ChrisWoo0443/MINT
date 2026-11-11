@@ -59,13 +59,28 @@ export function markdownToHtml(markdown: string): string {
     if (paragraph.length) html.push(`<p>${paragraph.map(inline).join('<br>')}</p>`)
     paragraph = []
   }
+  let inNested = false
+  let parentOpen = false
+  const closeParent = (): void => {
+    if (inNested) html.push('</ul>')
+    if (parentOpen) html.push('</li>')
+    inNested = false
+    parentOpen = false
+  }
   const closeList = (): void => {
+    closeParent()
     if (inList) html.push('</ul>')
     inList = false
   }
+  const listItem = (content: string): string => {
+    const task = /^\[([ x])\] (.*)$/.exec(content)
+    return task
+      ? `<input type="checkbox" disabled${task[1] === 'x' ? ' checked' : ''}> ${inline(task[2])}`
+      : inline(content)
+  }
   for (const line of markdown.split('\n')) {
     const heading = /^(#{1,3}) (.*)$/.exec(line)
-    const bullet = /^- (.*)$/.exec(line)
+    const bullet = /^(\s*)- (.*)$/.exec(line)
     if (heading) {
       flushParagraph()
       closeList()
@@ -74,12 +89,16 @@ export function markdownToHtml(markdown: string): string {
       flushParagraph()
       if (!inList) html.push('<ul>')
       inList = true
-      const task = /^\[([ x])\] (.*)$/.exec(bullet[1])
-      html.push(
-        task
-          ? `<li><input type="checkbox" disabled${task[1] === 'x' ? ' checked' : ''}> ${inline(task[2])}</li>`
-          : `<li>${inline(bullet[1])}</li>`
-      )
+      if (bullet[1] !== '' && parentOpen) {
+        // ponytail: one nesting level; deeper indents render as level two
+        if (!inNested) html.push('<ul>')
+        inNested = true
+        html.push(`<li>${listItem(bullet[2])}</li>`)
+      } else {
+        closeParent()
+        html.push(`<li>${listItem(bullet[2])}`)
+        parentOpen = true
+      }
     } else if (line.trim() === '') {
       flushParagraph()
       closeList()

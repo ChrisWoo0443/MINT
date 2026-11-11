@@ -66,4 +66,10 @@ describe('woven notes', () => {
     ).toBe('## Your notes\n- A\n  - a\n- B (out of date)\n  - b\n- C')
     expect(wovenToMarkdown([])).toBe('')
   })
+
+  it('matches a long line to an anchor holding its first 300 characters', () => {
+    const longLine = 'x'.repeat(400)
+    const { lines } = mergeWovenNotes(longLine, `## Your notes\n- ${longLine.slice(0, 300)}\n  - d`)
+    expect(lines).toEqual([{ text: longLine, details: ['d'], stale: false }])
+  })
 })

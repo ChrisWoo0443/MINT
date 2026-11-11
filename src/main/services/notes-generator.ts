@@ -1,9 +1,12 @@
 import type { NoteTemplate, SectionFormat } from '../../shared/api-types'
 import { parseNotesMarkdown } from '../../shared/notes-markdown'
-import { WOVEN_SECTION_TITLE, noteLinesFromText, parseWovenSection } from '../../shared/woven-notes'
-
-const MAX_NOTE_LINES = 100
-const MAX_NOTE_LINE_CHARS = 300
+import {
+  MAX_NOTE_LINES,
+  MAX_NOTE_LINE_CHARS,
+  WOVEN_SECTION_TITLE,
+  noteLinesFromText,
+  parseWovenSection
+} from '../../shared/woven-notes'
 
 const WOVEN_INSTRUCTIONS = `
 
