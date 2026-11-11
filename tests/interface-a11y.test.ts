@@ -17,6 +17,27 @@ function readToken(tokenName: string): string {
   return match[1].trim()
 }
 
+function readDarkToken(tokenName: string): string {
+  const openingMarker = '@media (prefers-color-scheme: dark)'
+  const markerIndex = stylesheet.indexOf(openingMarker)
+  if (markerIndex === -1) throw new Error('dark color scheme block not found')
+  let depth = 0
+  let cursor = stylesheet.indexOf('{', markerIndex)
+  const blockStart = cursor
+  for (; cursor < stylesheet.length; cursor++) {
+    if (stylesheet[cursor] === '{') depth++
+    if (stylesheet[cursor] === '}' && --depth === 0) break
+  }
+  const darkBlock = stylesheet.slice(blockStart, cursor)
+  const match = darkBlock.match(new RegExp(`${tokenName}:\\s*([^;]+);`))
+  if (!match) throw new Error(`dark token ${tokenName} not found`)
+  return match[1].trim()
+}
+
+const schemes = ['light', 'dark'] as const
+const tokenReader = (scheme: (typeof schemes)[number]): ((tokenName: string) => string) =>
+  scheme === 'light' ? readToken : readDarkToken
+
 function readRule(selector: string): string {
   const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const match = stylesheet.match(new RegExp(`(^|\\n)${escapedSelector}\\s*\\{([^}]*)\\}`))
@@ -93,65 +114,110 @@ function stripReducedMotionBlocks(css: string): string {
 // ---------- CSS assertions ----------
 
 describe('stylesheet contrast', () => {
-  const backgroundPrimary = readToken('--color-bg-primary')
-
   it('tertiary text passes 4.5:1 on every surface', () => {
-    for (const surface of [
-      '--color-bg-primary',
-      '--color-bg-secondary',
-      '--color-bg-elevated',
-      '--color-bg-input'
-    ]) {
+    for (const scheme of schemes) {
+      const token = tokenReader(scheme)
+      for (const surface of [
+        '--color-bg-primary',
+        '--color-bg-secondary',
+        '--color-bg-elevated',
+        '--color-bg-input'
+      ]) {
+        expect(
+          contrastRatio(token('--color-text-tertiary'), token(surface)),
+          `${scheme} ${surface}`
+        ).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
+  it('primary button text passes on the primary fill and hover', () => {
+    const buttonRule = readRule('button')
+    expect(buttonRule).toMatch(/background:\s*var\(--color-primary-fill\)/)
+    expect(buttonRule).toMatch(/color:\s*var\(--color-on-primary-fill\)/)
+    for (const scheme of schemes) {
+      const token = tokenReader(scheme)
+      const onFill = token('--color-on-primary-fill')
+      expect(contrastRatio(onFill, token('--color-primary-fill')), scheme).toBeGreaterThanOrEqual(
+        4.5
+      )
       expect(
-        contrastRatio(readToken('--color-text-tertiary'), readToken(surface))
+        contrastRatio(onFill, token('--color-primary-fill-hover')),
+        scheme
       ).toBeGreaterThanOrEqual(4.5)
     }
   })
 
-  it('default button text passes on accent and accent hover', () => {
-    expect(readRule('button')).toMatch(/color:\s*var\(--color-text-inverse\)/)
-    const inverseText = readToken('--color-text-inverse')
-    expect(contrastRatio(inverseText, readToken('--color-accent'))).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio(inverseText, readToken('--color-accent-hover'))).toBeGreaterThanOrEqual(
-      4.5
-    )
-  })
-
   it('red fills use a fill token that passes with white text', () => {
-    expect(contrastRatio('#ffffff', readToken('--color-danger-fill'))).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio('#ffffff', readToken('--color-danger-fill-hover'))).toBeGreaterThanOrEqual(
-      4.5
-    )
+    for (const scheme of schemes) {
+      const token = tokenReader(scheme)
+      expect(contrastRatio('#ffffff', token('--color-danger-fill')), scheme).toBeGreaterThanOrEqual(
+        4.5
+      )
+      expect(
+        contrastRatio('#ffffff', token('--color-danger-fill-hover')),
+        scheme
+      ).toBeGreaterThanOrEqual(4.5)
+    }
     for (const selector of ['.stop-button', '.danger-button', '.overlay-stop-button']) {
       expect(readRule(selector)).toMatch(/background:\s*var\(--color-danger-fill\)/)
     }
   })
 
   it('red text passes on plain and tinted backgrounds', () => {
-    const errorTint = tintOver('#ef4444', 0.1, backgroundPrimary)
-    expect(contrastRatio(readToken('--color-danger'), backgroundPrimary)).toBeGreaterThanOrEqual(
-      4.5
-    )
-    expect(contrastRatio(readToken('--color-danger'), errorTint)).toBeGreaterThanOrEqual(4.5)
-    const badgeTint = tintOver('#ef4444', 0.15, readToken('--color-bg-secondary'))
-    expect(contrastRatio(readToken('--color-status-failed'), badgeTint)).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio(readToken('--color-status-recording'), badgeTint)).toBeGreaterThanOrEqual(
-      4.5
-    )
+    for (const scheme of schemes) {
+      const token = tokenReader(scheme)
+      const backgroundPrimary = token('--color-bg-primary')
+      const errorTint = tintOver('#ef4444', 0.1, backgroundPrimary)
+      expect(
+        contrastRatio(token('--color-danger'), backgroundPrimary),
+        scheme
+      ).toBeGreaterThanOrEqual(4.5)
+      expect(contrastRatio(token('--color-danger'), errorTint), scheme).toBeGreaterThanOrEqual(4.5)
+      const badgeTint = tintOver('#ef4444', 0.15, token('--color-bg-secondary'))
+      expect(
+        contrastRatio(token('--color-status-failed'), badgeTint),
+        scheme
+      ).toBeGreaterThanOrEqual(4.5)
+      expect(
+        contrastRatio(token('--color-status-recording'), badgeTint),
+        scheme
+      ).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   it('search highlight uses dark text on a solid fill with no animation', () => {
     const highlightRule = readRule('.search-highlight')
-    expect(highlightRule).toMatch(/color:\s*var\(--color-text-inverse\)/)
+    expect(highlightRule).toMatch(/background:\s*var\(--color-highlight\)/)
+    expect(highlightRule).toMatch(/color:\s*var\(--color-highlight-text\)/)
     expect(highlightRule).not.toMatch(/animation/)
-    const fill = highlightRule.match(/background:\s*([^;]+);/)![1]
-    expect(contrastRatio(readToken('--color-text-inverse'), fill)).toBeGreaterThanOrEqual(4.5)
+    for (const scheme of schemes) {
+      const token = tokenReader(scheme)
+      expect(
+        contrastRatio(token('--color-highlight-text'), token('--color-highlight')),
+        scheme
+      ).toBeGreaterThanOrEqual(4.5)
+    }
   })
 
   it('input borders reach 3:1 against the page', () => {
-    expect(
-      contrastRatio(readToken('--color-border-strong'), backgroundPrimary)
-    ).toBeGreaterThanOrEqual(3)
+    for (const scheme of schemes) {
+      const token = tokenReader(scheme)
+      expect(
+        contrastRatio(token('--color-border-strong'), token('--color-bg-primary')),
+        scheme
+      ).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('focus ring reaches 3:1 against the page in both schemes', () => {
+    for (const scheme of schemes) {
+      const token = tokenReader(scheme)
+      expect(
+        contrastRatio(token('--color-accent'), token('--color-bg-primary')),
+        scheme
+      ).toBeGreaterThanOrEqual(3)
+    }
   })
 })
 
@@ -165,10 +231,6 @@ describe('stylesheet behavior', () => {
     expect(ungatedCss).not.toMatch(/animation:/)
     expect(ungatedCss).not.toMatch(/transition:\s*transform/)
     expect(ungatedCss).not.toMatch(/scroll-behavior:\s*smooth/)
-  })
-
-  it('reveals the section delete button on keyboard focus', () => {
-    expect(stylesheet).toContain('.meeting-section-header:focus-within .section-delete-button')
   })
 
   it('caps summary line length', () => {
@@ -185,7 +247,15 @@ describe('stylesheet behavior', () => {
   })
 
   it('does not clip the card title focus ring', () => {
-    expect(readRule('.meeting-card-header h3')).not.toMatch(/overflow/)
+    expect(readRule('.meeting-card-title')).not.toMatch(/overflow/)
+  })
+
+  it('has no gradients, glows or backdrop blur', () => {
+    expect(stylesheet).not.toMatch(/gradient\(|backdrop-filter|text-shadow/)
+  })
+
+  it('AI notes text uses the secondary color', () => {
+    expect(readRule('.summary-section p')).toMatch(/color:\s*var\(--color-text-secondary\)/)
   })
 })
 
@@ -460,7 +530,9 @@ describe('component markup', () => {
   it('App sidebar has Ask between Meetings and Settings', async () => {
     storage.set('onboardingComplete', 'true')
     const { default: App } = await import('../src/renderer/src/App')
-    expect(render(App, {})).toMatch(/>Meetings<\/button><button[^>]*>Ask<\/button><button[^>]*>Settings</)
+    expect(render(App, {})).toMatch(
+      />Meetings<\/button><button[^>]*>Ask<\/button><button[^>]*>Settings</
+    )
   })
 
   it('AskPage labels its question input and New chat button', async () => {

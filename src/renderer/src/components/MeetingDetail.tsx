@@ -415,7 +415,11 @@ export function MeetingDetail({
           {availableTags
             .filter((t) => (meeting.tags ?? []).includes(t.id))
             .map((tag) => (
-              <span key={tag.id} className="tag-label">
+              <span
+                key={tag.id}
+                className="tag-label"
+                style={{ '--tag-color': tag.color } as React.CSSProperties}
+              >
                 <span className="tag-dot" style={{ background: tag.color }} />
                 {tag.name}
               </span>

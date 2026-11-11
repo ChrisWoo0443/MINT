@@ -96,7 +96,11 @@ export function MeetingCard({
       {assignedTags.length > 0 && (
         <div className="meeting-card-tags">
           {assignedTags.slice(0, VISIBLE_TAG_COUNT).map((tag) => (
-            <span key={tag.id} className="tag-label">
+            <span
+              key={tag.id}
+              className="tag-label"
+              style={{ '--tag-color': tag.color } as React.CSSProperties}
+            >
               <span className="tag-dot" style={{ background: tag.color }} />
               {tag.name}
             </span>
