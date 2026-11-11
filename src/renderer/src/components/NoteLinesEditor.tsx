@@ -167,6 +167,12 @@ export function NoteLinesEditor({
                 value={line}
                 onChange={(event) => {
                   const nextLines = [...baseFor(index)]
+                  // A newline from drag-and-drop or an IME splits the line, like paste does.
+                  if (event.target.value.includes('\n')) {
+                    nextLines[index] = ''
+                    applyEdit(pasteLines(nextLines, index, 0, event.target.value))
+                    return
+                  }
                   nextLines[index] = event.target.value
                   commitLines(nextLines)
                 }}

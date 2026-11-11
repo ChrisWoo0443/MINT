@@ -277,7 +277,7 @@ describe('stylesheet behavior', () => {
   it('stale note details use the tertiary color at full opacity', () => {
     const staleRule = readRule('.note-line-details.stale')
     expect(staleRule).toMatch(/color:\s*var\(--color-text-tertiary\)/)
-    expect(staleRule).not.toMatch(/opacity:\s*0?\.\d/)
+    expect(staleRule).not.toMatch(/opacity/)
   })
 
   it('note lines wrap and grow instead of scrolling sideways', () => {
