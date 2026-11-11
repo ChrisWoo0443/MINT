@@ -1,0 +1,76 @@
+import { describe, it, expect } from 'vitest'
+import type { MenuItemConstructorOptions } from 'electron'
+import { appMenuTemplate, meetingMenuTemplate, popupForChoice } from '../src/main/menus'
+
+describe('menus', () => {
+  it('app menu keeps the edit menu and never claims Cmd+R for reload', () => {
+    const template = appMenuTemplate(() => {}, false)
+    const roles = JSON.stringify(template)
+    expect(roles).toContain('"role":"editMenu"')
+    expect(roles).not.toMatch(/"role":"(viewMenu|reload|forceReload)"/)
+  })
+
+  it('app menu items send their commands', () => {
+    const sent: string[] = []
+    const items = appMenuTemplate((c) => sent.push(c), false).flatMap(
+      (m) => (m.submenu as MenuItemConstructorOptions[] | undefined) ?? []
+    )
+    const byAccel = (a: string): MenuItemConstructorOptions =>
+      items.find((i) => i.accelerator === a)!
+    for (const [accel, cmd] of [
+      ['CmdOrCtrl+R', 'toggle-recording'],
+      ['CmdOrCtrl+F', 'find'],
+      ['CmdOrCtrl+1', 'view-meetings'],
+      ['CmdOrCtrl+2', 'view-ask'],
+      ['CmdOrCtrl+3', 'view-settings']
+    ]) {
+      ;(byAccel(accel).click as () => void)()
+      expect(sent.at(-1)).toBe(cmd)
+    }
+  })
+
+  it('meeting menu maps clicks to actions', () => {
+    const chosen: unknown[] = []
+    const template = meetingMenuTemplate(
+      {
+        meetingId: 'm',
+        tags: [{ id: 't1', name: 'Product', selected: true }],
+        sections: [{ id: 's1', name: 'Hiring', selected: false }]
+      },
+      (a) => chosen.push(a)
+    )
+    const find = (label: string, list = template): MenuItemConstructorOptions =>
+      list.find((i) => i.label === label)!
+    ;(find('Product', find('Tags').submenu as MenuItemConstructorOptions[]).click as () => void)()
+    ;(
+      find('No Section', find('Move to Section').submenu as MenuItemConstructorOptions[])
+        .click as () => void
+    )()
+    ;(find('Delete…').click as () => void)()
+    expect(chosen).toEqual([
+      { type: 'toggleTag', tagId: 't1' },
+      { type: 'moveToSection', sectionId: null },
+      { type: 'delete' }
+    ])
+    expect(find('Product', find('Tags').submenu as MenuItemConstructorOptions[]).checked).toBe(true)
+  })
+
+  it('resolves null when the menu closes without a choice', async () => {
+    const result = popupForChoice<string>(
+      (_t, onClosed) => onClosed(),
+      () => []
+    )
+    await expect(result).resolves.toBeNull()
+  })
+
+  it('resolves the choice made before close', async () => {
+    const result = popupForChoice<string>(
+      (template, onClosed) => {
+        ;(template[0].click as () => void)()
+        onClosed()
+      },
+      (choose) => [{ label: 'x', click: () => choose('x') }]
+    )
+    await expect(result).resolves.toBe('x')
+  })
+})

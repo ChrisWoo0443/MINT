@@ -158,7 +158,37 @@ export interface AudioLevel {
   clipped: boolean
 }
 
+export type MenuCommand =
+  | 'toggle-recording'
+  | 'find'
+  | 'view-meetings'
+  | 'view-ask'
+  | 'view-settings'
+export interface MenuChoiceItem {
+  id: string
+  name: string
+  selected: boolean
+}
+export interface MeetingMenuArgs {
+  meetingId: string
+  tags: MenuChoiceItem[]
+  sections: MenuChoiceItem[]
+}
+export type MeetingMenuAction =
+  | { type: 'open' }
+  | { type: 'rename' }
+  | { type: 'delete' }
+  | { type: 'toggleTag'; tagId: string }
+  | { type: 'moveToSection'; sectionId: string | null }
+  | { type: 'export'; format: 'clipboard' | 'markdown' | 'pdf' }
+export type SectionMenuAction = 'rename' | 'delete'
+
 export interface MintAPI {
+  menus: {
+    showMeetingMenu: (args: MeetingMenuArgs) => Promise<MeetingMenuAction | null>
+    showSectionMenu: () => Promise<SectionMenuAction | null>
+    onCommand: (callback: (command: MenuCommand) => void) => () => void
+  }
   startRecording: (args: StartRecordingArgs) => Promise<string>
   getMyNotes: (meetingId: string) => Promise<string>
   saveMyNotes: (meetingId: string, text: string) => Promise<void>

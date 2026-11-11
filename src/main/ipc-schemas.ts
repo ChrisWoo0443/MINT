@@ -11,6 +11,16 @@ export const MeetingIdSchema = z
   .min(1)
   .max(MAX_ID_LEN)
   .regex(/^[A-Za-z0-9_-]+$/)
+const MenuChoiceItemSchema = z.object({
+  id: z.string().min(1).max(200),
+  name: z.string().max(200),
+  selected: z.boolean()
+})
+export const MeetingMenuArgsSchema = z.object({
+  meetingId: MeetingIdSchema,
+  tags: z.array(MenuChoiceItemSchema).max(1000),
+  sections: z.array(MenuChoiceItemSchema).max(1000)
+})
 export const StoragePathSchema = z.string().min(1).max(MAX_PATH_LEN)
 export const ShellPathSchema = z.string().min(1).max(MAX_PATH_LEN)
 export const MeetingTitleSchema = z.string().min(1).max(MAX_NAME_LEN)

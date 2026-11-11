@@ -1,8 +1,11 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, Menu, ipcMain, nativeTheme } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc-handlers'
+import { appMenuTemplate } from './menus'
+
+const windowBackground = (): string => (nativeTheme.shouldUseDarkColors ? '#191919' : '#ffffff')
 
 function createWindow(): BrowserWindow {
   // Create the browser window.
@@ -14,14 +17,15 @@ function createWindow(): BrowserWindow {
     show: false,
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 18, y: 18 },
-    backgroundColor: '#0e0f1d',
-    autoHideMenuBar: true,
+    backgroundColor: windowBackground(),
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
     }
   })
+
+  nativeTheme.on('updated', () => mainWindow.setBackgroundColor(windowBackground()))
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
@@ -88,11 +92,19 @@ app.whenReady().then(() => {
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
   // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
-  })
+  // Dev only: in production it swallows Cmd+R before the menu accelerator can fire.
+  if (is.dev) {
+    app.on('browser-window-created', (_, window) => {
+      optimizer.watchWindowShortcuts(window)
+    })
+  }
 
   const mainWindow = createWindow()
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate(
+      appMenuTemplate((command) => mainWindow.webContents.send('menu:command', command), is.dev)
+    )
+  )
   const { updateCheckerService, meetingDetector } = registerIpcHandlers(mainWindow)
   updateCheckerService.start()
 
