@@ -1,4 +1,5 @@
 import type { TranscriptEntryData } from '../../shared/api-types'
+import { WOVEN_SECTION_TITLE, mergeWovenNotes, wovenToMarkdown } from '../../shared/woven-notes'
 
 interface ExportInput {
   title: string
@@ -15,8 +16,17 @@ function formatTimestamp(seconds: number): string {
 
 export function buildExportMarkdown(input: ExportInput): string {
   const parts = [`# ${input.title}`, new Date(input.startedAt).toLocaleString()]
-  if (input.myNotes.trim()) parts.push(`## My Notes\n\n${input.myNotes.trim()}`)
-  const aiNotes = input.notesMarkdown.replace(/^# Notes — .*\n?/, '').trim()
+  const wovenNotes = wovenToMarkdown(mergeWovenNotes(input.myNotes, input.notesMarkdown).lines)
+  if (wovenNotes) parts.push(wovenNotes)
+  const aiNotes = input.notesMarkdown
+    .replace(/^# Notes — .*\n?/, '')
+    .split(/^(?=## )/m)
+    .filter(
+      (chunk) =>
+        chunk.split('\n')[0].trim().toLowerCase() !== `## ${WOVEN_SECTION_TITLE}`.toLowerCase()
+    )
+    .join('')
+    .trim()
   if (aiNotes) parts.push(aiNotes)
   if (input.transcript) {
     const lines = input.transcript.map(

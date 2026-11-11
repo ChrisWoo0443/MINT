@@ -10,9 +10,26 @@ const base = {
 
 describe('buildExportMarkdown', () => {
   it('includes my notes section only when non-empty', () => {
-    expect(buildExportMarkdown(base)).not.toContain('## My Notes')
+    expect(buildExportMarkdown(base)).not.toContain('## Your notes')
     const withNotes = buildExportMarkdown({ ...base, myNotes: 'my thoughts' })
-    expect(withNotes).toContain('## My Notes\n\nmy thoughts')
+    expect(withNotes).toContain('## Your notes\n- my thoughts')
+  })
+
+  it('weaves my notes into export', () => {
+    const markdown = buildExportMarkdown({
+      ...base,
+      myNotes: 'A\nB',
+      notesMarkdown: '# Notes — t\n\n## Your notes\n- A\n  - a\n\n## Summary\nS'
+    })
+    expect(markdown).toContain('## Your notes\n- A\n  - a\n- B')
+    expect(markdown).toContain('## Summary')
+    expect(markdown.split('## Your notes')).toHaveLength(2)
+    expect(markdown).not.toContain('## My Notes')
+  })
+
+  it('exports my notes alone when no notes file', () => {
+    const markdown = buildExportMarkdown({ ...base, notesMarkdown: '', myNotes: '- A' })
+    expect(markdown).toContain('## Your notes\n- A')
   })
 
   it("drops the notes file's own # Notes title line", () => {

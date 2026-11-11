@@ -210,6 +210,7 @@ export interface MintAPI {
   deleteMeeting: (meetingId: string) => Promise<void>
   renameMeeting: (meetingId: string, newTitle: string) => Promise<void>
   getMeetingNotes: (meetingId: string) => Promise<NoteData | null>
+  getRawNotes: (meetingId: string) => Promise<string>
   getMeetingTranscripts: (meetingId: string) => Promise<TranscriptEntryData[]>
   getStoragePath: () => Promise<string>
   setStoragePath: (newPath: string) => Promise<void>

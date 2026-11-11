@@ -178,6 +178,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
     localStorageService.getNote(MeetingIdSchema.parse(meetingId))
   )
 
+  ipcMain.handle('meetings:getRawNotes', async (_event, meetingId: unknown) =>
+    localStorageService.getRawNotes(MeetingIdSchema.parse(meetingId))
+  )
+
   ipcMain.handle('meetings:getMyNotes', async (_event, meetingId: unknown) =>
     localStorageService.getMyNotes(MeetingIdSchema.parse(meetingId))
   )

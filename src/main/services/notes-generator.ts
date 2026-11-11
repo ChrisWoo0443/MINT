@@ -1,5 +1,13 @@
 import type { NoteTemplate, SectionFormat } from '../../shared/api-types'
 import { parseNotesMarkdown } from '../../shared/notes-markdown'
+import { WOVEN_SECTION_TITLE, noteLinesFromText, parseWovenSection } from '../../shared/woven-notes'
+
+const MAX_NOTE_LINES = 100
+const MAX_NOTE_LINE_CHARS = 300
+
+const WOVEN_INSTRUCTIONS = `
+
+The user took their own notes during the meeting. Begin with a "## ${WOVEN_SECTION_TITLE}" section. For each of the user's note lines, in the given order, write "- " followed by the line exactly as written. Under it, write 1-3 indented "  - " detail lines taken from the transcript, or exactly "  - Not discussed in the meeting". Never reword, merge, reorder, skip or add note lines. Then write the template sections below, without repeating details already given under the user's notes.`
 
 const FORMAT_RULES: Record<SectionFormat, string> = {
   paragraph: 'prose paragraphs',
@@ -19,9 +27,13 @@ export function buildNotesPrompt(
     (format) => `- ${format}: ${FORMAT_RULES[format]}`
   )
 
+  const noteLines = noteLinesFromText(input.userNotes)
+    .slice(0, MAX_NOTE_LINES)
+    .map((line) => line.slice(0, MAX_NOTE_LINE_CHARS))
+
   const system = `You are a meeting notes assistant. Analyze the meeting transcript and write structured notes in Markdown.
 
-${template.instructions}
+${template.instructions}${noteLines.length ? WOVEN_INSTRUCTIONS : ''}
 
 Write exactly these sections, in this order, each starting with its "## " heading:
 ${sectionLines.join('\n')}
@@ -35,8 +47,8 @@ Guidelines:
 - Do not pad. If a section has nothing to report, leave it empty.
 - Return only Markdown, starting with the first "## " heading. No code fences, no preamble.`
 
-  const userNotesBlock = input.userNotes.trim()
-    ? `\n\nThe user's own notes — treat these as signals of what mattered; cover them. Do not copy them verbatim:\n${input.userNotes.trim()}`
+  const userNotesBlock = noteLines.length
+    ? `\n\nThe user's note lines:\n${noteLines.join('\n')}`
     : ''
 
   const user = `Meeting: ${input.title}\nStarted: ${input.startedAt}${userNotesBlock}\n\nTranscript:\n${input.transcript}`
@@ -51,7 +63,9 @@ export function cleanNotesMarkdown(raw: string): string {
 }
 
 export function assertUsableNotes(markdown: string): void {
-  if (!markdown.trim() || parseNotesMarkdown(markdown).sections.length === 0) {
+  const hasContent =
+    parseNotesMarkdown(markdown).sections.length > 0 || parseWovenSection(markdown).length > 0
+  if (!markdown.trim() || !hasContent) {
     throw new Error('The model returned no notes. Try again or pick a different model.')
   }
 }

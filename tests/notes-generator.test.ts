@@ -23,10 +23,41 @@ describe('buildNotesPrompt', () => {
   })
 
   it('includes user notes block only when non-empty', () => {
-    expect(buildNotesPrompt(template, baseInput).user).not.toContain("user's own notes")
+    expect(buildNotesPrompt(template, baseInput).user).not.toContain("user's note lines")
     const withNotes = buildNotesPrompt(template, { ...baseInput, userNotes: 'remember pricing' })
-    expect(withNotes.user).toContain("user's own notes")
+    expect(withNotes.user).toContain("user's note lines")
     expect(withNotes.user).toContain('remember pricing')
+  })
+
+  it("asks for a woven section with the user's exact lines", () => {
+    const { system, user } = buildNotesPrompt(template, {
+      ...baseInput,
+      userNotes: '- Pricing\nRollout'
+    })
+    expect(system).toContain('## Your notes')
+    expect(system).toContain('Not discussed in the meeting')
+    expect(user).toContain('Pricing\nRollout')
+    expect(user).not.toContain('- Pricing')
+  })
+
+  it('caps note lines sent to the model', () => {
+    const lines = Array.from({ length: 150 }, (_, index) => `L${index + 1} `.padEnd(400, 'x'))
+    const { user } = buildNotesPrompt(template, { ...baseInput, userNotes: lines.join('\n') })
+    expect(user).toContain(lines[99].slice(0, 300))
+    expect(user).not.toContain(lines[99].slice(0, 301))
+    expect(user).not.toContain('L101 ')
+  })
+
+  it('leaves the prompt unchanged without user notes', () => {
+    const { system, user } = buildNotesPrompt(template, baseInput)
+    expect(system).not.toContain('Your notes')
+    expect(user).toBe(
+      'Meeting: Q2 Planning\nStarted: 2026-05-03T10:00:00Z\n\nTranscript:\nAlice: Hello'
+    )
+    expect(buildNotesPrompt(template, { ...baseInput, userNotes: '  \n\n' })).toEqual({
+      system,
+      user
+    })
   })
 
   it('includes meeting title and startedAt in user message', () => {
@@ -60,5 +91,13 @@ describe('assertUsableNotes', () => {
   })
   it('accepts notes with a section', () => {
     expect(() => assertUsableNotes('## Summary\n\nWe met.')).not.toThrow()
+  })
+
+  it('accepts a reply with only template sections when the user had notes', () => {
+    expect(() => assertUsableNotes('## Summary\nX')).not.toThrow()
+  })
+
+  it('accepts a reply with only the woven section', () => {
+    expect(() => assertUsableNotes('## Your notes\n- A\n  - a')).not.toThrow()
   })
 })
