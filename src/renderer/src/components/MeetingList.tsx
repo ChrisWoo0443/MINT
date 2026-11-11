@@ -220,9 +220,18 @@ export function MeetingList({
                 type="button"
                 className="meeting-section-toggle"
                 aria-expanded={!isCollapsed}
-                onClick={() => library.toggleCollapse(section)}
+                // The second click of a double-click renames instead of toggling again.
+                onClick={(e) => {
+                  if (e.detail <= 1) library.toggleCollapse(section)
+                }}
                 onDoubleClick={() => startRename(section, name)}
-                title="Double-click to rename"
+                onKeyDown={(e) => {
+                  if (e.key === 'F2') {
+                    e.preventDefault()
+                    startRename(section, name)
+                  }
+                }}
+                title="Double-click or press F2 to rename"
               >
                 <span
                   className={`section-chevron ${isCollapsed ? 'collapsed' : ''}`}

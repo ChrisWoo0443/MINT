@@ -264,7 +264,9 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   }
 
   // The live view stays mounted while recording, so its transcript survives navigation.
-  const showLive = view === 'meetings' && isRecording && selectedMeetingId === recordingMeetingId
+  // A quick answer shows over it until dismissed or a row is selected.
+  const showLive =
+    view === 'meetings' && isRecording && selectedMeetingId === recordingMeetingId && !quickAnswer
 
   const renderDetailPane = (): React.JSX.Element => {
     if (quickAnswer) {

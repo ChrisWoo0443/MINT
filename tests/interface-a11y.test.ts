@@ -285,8 +285,14 @@ describe('component markup', () => {
   it('MeetingCard exposes the meeting date to assistive tech', async () => {
     const { MeetingCard } = await import('../src/renderer/src/components/MeetingCard')
     const markup = render(MeetingCard, cardProps())
-    const dateMarkup = markup.match(/<div class="meeting-card-date"[^>]*>/)?.[0] ?? ''
-    expect(dateMarkup).not.toContain('aria-hidden')
+    const shortDate = new Date(sampleMeeting.startedAt).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric'
+    })
+    const metaMatch = markup.match(/<div class="meeting-card-meta"([^>]*)>(.*?)<\/div>/)
+    expect(metaMatch).not.toBeNull()
+    expect(metaMatch![1]).not.toContain('aria-hidden')
+    expect(metaMatch![2]).toContain(shortDate)
   })
 
   it('MeetingList swaps Record for Stop while recording', async () => {
@@ -458,6 +464,21 @@ describe('component markup', () => {
     storage.set('onboardingComplete', 'true')
     const { default: App } = await import('../src/renderer/src/App')
     expect(render(App, {})).toMatch(/<main[^>]*tabindex="-1"/)
+  })
+
+  it('App shows a quick answer over the live view without unmounting it', () => {
+    const source = readFileSync(join(__dirname, '../src/renderer/src/App.tsx'), 'utf8')
+    expect(source).toMatch(/const showLive =\s+[^\n]*&& !quickAnswer/)
+  })
+
+  it('section headings and sidebar sections rename with F2', () => {
+    for (const componentName of ['MeetingList', 'Sidebar']) {
+      const source = readFileSync(
+        join(__dirname, `../src/renderer/src/components/${componentName}.tsx`),
+        'utf8'
+      )
+      expect(source, componentName).toContain("e.key === 'F2'")
+    }
   })
 
   it('MeetingDetail has a toolbar and no back button', () => {

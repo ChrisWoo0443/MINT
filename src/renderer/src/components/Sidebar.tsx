@@ -110,6 +110,12 @@ export function Sidebar({
                   aria-current={isCurrent ? 'page' : undefined}
                   onClick={() => onSelectSection(section.id)}
                   onDoubleClick={() => onRenamingChange(section.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'F2') {
+                      e.preventDefault()
+                      onRenamingChange(section.id)
+                    }
+                  }}
                   onContextMenu={
                     onSectionContextMenu
                       ? (e) => {
