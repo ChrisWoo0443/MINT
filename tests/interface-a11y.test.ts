@@ -451,7 +451,11 @@ describe('component markup', () => {
     })
     expect(markup).toContain('aria-label="New section"')
     expect(markup).toMatch(
-      /<button class="nav-item nav-meetings[^"]*"[^>]*aria-current="page"[^>]*>Meetings<\/button><button class="nav-item nav-ask[^"]*"[^>]*>Ask<\/button><button class="nav-item nav-settings[^"]*"[^>]*>Settings<\/button>/
+      /<button class="nav-item nav-meetings[^"]*"[^>]*aria-current="page"[^>]*>Meetings<\/button><button class="nav-item nav-ask[^"]*"[^>]*>Ask<\/button><\/div>/
+    )
+    // Settings sits last in the sidebar, at the bottom left.
+    expect(markup).toMatch(
+      /<button class="nav-item nav-settings[^"]*"[^>]*>Settings<\/button><\/div><\/nav>$/
     )
     expect(markup).toMatch(/<button[^>]*class="sidebar-section"[^>]*>Hiring<\/button>/)
   })
@@ -612,11 +616,11 @@ describe('component markup', () => {
     expect(markup).toContain('>Check for Updates</button>')
   })
 
-  it('App sidebar has Ask between Meetings and Settings', async () => {
+  it('App sidebar has Ask after Meetings and Settings at the bottom', async () => {
     storage.set('onboardingComplete', 'true')
     const { default: App } = await import('../src/renderer/src/App')
     expect(render(App, {})).toMatch(
-      />Meetings<\/button><button[^>]*>Ask<\/button><button[^>]*>Settings</
+      />Meetings<\/button><button[^>]*>Ask<\/button>[\s\S]*class="sidebar-footer"[\s\S]*>Settings<\/button><\/div><\/nav>/
     )
   })
 

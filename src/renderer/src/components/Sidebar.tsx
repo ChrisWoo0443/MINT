@@ -78,7 +78,6 @@ export function Sidebar({
       <div className="sidebar-nav">
         {navItem('meetings', 'Meetings', view === 'meetings' && sectionFilter === null)}
         {navItem('ask', 'Ask', view === 'ask')}
-        {navItem('settings', 'Settings', view === 'settings')}
       </div>
       {isRecording && (
         <button
@@ -167,10 +166,13 @@ export function Sidebar({
         })}
       </ul>
       <div className="sidebar-footer">
-        <span className="sidebar-avatar" aria-hidden="true">
-          {displayName.trim().charAt(0).toUpperCase()}
-        </span>
-        <span className="sidebar-user">{displayName}</span>
+        <div className="sidebar-user-row">
+          <span className="sidebar-avatar" aria-hidden="true">
+            {displayName.trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="sidebar-user">{displayName}</span>
+        </div>
+        {navItem('settings', 'Settings', view === 'settings')}
       </div>
     </nav>
   )
