@@ -286,10 +286,11 @@ describe('stylesheet behavior', () => {
     expect(lineRule).toMatch(/resize:\s*none/)
   })
 
-  it('focused note lines show a left accent bar instead of the ring', () => {
+  it('focused note lines show only a soft background, no ring or accent bar', () => {
     const focusRule = readRule('.note-line-input:focus-visible')
     expect(focusRule).toMatch(/outline:\s*none/)
-    expect(focusRule).toMatch(/box-shadow:\s*inset 2px 0 0 var\(--color-accent\)/)
+    expect(focusRule).not.toMatch(/box-shadow/)
+    expect(readRule('.note-line-input:focus')).toMatch(/background:\s*var\(--color-bg-hover\)/)
   })
 })
 

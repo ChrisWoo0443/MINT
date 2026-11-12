@@ -1405,10 +1405,9 @@ legend {
   background: var(--color-bg-hover);
 }
 
-/* Text fields match :focus-visible on click too, so a left bar replaces the full ring. */
+/* Text fields match :focus-visible on click too; the soft background above marks focus. */
 .note-line-input:focus-visible {
   outline: none;
-  box-shadow: inset 2px 0 0 var(--color-accent);
 }
 
 .note-line-details {
