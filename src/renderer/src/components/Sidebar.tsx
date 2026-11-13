@@ -166,13 +166,17 @@ export function Sidebar({
         })}
       </ul>
       <div className="sidebar-footer">
-        <div className="sidebar-user-row">
-          <span className="sidebar-avatar" aria-hidden="true">
-            {displayName.trim().charAt(0).toUpperCase()}
-          </span>
-          <span className="sidebar-user">{displayName}</span>
-        </div>
-        {navItem('settings', 'Settings', view === 'settings')}
+        <span className="sidebar-avatar" aria-hidden="true">
+          {displayName.trim().charAt(0).toUpperCase()}
+        </span>
+        <span className="sidebar-user">{displayName}</span>
+        <button
+          className={`sidebar-settings${view === 'settings' ? ' active' : ''}`}
+          aria-label="Settings"
+          title="Settings (⌘3)"
+          aria-current={view === 'settings' ? 'page' : undefined}
+          onClick={() => onNavigate('settings')}
+        ></button>
       </div>
     </nav>
   )

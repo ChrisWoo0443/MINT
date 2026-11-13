@@ -453,10 +453,11 @@ describe('component markup', () => {
     expect(markup).toMatch(
       /<button class="nav-item nav-meetings[^"]*"[^>]*aria-current="page"[^>]*>Meetings<\/button><button class="nav-item nav-ask[^"]*"[^>]*>Ask<\/button><\/div>/
     )
-    // Settings sits last in the sidebar, at the bottom left.
+    // Settings is a gear button beside the user's name at the bottom of the sidebar.
     expect(markup).toMatch(
-      /<button class="nav-item nav-settings[^"]*"[^>]*>Settings<\/button><\/div><\/nav>$/
+      /<span class="sidebar-user">[^<]*<\/span><button class="sidebar-settings[^"]*"[^>]*aria-label="Settings"[^>]*><\/button><\/div><\/nav>$/
     )
+    expect(markup).not.toContain('>Settings</button>')
     expect(markup).toMatch(/<button[^>]*class="sidebar-section"[^>]*>Hiring<\/button>/)
   })
 
@@ -620,7 +621,7 @@ describe('component markup', () => {
     storage.set('onboardingComplete', 'true')
     const { default: App } = await import('../src/renderer/src/App')
     expect(render(App, {})).toMatch(
-      />Meetings<\/button><button[^>]*>Ask<\/button>[\s\S]*class="sidebar-footer"[\s\S]*>Settings<\/button><\/div><\/nav>/
+      />Meetings<\/button><button[^>]*>Ask<\/button>[\s\S]*class="sidebar-footer"[\s\S]*aria-label="Settings"[^>]*><\/button><\/div><\/nav>/
     )
   })
 

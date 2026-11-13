@@ -252,6 +252,7 @@ button:where(:disabled) {
 .nav-recording,
 .sidebar-section,
 .sidebar-add-section,
+.sidebar-settings,
 .meeting-section-toggle,
 .meeting-card-title,
 .editable-title-button,
@@ -279,6 +280,7 @@ button:where(:disabled) {
 .nav-recording:hover,
 .sidebar-section:hover,
 .sidebar-add-section:hover,
+.sidebar-settings:hover,
 .meeting-section-toggle:hover,
 .ask-ai-button:hover:not(:disabled),
 .generate-notes-button:hover:not(:disabled),
@@ -692,10 +694,6 @@ legend {
   --nav-icon: var(--icon-ask);
 }
 
-.nav-settings {
-  --nav-icon: var(--icon-settings);
-}
-
 .sidebar-section {
   --nav-icon: var(--icon-folder);
 }
@@ -774,19 +772,36 @@ legend {
 
 .sidebar-footer {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  margin-top: auto;
-}
-
-.sidebar-user-row {
-  display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 8px 8px 6px;
+  margin-top: auto;
+  padding: 6px 2px 0 8px;
   color: var(--color-text-secondary);
+}
+
+.sidebar-settings {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.sidebar-settings::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--icon-settings) center / contain no-repeat;
+}
+
+.sidebar-settings.active {
+  background: var(--color-bg-selected);
+  color: var(--color-text-primary);
 }
 
 .sidebar-avatar {
