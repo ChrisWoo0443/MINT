@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  appendLines,
   mergeWithPrevious,
   pasteLines,
   splitLine,
@@ -41,10 +40,6 @@ describe('note line editing', () => {
       lines: ['xa', 'b', 'cy'],
       focus: { index: 2, caret: 1 }
     })
-  })
-
-  it('appends lines and ignores blanks', () => {
-    expect(appendLines(['a'], ['', 'b']).lines).toEqual(['a', 'b'])
   })
 
   it('maps woven lines onto non-blank editor lines', () => {

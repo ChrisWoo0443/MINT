@@ -47,14 +47,6 @@ export function pasteLines(
   }
 }
 
-export function appendLines(lines: string[], newLines: string[]): LineEdit {
-  const kept = [...lines]
-  while (kept.length > 0 && kept[kept.length - 1].trim() === '') kept.pop()
-  const appended = [...kept, ...noteLinesFromText(newLines.join('\n'))]
-  const lastIndex = Math.max(appended.length - 1, 0)
-  return { lines: appended, focus: { index: lastIndex, caret: appended[lastIndex]?.length ?? 0 } }
-}
-
 // mergeWovenNotes skips blank lines, so the k-th non-blank editor line owns woven[k].
 export function wovenForLines(lines: string[], woven: WovenLine[]): (WovenLine | null)[] {
   let wovenIndex = 0

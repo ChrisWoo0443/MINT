@@ -1,7 +1,6 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createDebouncedSaver, type DebouncedSaver } from '../lib/debounced-saver'
 import {
-  appendLines,
   mergeWithPrevious,
   pasteLines,
   splitLine,
@@ -12,9 +11,7 @@ import { noteLinesFromText, noteLinesToText, type WovenLine } from '../../../sha
 
 const SAVE_DELAY_MS = 800
 
-export interface NoteLinesHandle extends DebouncedSaver {
-  appendLines(newLines: string[]): void
-}
+export type NoteLinesHandle = DebouncedSaver
 
 interface NoteLinesEditorProps {
   meetingId: string
@@ -69,12 +66,7 @@ export function NoteLinesEditor({
     commitLines(edit.lines)
   }
 
-  // No deps: the handle closes over the current lines, so it is rebuilt every render.
-  useImperativeHandle(ref, () => ({
-    schedule: saver.schedule,
-    flush: saver.flush,
-    appendLines: (newLines) => commitLines(appendLines(lines, newLines).lines)
-  }))
+  useImperativeHandle(ref, () => ({ schedule: saver.schedule, flush: saver.flush }), [saver])
   useEffect(() => () => void saver.flush().catch(() => {}), [saver])
 
   useLayoutEffect(() => {

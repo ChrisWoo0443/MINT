@@ -105,7 +105,6 @@ export function MeetingDetail({
   const [activeHighlight, setActiveHighlight] = useState<string | null>(highlightQuery)
   const [myNotes, setMyNotes] = useState('')
   const [rawNotes, setRawNotes] = useState('')
-  const [addedMessage, setAddedMessage] = useState('')
   const [isExportOpen, setIsExportOpen] = useState(false)
   const [includeTranscript, setIncludeTranscript] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
@@ -254,28 +253,6 @@ export function MeetingDetail({
       setIsGenerating(false)
     }
   }
-
-  useEffect(() => {
-    if (!addedMessage) return
-    const timeout = setTimeout(() => setAddedMessage(''), 2000)
-    return () => clearTimeout(timeout)
-  }, [addedMessage])
-
-  const addToMyNotes = (items: string[]): void => {
-    myNotesRef.current?.appendLines(items)
-    setAddedMessage('Added')
-  }
-
-  const addItemButton = (item: string): React.JSX.Element => (
-    <button
-      type="button"
-      className="add-to-notes-button add-item-button"
-      aria-label={`Add to your notes: ${item.split(/\s+/).slice(0, 6).join(' ')}`}
-      onClick={() => addToMyNotes([item])}
-    >
-      Add
-    </button>
-  )
 
   const hasTranscripts = transcripts.length > 0
   const woven = mergeWovenNotes(myNotes, rawNotes)
@@ -467,9 +444,6 @@ export function MeetingDetail({
               onTextChange={setMyNotes}
               woven={woven.lines}
             />
-            <div role="status" className="added-status">
-              {addedMessage}
-            </div>
           </section>
           {!hasEmptyAiNotes && (
             <section className="ai-notes-column" aria-labelledby="ai-notes-heading">
@@ -478,22 +452,11 @@ export function MeetingDetail({
                 <div className="summary-content">
                   {notes.sections.map((section, sectionIndex) => (
                     <section key={sectionIndex} className="summary-section">
-                      <div className="summary-section-header">
-                        <h3>{section.title}</h3>
-                        <button
-                          type="button"
-                          className="add-to-notes-button"
-                          aria-label={`Add section to your notes: ${section.title}`}
-                          onClick={() => addToMyNotes(section.items)}
-                        >
-                          Add section
-                        </button>
-                      </div>
+                      <h3>{section.title}</h3>
                       {section.format === 'paragraph' &&
                         section.items.map((item, index) => (
                           <p key={index} className="summary-item">
                             <HighlightedText text={item} query={activeHighlight} />
-                            {addItemButton(item)}
                           </p>
                         ))}
                       {section.format === 'bullets' && section.items.length > 0 && (
@@ -501,7 +464,6 @@ export function MeetingDetail({
                           {section.items.map((item, index) => (
                             <li key={index} className="summary-item">
                               <HighlightedText text={item} query={activeHighlight} />
-                              {addItemButton(item)}
                             </li>
                           ))}
                         </ul>
@@ -516,7 +478,6 @@ export function MeetingDetail({
                                   <HighlightedText text={item} query={activeHighlight} />
                                 </span>
                               </label>
-                              {addItemButton(item)}
                             </li>
                           ))}
                         </ul>

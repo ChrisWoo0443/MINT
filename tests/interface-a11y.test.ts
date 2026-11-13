@@ -719,14 +719,22 @@ describe('component markup', () => {
     expect(source).toContain('detail-toolbar')
   })
 
-  it('MeetingDetail labels add buttons with your notes', () => {
+  it('MeetingDetail keeps your notes and AI notes separate, with no add buttons', () => {
     const source = readFileSync(
       join(__dirname, '../src/renderer/src/components/MeetingDetail.tsx'),
       'utf8'
     )
-    expect(source).toContain('aria-label={`Add to your notes: ')
-    expect(source).toContain('aria-label={`Add section to your notes: ')
+    expect(source).not.toContain('add-to-notes-button')
+    expect(source).not.toContain('Add section')
     expect(source).not.toMatch(/my notes/i)
+  })
+
+  it('meeting list date headings are full-size and full-contrast', () => {
+    const heading = readRule('.meeting-group-heading')
+    expect(heading).toMatch(/font-size:\s*14px/)
+    expect(heading).toMatch(/font-weight:\s*700/)
+    expect(heading).toMatch(/color:\s*var\(--color-text-primary\)/)
+    expect(heading).not.toMatch(/text-transform/)
   })
 
   it('MeetingDetail hides the AI notes column when notes have no template sections', () => {
