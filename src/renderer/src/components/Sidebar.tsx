@@ -91,12 +91,12 @@ export function Sidebar({
       )}
       <div className="sidebar-sections-header">
         <h2 id="sidebar-sections-heading" className="sidebar-heading">
-          Sections
+          Folders
         </h2>
         <button
           className="sidebar-add-section"
-          aria-label="New section"
-          title="New section"
+          aria-label="New folder"
+          title="New folder"
           onClick={() => onRenamingChange(library.addSection())}
         >
           +
@@ -106,7 +106,7 @@ export function Sidebar({
         {library.customSections.map((section) => {
           const isCurrent = view === 'meetings' && sectionFilter === section.id
           return (
-            <li key={section.id}>
+            <li key={section.id} className="sidebar-folder">
               {renamingSectionId === section.id ? (
                 <input
                   className="section-rename-input"
@@ -118,7 +118,8 @@ export function Sidebar({
                     if (e.key === 'Escape') onRenamingChange(null)
                   }}
                   autoFocus
-                  aria-label="Section name"
+                  onFocus={(e) => e.currentTarget.select()}
+                  aria-label="Folder name"
                 />
               ) : (
                 <button
@@ -159,6 +160,17 @@ export function Sidebar({
                   }}
                 >
                   {section.name}
+                </button>
+              )}
+              {renamingSectionId !== section.id && onSectionContextMenu && (
+                <button
+                  type="button"
+                  className="sidebar-folder-options"
+                  aria-label={`Folder options: ${section.name}`}
+                  title="Rename or delete folder"
+                  onClick={() => onSectionContextMenu(section.id)}
+                >
+                  ⋯
                 </button>
               )}
             </li>

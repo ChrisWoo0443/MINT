@@ -143,7 +143,7 @@ export function MeetingList({
       )
     }
     if (groups.length === 0) {
-      return <p className="list-message">Drag meetings onto this section to add them.</p>
+      return <p className="list-message">Drag meetings onto this folder to add them.</p>
     }
     return groups.map((group) => (
       <section key={group.key} className="meeting-group">

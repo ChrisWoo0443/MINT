@@ -78,12 +78,12 @@ export function meetingMenuTemplate(
           choose({ type: 'moveToSection', sectionId })
         ),
         { type: 'separator' } as MenuItemConstructorOptions,
-        { label: 'No Section', click: () => choose({ type: 'moveToSection', sectionId: null }) }
+        { label: 'No Folder', click: () => choose({ type: 'moveToSection', sectionId: null }) }
       ]
     : [
-        { label: 'No Sections', enabled: false },
+        { label: 'No Folders', enabled: false },
         { type: 'separator' } as MenuItemConstructorOptions,
-        { label: 'No Section', click: () => choose({ type: 'moveToSection', sectionId: null }) }
+        { label: 'No Folder', click: () => choose({ type: 'moveToSection', sectionId: null }) }
       ]
 
   return [
@@ -93,7 +93,7 @@ export function meetingMenuTemplate(
       label: 'Tags',
       submenu: checkboxes(args.tags, 'No Tags', (tagId) => choose({ type: 'toggleTag', tagId }))
     },
-    { label: 'Move to Section', submenu: sectionItems },
+    { label: 'Move to Folder', submenu: sectionItems },
     {
       label: 'Export',
       submenu: [
@@ -115,7 +115,7 @@ export function sectionMenuTemplate(
 ): MenuItemConstructorOptions[] {
   return [
     { label: 'Rename', click: () => choose('rename') },
-    { label: 'Delete Section…', click: () => choose('delete') }
+    { label: 'Delete Folder…', click: () => choose('delete') }
   ]
 }
 

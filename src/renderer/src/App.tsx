@@ -355,10 +355,12 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
     if (action === 'rename') {
       setRenamingSectionId(sectionId)
     } else if (action === 'delete') {
+      const folderName =
+        library.customSections.find((section) => section.id === sectionId)?.name ?? 'this folder'
       const confirmed = await window.mintAPI.confirm({
-        message: 'Delete section?',
-        detail: 'Meetings in it stay in your library.',
-        confirmLabel: 'Delete Section'
+        message: `Delete “${folderName}”?`,
+        detail: 'Only the folder is removed. Its meetings stay in your library.',
+        confirmLabel: 'Delete Folder'
       })
       if (confirmed) library.deleteSection(sectionId)
     }

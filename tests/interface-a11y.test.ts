@@ -453,7 +453,7 @@ describe('component markup', () => {
     )
   })
 
-  it('Sidebar offers a new section button and adjacent nav items', async () => {
+  it('Sidebar offers folders with new and options buttons, and adjacent nav items', async () => {
     const { Sidebar } = await import('../src/renderer/src/components/Sidebar')
     const markup = render(Sidebar, {
       view: 'meetings',
@@ -463,10 +463,17 @@ describe('component markup', () => {
       recordingStartedAt: null,
       onNavigate: () => {},
       onSelectSection: () => {},
+      onSectionContextMenu: () => {},
       renamingSectionId: null,
       onRenamingChange: () => {}
     })
-    expect(markup).toContain('aria-label="New section"')
+    expect(markup).toContain('>Folders</h2>')
+    expect(markup).toContain('aria-label="New folder"')
+    expect(markup).toMatch(
+      /<button[^>]*class="sidebar-folder-options"[^>]*aria-label="Folder options: Hiring"[^>]*>/
+    )
+    // Visible text and labels say folder, never section.
+    expect(markup).not.toMatch(/>[^<]*[Ss]ection[^<]*<|(aria-label|title)="[^"]*[Ss]ection/)
     expect(markup).toMatch(
       /<button class="nav-item nav-meetings[^"]*"[^>]*aria-current="page"[^>]*>Meetings<\/button><button class="nav-item nav-ask[^"]*"[^>]*>Ask<\/button><\/div>/
     )

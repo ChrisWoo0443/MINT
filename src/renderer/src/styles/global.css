@@ -745,6 +745,46 @@ legend {
   outline-offset: -2px;
 }
 
+/* Each folder row carries a ⋯ button for rename and delete, shown on hover or focus. */
+.sidebar-folder {
+  position: relative;
+}
+
+.sidebar-folder-options {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  background: transparent;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+
+.sidebar-folder:hover .sidebar-folder-options,
+.sidebar-folder:focus-within .sidebar-folder-options,
+.sidebar-section.active + .sidebar-folder-options {
+  opacity: 1;
+}
+
+.sidebar-folder-options:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-hover);
+}
+
+.sidebar-folder:hover .sidebar-section,
+.sidebar-folder:focus-within .sidebar-section,
+.sidebar-section.active {
+  padding-right: 28px;
+}
+
 .sidebar-section.drag-over {
   background: var(--color-bg-selected);
   outline: 1px dashed var(--color-border-strong);

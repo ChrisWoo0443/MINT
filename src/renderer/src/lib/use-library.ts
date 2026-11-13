@@ -103,7 +103,7 @@ export function useLibrary(): Library {
     updateSectionAssignments((previous) => assignSection(previous, meetingId, target))
 
   const addSection = (): string => {
-    const newSection: CustomSection = { id: `section-${Date.now()}`, name: 'New Section' }
+    const newSection: CustomSection = { id: `section-${Date.now()}`, name: 'New Folder' }
     updateCustomSections((previous) => [...previous, newSection])
     return newSection.id
   }

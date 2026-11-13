@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import type { MenuItemConstructorOptions } from 'electron'
-import { appMenuTemplate, meetingMenuTemplate, popupForChoice } from '../src/main/menus'
+import {
+  appMenuTemplate,
+  meetingMenuTemplate,
+  popupForChoice,
+  sectionMenuTemplate
+} from '../src/main/menus'
 
 describe('menus', () => {
   it('app menu keeps the edit menu and never claims Cmd+R for reload', () => {
@@ -54,7 +59,7 @@ describe('menus', () => {
       list.find((i) => i.label === label)!
     ;(find('Product', find('Tags').submenu as MenuItemConstructorOptions[]).click as () => void)()
     ;(
-      find('No Section', find('Move to Section').submenu as MenuItemConstructorOptions[])
+      find('No Folder', find('Move to Folder').submenu as MenuItemConstructorOptions[])
         .click as () => void
     )()
     ;(find('Delete…').click as () => void)()
@@ -64,6 +69,14 @@ describe('menus', () => {
       { type: 'delete' }
     ])
     expect(find('Product', find('Tags').submenu as MenuItemConstructorOptions[]).checked).toBe(true)
+  })
+
+  it('folder menu offers rename and delete', () => {
+    const chosen: string[] = []
+    const template = sectionMenuTemplate((action) => chosen.push(action))
+    expect(template.map((item) => item.label)).toEqual(['Rename', 'Delete Folder…'])
+    ;(template[1].click as () => void)()
+    expect(chosen).toEqual(['delete'])
   })
 
   it('resolves null when the menu closes without a choice', async () => {
