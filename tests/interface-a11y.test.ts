@@ -625,6 +625,18 @@ describe('component markup', () => {
     )
   })
 
+  it('App shows keyboard-resizable dividers for the sidebar and meeting list', async () => {
+    storage.set('onboardingComplete', 'true')
+    storage.set('listWidth', '320')
+    const { default: App } = await import('../src/renderer/src/App')
+    const markup = render(App, {})
+    expect(markup).toMatch(
+      /role="separator"[^>]*aria-orientation="vertical"[^>]*aria-label="Resize sidebar"[^>]*aria-valuenow="180"[^>]*tabindex="0"/
+    )
+    expect(markup).toMatch(/aria-label="Resize meeting list"[^>]*aria-valuenow="320"/)
+    expect(markup).toMatch(/--sidebar-width:180px;--list-width:320px/)
+  })
+
   it('AskPage labels its question input and New chat button', async () => {
     const { AskPage } = await import('../src/renderer/src/components/AskPage')
     const markup = render(AskPage, { initialChatId: null, onOpenMeeting: () => {} })

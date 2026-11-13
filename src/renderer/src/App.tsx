@@ -8,6 +8,8 @@ import { Settings } from './components/Settings'
 import { AudioSetup } from './components/AudioSetup'
 import { Sidebar } from './components/Sidebar'
 import { QuickAnswerPane } from './components/QuickAnswerPane'
+import { PaneResizer } from './components/PaneResizer'
+import { PANE_LIMITS, usePaneWidth } from './lib/pane-width'
 import { useLibrary } from './lib/use-library'
 import { getAiConfig } from './lib/ai-config'
 import { isCurrentQuery } from './lib/ask-state'
@@ -55,6 +57,8 @@ function App(): React.JSX.Element {
 function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   const library = useLibrary()
   const [view, setView] = useState<View>('meetings')
+  const [sidebarWidth, setSidebarWidth] = usePaneWidth('sidebarWidth', PANE_LIMITS.sidebar)
+  const [listWidth, setListWidth] = usePaneWidth('listWidth', PANE_LIMITS.list)
   const [sectionFilterState, setSectionFilter] = useState<string | null>(null)
   const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null)
   const [highlightQuery, setHighlightQuery] = useState<string | null>(null)
@@ -471,8 +475,32 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   }
 
   return (
-    <div className="app-layout">
+    <div
+      className="app-layout"
+      style={
+        {
+          '--sidebar-width': `${sidebarWidth}px`,
+          '--list-width': `${listWidth}px`
+        } as React.CSSProperties
+      }
+    >
       <div className="titlebar-drag" aria-hidden="true" />
+      <PaneResizer
+        label="Resize sidebar"
+        className="pane-resizer-sidebar"
+        width={sidebarWidth}
+        limits={PANE_LIMITS.sidebar}
+        onResize={setSidebarWidth}
+      />
+      {view === 'meetings' && (
+        <PaneResizer
+          label="Resize meeting list"
+          className="pane-resizer-list"
+          width={listWidth}
+          limits={PANE_LIMITS.list}
+          onResize={setListWidth}
+        />
+      )}
       <Sidebar
         view={view}
         sectionFilter={sectionFilter}

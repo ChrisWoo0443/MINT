@@ -558,6 +558,50 @@ legend {
   height: 100vh;
 }
 
+/* Drag handles straddle the pane borders; the border itself stays the visible line. */
+.pane-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 60;
+  width: 7px;
+  margin-left: -3px;
+  cursor: col-resize;
+  -webkit-app-region: no-drag;
+}
+
+.pane-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 3px;
+  background: transparent;
+}
+
+.pane-resizer:hover::after,
+.pane-resizer:focus-visible::after,
+.resizing-panes .pane-resizer:active::after {
+  background: var(--color-border-strong);
+}
+
+.pane-resizer:focus-visible {
+  outline: none;
+}
+
+.pane-resizer-sidebar {
+  left: var(--sidebar-width);
+}
+
+.pane-resizer-list {
+  left: calc(var(--sidebar-width) + var(--list-width));
+}
+
+.resizing-panes {
+  user-select: none;
+}
+
 /* Window drag strip; the traffic lights sit over the sidebar's top-left. */
 .titlebar-drag {
   position: absolute;
