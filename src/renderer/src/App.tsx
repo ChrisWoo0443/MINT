@@ -86,15 +86,12 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   )
 
   const sectionFilter = resolveSectionFilter(sectionFilterState, library.customSections)
-  const groupingOptions = {
-    customSections: library.customSections,
-    sectionAssignments: library.sectionAssignments,
-    sectionNames: library.sectionNames
-  }
   const firstMeetingId =
     visibleMeetingIds(
-      groupMeetings(library.meetings, { ...groupingOptions, filterSectionId: null }),
-      library.collapsed
+      groupMeetings(library.meetings, {
+        sectionAssignments: library.sectionAssignments,
+        filterSectionId: null
+      })
     )[0] ?? null
 
   // Select the most recent meeting on first load, and fall back to it when the selection disappears.

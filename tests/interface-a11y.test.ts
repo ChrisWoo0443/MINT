@@ -321,16 +321,13 @@ function sampleLibrary(): Library {
     tags: sampleTags,
     customSections: [{ id: 'section-1', name: 'Hiring' }],
     sectionAssignments: {},
-    sectionNames: {},
-    collapsed: {},
     reload: async () => {},
     removeMeeting: () => {},
     toggleTag: async () => {},
     moveMeeting: () => {},
     addSection: () => 'section-2',
     renameSection: () => {},
-    deleteSection: () => {},
-    toggleCollapse: () => {}
+    deleteSection: () => {}
   }
 }
 
@@ -379,12 +376,32 @@ describe('component markup', () => {
 
   beforeEach(() => storage.clear())
 
-  it('MeetingCard opens via a button and shows tag names', async () => {
+  it('MeetingCard opens via a button and shows tags as dots with names', async () => {
     const { MeetingCard } = await import('../src/renderer/src/components/MeetingCard')
     const markup = render(MeetingCard, cardProps())
-    expect(markup).toMatch(/<button[^>]*class="meeting-card-title"[^>]*>Planning sync<\/button>/)
+    expect(markup).toMatch(
+      /<button[^>]*class="meeting-card-title"[^>]*><span class="meeting-card-title-text">Planning sync<\/span><\/button>/
+    )
     expect(markup).not.toContain('aria-label="Delete meeting"')
-    expect(markup).toMatch(/class="tag-label"[^>]*>.*Yellow/)
+    expect(markup).toMatch(/class="meeting-card-tags"[^>]*title="Yellow"/)
+    expect(markup).toMatch(/<span class="visually-hidden">Tags: Yellow<\/span>/)
+    expect(markup).not.toContain('tag-label')
+  })
+
+  it('MeetingCard shows only the time under Today and names problems', async () => {
+    const { MeetingCard } = await import('../src/renderer/src/components/MeetingCard')
+    const time = new Date(sampleMeeting.startedAt).toLocaleTimeString(undefined, {
+      hour: 'numeric',
+      minute: '2-digit'
+    })
+    const today = render(MeetingCard, { ...cardProps(), groupKey: 'today' })
+    expect(today).toContain(`${time} · 30 min`)
+    const failed = render(MeetingCard, {
+      ...cardProps(),
+      groupKey: 'today',
+      meeting: { ...sampleMeeting, status: 'failed' }
+    })
+    expect(failed).toMatch(/<span class="status-failed">Failed<\/span> · /)
   })
 
   it('MeetingCard exposes the meeting date to assistive tech', async () => {
@@ -644,11 +661,32 @@ describe('component markup', () => {
     expect(markup).toContain('>New chat</button>')
   })
 
-  it('MeetingList shows an Ask AI button next to search', async () => {
+  it('MeetingList offers Ask AI only once there is a query', async () => {
+    const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
+    const empty = render(MeetingList, listProps())
+    expect(empty).toContain('aria-label="Search meetings"')
+    expect(empty).not.toContain('Ask AI')
+    const typed = render(MeetingList, listProps({ searchQuery: 'pricing' }))
+    expect(typed).toMatch(
+      /<button[^>]*class="ask-ai-button"[^>]*title="Ask AI \(⌘↵\)"[^>]*>Ask AI<\/button>/
+    )
+  })
+
+  it('MeetingList groups under plain date headings', async () => {
     const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
     const markup = render(MeetingList, listProps())
-    expect(markup).toMatch(/<button[^>]*disabled[^>]*>Ask AI<\/button>/)
-    expect(markup).toContain('aria-label="Search meetings"')
+    expect(markup).toMatch(/<h3 class="meeting-group-heading">[^<]+<\/h3>/)
+    expect(markup).not.toContain('aria-expanded')
+    expect(markup).not.toContain('meeting-section-count')
+  })
+
+  it('search field uses a soft focus and a quiet clear button', () => {
+    const focus = readRule('.meeting-search input:focus-visible')
+    expect(focus).toMatch(/outline:\s*none/)
+    expect(focus).toMatch(/box-shadow:/)
+    const cancel = readRule('.meeting-search input::-webkit-search-cancel-button')
+    expect(cancel).toMatch(/appearance:\s*none/)
+    expect(cancel).toMatch(/background:\s*var\(--color-text-tertiary\)/)
   })
 
   it('App makes the main region focusable for view changes', async () => {
@@ -663,7 +701,7 @@ describe('component markup', () => {
   })
 
   it('section headings and sidebar sections rename with F2', () => {
-    for (const componentName of ['MeetingList', 'Sidebar']) {
+    for (const componentName of ['Sidebar']) {
       const source = readFileSync(
         join(__dirname, `../src/renderer/src/components/${componentName}.tsx`),
         'utf8'

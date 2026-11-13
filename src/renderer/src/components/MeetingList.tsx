@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { MeetingCard } from './MeetingCard'
-import { canDropOnDateGroup, groupMeetings, visibleMeetingIds } from '../lib/meeting-groups'
+import { groupMeetings, visibleMeetingIds } from '../lib/meeting-groups'
 import type { Library, LibraryMeeting } from '../lib/use-library'
 
 export interface MeetingListProps {
@@ -44,13 +44,9 @@ export function MeetingList({
   searchInputRef,
   onVisibleIdsChange
 }: MeetingListProps): React.JSX.Element {
-  const { meetings, customSections, sectionAssignments, sectionNames, collapsed } = library
-  const [editingSection, setEditingSection] = useState<string | null>(null)
-  const [editValue, setEditValue] = useState('')
-  const [dragOverSection, setDragOverSection] = useState<string | null>(null)
+  const { meetings, sectionAssignments } = library
   const [searchResults, setSearchResults] = useState<LibraryMeeting[] | null>(null)
   const [searching, setSearching] = useState(false)
-  const dragCounters = useRef(new Map<string, number>())
 
   useEffect(() => {
     const trimmed = searchQuery.trim()
@@ -87,74 +83,30 @@ export function MeetingList({
   }, [searchQuery, meetings])
 
   const groups = useMemo(
-    () =>
-      groupMeetings(meetings, {
-        customSections,
-        sectionAssignments,
-        sectionNames,
-        filterSectionId: sectionFilter
-      }),
-    [meetings, customSections, sectionAssignments, sectionNames, sectionFilter]
+    () => groupMeetings(meetings, { sectionAssignments, filterSectionId: sectionFilter }),
+    [meetings, sectionAssignments, sectionFilter]
   )
 
   const visibleIds = useMemo(
     () =>
       searchResults !== null
         ? searchResults.map((meeting) => meeting.id)
-        : visibleMeetingIds(groups, collapsed),
-    [searchResults, groups, collapsed]
+        : visibleMeetingIds(groups),
+    [searchResults, groups]
   )
   useEffect(() => {
     onVisibleIdsChange?.(visibleIds)
   }, [visibleIds, onVisibleIdsChange])
 
-  const startRename = (section: string, currentName: string): void => {
-    setEditingSection(section)
-    setEditValue(currentName)
-  }
-
-  const commitRename = (): void => {
-    if (!editingSection) return
-    library.renameSection(editingSection, editValue)
-    setEditingSection(null)
-  }
-
-  const handleDragEnter = (e: React.DragEvent, section: string): void => {
-    e.preventDefault()
-    const counters = dragCounters.current
-    counters.set(section, (counters.get(section) || 0) + 1)
-    setDragOverSection(section)
-  }
-
-  const handleDragOver = (e: React.DragEvent): void => {
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-  }
-
-  const handleDragLeave = (section: string): void => {
-    const counters = dragCounters.current
-    const count = (counters.get(section) || 1) - 1
-    counters.set(section, count)
-    if (count <= 0) {
-      counters.delete(section)
-      setDragOverSection((prev) => (prev === section ? null : prev))
-    }
-  }
-
-  const handleDrop = (e: React.DragEvent, section: string): void => {
-    e.preventDefault()
-    dragCounters.current.clear()
-    setDragOverSection(null)
-    const meetingId = e.dataTransfer.getData('application/x-mint-meeting')
-    // The dragged id is only readable on drop, so the section rule is checked here.
-    if (!meetingId || !canDropOnDateGroup(meetingId, sectionAssignments, customSections)) return
-    library.moveMeeting(meetingId, section)
-  }
-
-  const renderCard = (meeting: LibraryMeeting, query?: string): React.JSX.Element => (
+  const renderCard = (
+    meeting: LibraryMeeting,
+    groupKey?: string,
+    query?: string
+  ): React.JSX.Element => (
     <MeetingCard
       key={meeting.id}
       meeting={meeting}
+      groupKey={groupKey}
       availableTags={library.tags}
       selected={meeting.id === selectedMeetingId}
       isLive={isRecording && meeting.id === recordingMeetingId}
@@ -182,87 +134,23 @@ export function MeetingList({
         return <p className="list-message">No meetings match “{searchQuery.trim()}”.</p>
       }
       return (
-        <div className="meeting-section">
-          <div className="meeting-section-header">
-            <span className="meeting-section-label">Search results</span>
-            <span className="meeting-section-count">{searchResults.length}</span>
-          </div>
-          <div className="meeting-section-body">
-            {searchResults.map((meeting) => renderCard(meeting, searchQuery.trim()))}
-          </div>
-        </div>
+        <section className="meeting-group">
+          <h3 className="meeting-group-heading">
+            {searchResults.length === 1 ? '1 result' : `${searchResults.length} results`}
+          </h3>
+          {searchResults.map((meeting) => renderCard(meeting, undefined, searchQuery.trim()))}
+        </section>
       )
     }
     if (groups.length === 0) {
       return <p className="list-message">Drag meetings onto this section to add them.</p>
     }
-    // Date-group drag only applies to the unfiltered list.
-    const acceptsDrops = sectionFilter === null
-    return groups.map(({ section, name, meetings: groupMeetingsList }) => {
-      const isCollapsed = collapsed[section] ?? false
-      const dropHandlers = acceptsDrops
-        ? {
-            onDragEnter: (e: React.DragEvent) => handleDragEnter(e, section),
-            onDragOver: handleDragOver,
-            onDragLeave: () => handleDragLeave(section),
-            onDrop: (e: React.DragEvent) => handleDrop(e, section)
-          }
-        : {}
-      return (
-        <div
-          key={section}
-          className={`meeting-section ${dragOverSection === section ? 'drag-over' : ''}`}
-          {...dropHandlers}
-        >
-          <div className="meeting-section-header">
-            {editingSection === section ? (
-              <input
-                className="section-rename-input"
-                value={editValue}
-                onChange={(e) => setEditValue(e.target.value)}
-                onBlur={commitRename}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') commitRename()
-                  if (e.key === 'Escape') setEditingSection(null)
-                }}
-                autoFocus
-                aria-label="Section name"
-              />
-            ) : (
-              <button
-                type="button"
-                className="meeting-section-toggle"
-                aria-expanded={!isCollapsed}
-                // The second click of a double-click renames instead of toggling again.
-                onClick={(e) => {
-                  if (e.detail <= 1) library.toggleCollapse(section)
-                }}
-                onDoubleClick={() => startRename(section, name)}
-                onKeyDown={(e) => {
-                  if (e.key === 'F2') {
-                    e.preventDefault()
-                    startRename(section, name)
-                  }
-                }}
-                title="Double-click or press F2 to rename"
-              >
-                <span
-                  className={`section-chevron ${isCollapsed ? 'collapsed' : ''}`}
-                  aria-hidden="true"
-                />
-                <span className="meeting-section-label">{name}</span>
-              </button>
-            )}
-            <span className="meeting-section-count">{groupMeetingsList.length}</span>
-          </div>
-          {!isCollapsed && (
-            <div className="meeting-section-body">
-              {groupMeetingsList.map((meeting) => renderCard(meeting))}
-            </div>
-          )}
-        </div>
-      )
-    })
+    return groups.map((group) => (
+      <section key={group.key} className="meeting-group">
+        <h3 className="meeting-group-heading">{group.label}</h3>
+        {group.meetings.map((meeting) => renderCard(meeting, group.key))}
+      </section>
+    ))
   }
 
   return (
@@ -273,7 +161,7 @@ export function MeetingList({
           type="search"
           aria-label="Search meetings"
           maxLength={4000}
-          placeholder="Search meetings…"
+          placeholder="Search or ask AI…"
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
           title="Search (⌘F)"
@@ -286,14 +174,17 @@ export function MeetingList({
             }
           }}
         />
-        <button
-          type="button"
-          className="ask-ai-button"
-          onClick={onAsk}
-          disabled={!searchQuery.trim() || asking}
-        >
-          Ask AI
-        </button>
+        {searchQuery.trim() && (
+          <button
+            type="button"
+            className="ask-ai-button"
+            title="Ask AI (⌘↵)"
+            onClick={onAsk}
+            disabled={asking}
+          >
+            Ask AI
+          </button>
+        )}
       </div>
       <div role="status" className="quick-ask-status">
         {asking && <span className="thinking">Thinking</span>}

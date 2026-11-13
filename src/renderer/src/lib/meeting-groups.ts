@@ -7,68 +7,79 @@ export interface CustomSection {
   name: string
 }
 export interface MeetingGroup<M> {
-  section: string
-  name: string
+  key: string
+  label: string
   meetings: M[]
 }
 
-export const DATE_SECTION_ORDER = [
-  'Today',
-  'Yesterday',
-  'This Week',
-  'This Month',
-  'Older'
-] as const
+const DAY_MS = 86400000
 
-export function getDateSection(dateStr: string, now: Date = new Date()): string {
+// 'today' | 'yesterday' | 'week' | 'month-YYYY-MM'
+export function dateGroupOf(
+  dateStr: string,
+  now: Date = new Date()
+): { key: string; label: string } {
   const date = new Date(dateStr)
-
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const startOfYesterday = new Date(startOfToday.getTime() - 86400000)
-  const startOfWeek = new Date(startOfToday)
-  startOfWeek.setDate(startOfToday.getDate() - startOfToday.getDay())
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
-
-  if (date >= startOfToday) return 'Today'
-  if (date >= startOfYesterday) return 'Yesterday'
-  if (date >= startOfWeek) return 'This Week'
-  if (date >= startOfMonth) return 'This Month'
-  return 'Older'
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const time = date.getTime()
+  if (time >= startOfToday) return { key: 'today', label: 'Today' }
+  if (time >= startOfToday - DAY_MS) return { key: 'yesterday', label: 'Yesterday' }
+  if (time >= startOfToday - 7 * DAY_MS) {
+    return { key: 'week', label: 'Previous 7 days' }
+  }
+  const month = date.toLocaleDateString(undefined, {
+    month: 'long',
+    ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' })
+  })
+  const monthNumber = String(date.getMonth() + 1).padStart(2, '0')
+  return { key: `month-${date.getFullYear()}-${monthNumber}`, label: month }
 }
-
-const isDateSection = (value: string | undefined): value is string =>
-  value !== undefined && (DATE_SECTION_ORDER as readonly string[]).includes(value)
 
 export function groupMeetings<M extends GroupableMeeting>(
   meetings: M[],
   options: {
-    customSections: CustomSection[]
     sectionAssignments: Record<string, string>
-    sectionNames: Record<string, string>
     filterSectionId: string | null
     now?: Date
   }
 ): MeetingGroup<M>[] {
-  const { sectionAssignments, sectionNames, filterSectionId, now } = options
-  const bySection = new Map<string, M[]>()
-  for (const meeting of meetings) {
-    const assigned = sectionAssignments[meeting.id]
-    let section: string
-    if (filterSectionId !== null) {
-      if (assigned !== filterSectionId) continue
-      section = getDateSection(meeting.startedAt, now)
-    } else {
-      section = isDateSection(assigned) ? assigned : getDateSection(meeting.startedAt, now)
-    }
-    const bucket = bySection.get(section)
-    if (bucket) bucket.push(meeting)
-    else bySection.set(section, [meeting])
+  const { sectionAssignments, filterSectionId, now } = options
+  const newestFirst = meetings
+    .filter(
+      (meeting) => filterSectionId === null || sectionAssignments[meeting.id] === filterSectionId
+    )
+    .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
+  const groups: MeetingGroup<M>[] = []
+  for (const meeting of newestFirst) {
+    const group = dateGroupOf(meeting.startedAt, now)
+    const last = groups[groups.length - 1]
+    if (last?.key === group.key) last.meetings.push(meeting)
+    else groups.push({ key: group.key, label: group.label, meetings: [meeting] })
   }
-  return DATE_SECTION_ORDER.filter((section) => bySection.has(section)).map((section) => ({
-    section,
-    name: sectionNames[section] ?? section,
-    meetings: bySection.get(section)!
-  }))
+  return groups
+}
+
+// The heading already says the day, so rows only add what it leaves out.
+export function meetingWhen(startedAt: string, groupKey: string, now: Date = new Date()): string {
+  const date = new Date(startedAt)
+  if (groupKey === 'today' || groupKey === 'yesterday') {
+    return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  }
+  if (groupKey === 'week') return date.toLocaleDateString(undefined, { weekday: 'long' })
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' })
+  })
+}
+
+export function formatMeetingLength(startedAt: string, endedAt: string): string {
+  const seconds = Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / 1000))
+  if (seconds < 60) return `${seconds} sec`
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  return minutes % 60 ? `${hours} hr ${minutes % 60} min` : `${hours} hr`
 }
 
 export function sectionOf(
@@ -78,14 +89,6 @@ export function sectionOf(
 ): string | null {
   const assigned = sectionAssignments[meetingId]
   return customSections.some((section) => section.id === assigned) ? assigned : null
-}
-
-export function canDropOnDateGroup(
-  meetingId: string,
-  sectionAssignments: Record<string, string>,
-  customSections: CustomSection[]
-): boolean {
-  return sectionOf(meetingId, sectionAssignments, customSections) === null
 }
 
 export function assignSection(
@@ -115,13 +118,8 @@ export function resolveSectionFilter(
   return customSections.some((section) => section.id === filterSectionId) ? filterSectionId : null
 }
 
-export function visibleMeetingIds<M extends GroupableMeeting>(
-  groups: MeetingGroup<M>[],
-  collapsed: Record<string, boolean>
-): string[] {
-  return groups
-    .filter((group) => !collapsed[group.section])
-    .flatMap((group) => group.meetings.map((m) => m.id))
+export function visibleMeetingIds<M extends GroupableMeeting>(groups: MeetingGroup<M>[]): string[] {
+  return groups.flatMap((group) => group.meetings.map((m) => m.id))
 }
 
 export function adjacentMeetingId(

@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   groupMeetings,
   sectionOf,
-  canDropOnDateGroup,
+  meetingWhen,
+  formatMeetingLength,
   assignSection,
   removeSectionAssignments,
   resolveSectionFilter,
@@ -23,50 +24,68 @@ describe('meeting-groups', () => {
   ]
   const customSections = [{ id: 'section-1', name: 'Hiring' }]
 
+  const groupKeys = (
+    groups: { key: string; label: string; meetings: { id: string }[] }[]
+  ): [string, string[]][] => groups.map((g) => [g.label, g.meetings.map((m) => m.id)])
+
   it('shows a sectioned meeting under its real date in the unfiltered view', () => {
     const groups = groupMeetings(meetings, {
-      customSections,
       sectionAssignments: { a: 'section-1' },
-      sectionNames: {},
       filterSectionId: null,
       now
     })
-    expect(groups.map((g) => [g.section, g.meetings.map((m) => m.id)])).toEqual([
+    expect(groupKeys(groups)).toEqual([
       ['Today', ['a', 'b']],
-      ['Older', ['c']]
+      ['October', ['c']]
     ])
   })
-  it('keeps a date override', () => {
+  it('groups by Today, Yesterday, Previous 7 days, then month, newest first', () => {
+    const at = (y: number, m: number, d: number, h = 9): string =>
+      new Date(y, m, d, h).toISOString()
+    const spread = [
+      { id: 'sep-last-year', startedAt: at(2025, 8, 20) },
+      { id: 'early-nov', startedAt: at(2026, 10, 2) },
+      { id: 'today-late', startedAt: at(2026, 10, 10, 14) },
+      { id: 'yesterday', startedAt: at(2026, 10, 9) },
+      { id: 'week', startedAt: at(2026, 10, 4) },
+      { id: 'today-early', startedAt: at(2026, 10, 10, 8) },
+      { id: 'oct', startedAt: at(2026, 9, 15) }
+    ]
+    const groups = groupMeetings(spread, { sectionAssignments: {}, filterSectionId: null, now })
+    expect(groupKeys(groups)).toEqual([
+      ['Today', ['today-late', 'today-early']],
+      ['Yesterday', ['yesterday']],
+      ['Previous 7 days', ['week']],
+      ['November', ['early-nov']],
+      ['October', ['oct']],
+      ['September 2025', ['sep-last-year']]
+    ])
+  })
+  it('ignores old date-heading overrides from the previous list', () => {
     const groups = groupMeetings(meetings, {
-      customSections,
       sectionAssignments: { c: 'Yesterday' },
-      sectionNames: { Yesterday: 'Recent' },
       filterSectionId: null,
       now
     })
-    expect(groups.find((g) => g.section === 'Yesterday')).toEqual({
-      section: 'Yesterday',
-      name: 'Recent',
-      meetings: [meetings[2]]
-    })
+    expect(groupKeys(groups)).toEqual([
+      ['Today', ['a', 'b']],
+      ['October', ['c']]
+    ])
   })
   it('filters to one section, still grouped by date', () => {
     const groups = groupMeetings(meetings, {
-      customSections,
       sectionAssignments: { a: 'section-1', c: 'section-1' },
-      sectionNames: {},
       filterSectionId: 'section-1',
       now
     })
-    expect(groups.map((g) => [g.section, g.meetings.map((m) => m.id)])).toEqual([
+    expect(groupKeys(groups)).toEqual([
       ['Today', ['a']],
-      ['Older', ['c']]
+      ['October', ['c']]
     ])
   })
   it('treats a stale section id as no section', () => {
     expect(sectionOf('a', { a: 'section-gone' }, customSections)).toBeNull()
-    expect(canDropOnDateGroup('a', { a: 'section-gone' }, customSections)).toBe(true)
-    expect(canDropOnDateGroup('a', { a: 'section-1' }, customSections)).toBe(false)
+    expect(sectionOf('a', { a: 'section-1' }, customSections)).toBe('section-1')
   })
   it('assigning a section replaces a date override and null clears it', () => {
     const before = { a: 'Yesterday' }
@@ -83,15 +102,33 @@ describe('meeting-groups', () => {
     expect(resolveSectionFilter('section-gone', customSections)).toBeNull()
     expect(resolveSectionFilter('section-1', customSections)).toBe('section-1')
   })
-  it('lists visible ids and skips collapsed groups', () => {
-    const groups = groupMeetings(meetings, {
-      customSections,
-      sectionAssignments: {},
-      sectionNames: {},
-      filterSectionId: null,
-      now
+  it('lists visible ids in display order', () => {
+    const groups = groupMeetings(meetings, { sectionAssignments: {}, filterSectionId: null, now })
+    expect(visibleMeetingIds(groups)).toEqual(['a', 'b', 'c'])
+  })
+  it('describes when a meeting happened without repeating its heading', () => {
+    const tuesdayAfternoon = new Date(2026, 10, 10, 14, 30).toISOString()
+    const time = new Date(tuesdayAfternoon).toLocaleTimeString(undefined, {
+      hour: 'numeric',
+      minute: '2-digit'
     })
-    expect(visibleMeetingIds(groups, { Today: true })).toEqual(['c'])
+    expect(meetingWhen(tuesdayAfternoon, 'today', now)).toBe(time)
+    expect(meetingWhen(tuesdayAfternoon, 'yesterday', now)).toBe(time)
+    expect(meetingWhen(tuesdayAfternoon, 'week', now)).toBe(
+      new Date(tuesdayAfternoon).toLocaleDateString(undefined, { weekday: 'long' })
+    )
+    expect(meetingWhen(tuesdayAfternoon, 'month-2026-10', now)).toBe(
+      new Date(tuesdayAfternoon).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    )
+    const lastYear = new Date(2025, 8, 20).toISOString()
+    expect(meetingWhen(lastYear, 'search', now)).toContain('2025')
+  })
+  it('formats meeting length in words', () => {
+    const start = '2026-11-10T09:00:00.000Z'
+    expect(formatMeetingLength(start, '2026-11-10T09:00:40.000Z')).toBe('40 sec')
+    expect(formatMeetingLength(start, '2026-11-10T09:24:10.000Z')).toBe('24 min')
+    expect(formatMeetingLength(start, '2026-11-10T10:05:00.000Z')).toBe('1 hr 5 min')
+    expect(formatMeetingLength(start, '2026-11-10T11:00:00.000Z')).toBe('2 hr')
   })
   it('moves through ids and clamps at the ends', () => {
     expect(adjacentMeetingId(['a', 'b', 'c'], 'b', 1)).toBe('c')

@@ -16,8 +16,6 @@ export interface Library {
   tags: TagDefinition[]
   customSections: CustomSection[]
   sectionAssignments: Record<string, string>
-  sectionNames: Record<string, string>
-  collapsed: Record<string, boolean>
   reload: () => Promise<void>
   removeMeeting: (meetingId: string) => void
   toggleTag: (meetingId: string, tagId: string) => Promise<void>
@@ -25,7 +23,6 @@ export interface Library {
   addSection: () => string
   renameSection: (sectionId: string, name: string) => void
   deleteSection: (sectionId: string) => void
-  toggleCollapse: (section: string) => void
 }
 
 function loadJson<T>(key: string, fallback: T): T {
@@ -59,14 +56,6 @@ function usePersistedState<T>(key: string, fallback: T): [T, (update: (previous:
 export function useLibrary(): Library {
   const [meetings, setMeetings] = useState<LibraryMeeting[]>([])
   const [tags, setTags] = useState<TagDefinition[]>([])
-  const [collapsed, updateCollapsed] = usePersistedState<Record<string, boolean>>(
-    'collapsedSections',
-    {}
-  )
-  const [sectionNames, updateSectionNames] = usePersistedState<Record<string, string>>(
-    'sectionNames',
-    {}
-  )
   const [customSections, updateCustomSections] = usePersistedState<CustomSection[]>(
     'customSections',
     []
@@ -121,21 +110,12 @@ export function useLibrary(): Library {
 
   const renameSection = (sectionId: string, name: string): void => {
     const trimmed = name.trim()
-    if (customSections.some((section) => section.id === sectionId)) {
-      if (!trimmed) return
-      updateCustomSections((previous) =>
-        previous.map((section) =>
-          section.id === sectionId ? { ...section, name: trimmed } : section
-        )
+    if (!trimmed) return
+    updateCustomSections((previous) =>
+      previous.map((section) =>
+        section.id === sectionId ? { ...section, name: trimmed } : section
       )
-      return
-    }
-    updateSectionNames((previous) => {
-      const next = { ...previous }
-      if (!trimmed || trimmed === sectionId) delete next[sectionId]
-      else next[sectionId] = trimmed
-      return next
-    })
+    )
   }
 
   const deleteSection = (sectionId: string): void => {
@@ -143,23 +123,17 @@ export function useLibrary(): Library {
     updateSectionAssignments((previous) => removeSectionAssignments(previous, sectionId))
   }
 
-  const toggleCollapse = (section: string): void =>
-    updateCollapsed((previous) => ({ ...previous, [section]: !previous[section] }))
-
   return {
     meetings,
     tags,
     customSections,
     sectionAssignments,
-    sectionNames,
-    collapsed,
     reload,
     removeMeeting,
     toggleTag,
     moveMeeting,
     addSection,
     renameSection,
-    deleteSection,
-    toggleCollapse
+    deleteSection
   }
 }

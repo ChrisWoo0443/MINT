@@ -62,6 +62,7 @@
   --icon-settings: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round'><circle cx='8' cy='8' r='2.2'/><path d='M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4'/></svg>");
   --icon-folder: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round'><path d='M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z'/></svg>");
   --icon-search: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><circle cx='7' cy='7' r='4.5'/><path d='m10.5 10.5 3 3'/></svg>");
+  --icon-clear: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><path d='m4.5 4.5 7 7M11.5 4.5l-7 7'/></svg>");
   --icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 6.25 8 9.75l3.5-3.5'/></svg>");
   /* Mid gray reads on both light and dark inputs. */
   --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238c8984' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 6.25 8 9.75l3.5-3.5'/></svg>");
@@ -253,7 +254,6 @@ button:where(:disabled) {
 .sidebar-section,
 .sidebar-add-section,
 .sidebar-settings,
-.meeting-section-toggle,
 .meeting-card-title,
 .editable-title-button,
 .tab,
@@ -281,7 +281,6 @@ button:where(:disabled) {
 .sidebar-section:hover,
 .sidebar-add-section:hover,
 .sidebar-settings:hover,
-.meeting-section-toggle:hover,
 .ask-ai-button:hover:not(:disabled),
 .generate-notes-button:hover:not(:disabled),
 .export-button:hover,
@@ -542,11 +541,6 @@ legend {
   height: 6px;
   border-radius: 50%;
   background: var(--tag-color);
-}
-
-.tag-overflow {
-  font-size: 11.5px;
-  color: var(--color-text-tertiary);
 }
 
 /* ----- App layout ----- */
@@ -907,14 +901,44 @@ legend {
 }
 
 .meeting-search input {
-  padding: 5px 60px 5px 26px;
+  padding: 5px 8px 5px 26px;
+}
+
+.meeting-search:has(.ask-ai-button) input {
+  padding-right: 64px;
+}
+
+/* Softer than the global ring: a thin accent edge plus a faint halo, like a macOS search field. */
+.meeting-search input:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  background: var(--color-bg-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.meeting-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  background: var(--color-text-tertiary);
+  -webkit-mask: var(--icon-clear) center / contain no-repeat;
+  cursor: pointer;
+}
+
+.meeting-search input::-webkit-search-cancel-button:hover {
+  background: var(--color-text-primary);
 }
 
 .ask-ai-button {
   position: absolute;
-  right: 3px;
-  padding: 2px 7px;
-  font-size: 12px;
+  right: 4px;
+  padding: 1px 7px;
+  font-size: 11.5px;
+  font-weight: 500;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
 }
 
 .quick-ask-status .thinking {
@@ -933,87 +957,28 @@ legend {
   padding: 0 6px 8px;
 }
 
-.meeting-section {
-  border-radius: var(--radius-control);
-}
-
-.meeting-section.drag-over {
-  background: var(--color-bg-hover);
-  outline: 1px dashed var(--color-border-strong);
-  outline-offset: -1px;
-}
-
-.meeting-section-header {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 6px 2px;
-}
-
-.meeting-section-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 2px 4px;
-  border-radius: 4px;
-  color: var(--color-text-tertiary);
-}
-
-.section-chevron {
-  flex-shrink: 0;
-  width: 12px;
-  height: 12px;
-  background: currentColor;
-  -webkit-mask: var(--icon-chevron) center / contain no-repeat;
-}
-
-.section-chevron.collapsed {
-  transform: rotate(-90deg);
-}
-
-.meeting-section-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--color-text-tertiary);
-}
-
-.meeting-section-toggle:hover .meeting-section-label {
-  color: var(--color-text-primary);
-}
-
-.meeting-section-header > .meeting-section-label {
-  padding: 2px 4px;
-}
-
-.meeting-section-count {
+/* Plain date headings that stay pinned while their group scrolls past. */
+.meeting-group-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 8px 4px;
   font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-text-tertiary);
-  font-variant-numeric: tabular-nums;
+  background: var(--color-bg-primary);
 }
 
-.meeting-section-header .section-rename-input {
-  padding: 3px 6px;
-  font-size: 12px;
-}
-
-/* Rows: plain list items with Mail-style hairlines that hide around the tinted row. */
+/* Two-line rows: title, then one detail line; tag dots sit centered on the right. */
 .meeting-card {
-  position: relative;
-  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  padding: 6px 8px;
   border-radius: var(--radius-control);
   cursor: default;
-}
-
-.meeting-card + .meeting-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 10px;
-  right: 10px;
-  border-top: 1px solid var(--color-border);
 }
 
 .meeting-card:hover {
@@ -1025,53 +990,66 @@ legend {
   background: var(--color-bg-selected);
 }
 
-.meeting-card:hover::before,
-.meeting-card.selected::before,
-.meeting-card:hover + .meeting-card::before,
-.meeting-card.selected + .meeting-card::before {
-  border-top-color: transparent;
-}
-
 .meeting-card.dragging {
   opacity: 0.5;
 }
 
+.meeting-card-title,
+.meeting-card-meta {
+  grid-column: 1;
+}
+
 .meeting-card-title {
   display: block;
-  width: 100%;
+  min-width: 0;
   padding: 0;
   border: none;
   border-radius: 2px;
   text-align: left;
-  white-space: normal;
-  word-break: break-word;
   font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-weight: 500;
+  line-height: 1.4;
   color: var(--color-text-primary);
   cursor: default;
+}
+
+.meeting-card-title-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .meeting-card-meta {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 1px;
+  min-width: 0;
   font-size: 12px;
-  color: var(--color-text-tertiary);
+  color: var(--color-text-secondary);
 }
 
-.meeting-card-status {
-  margin-top: 1px;
-  font-size: 12px;
+.meeting-card-meta > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .meeting-card-tags {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin-top: 5px;
+  gap: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .meeting-list-footer {
@@ -2445,10 +2423,6 @@ legend {
       background-color 100ms ease,
       color 100ms ease,
       opacity 100ms ease;
-  }
-
-  .section-chevron {
-    transition: transform 120ms ease;
   }
 
   .toggle-row input[type='checkbox']::after {

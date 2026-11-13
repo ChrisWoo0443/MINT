@@ -1,14 +1,22 @@
 import { useRef } from 'react'
 import type { TagDefinition } from '../../../shared/api-types'
 import type { LibraryMeeting } from '../lib/use-library'
+import { formatMeetingLength, meetingWhen } from '../lib/meeting-groups'
 
-const VISIBLE_TAG_COUNT = 2
+const VISIBLE_TAG_COUNT = 3
+const STATUS_LABELS: Record<string, string> = {
+  processing: 'Generating notes…',
+  failed: 'Failed',
+  recording: 'Interrupted'
+}
 
 export interface MeetingCardProps {
   meeting: LibraryMeeting
   availableTags: TagDefinition[]
   selected: boolean
   isLive: boolean
+  /** The date heading this row sits under; search results pass nothing and get the full date. */
+  groupKey?: string
   onClick: () => void
   onContextMenu?: (e: React.MouseEvent) => void
 }
@@ -18,23 +26,22 @@ export function MeetingCard({
   availableTags,
   selected,
   isLive,
+  groupKey = 'search',
   onClick,
   onContextMenu
 }: MeetingCardProps): React.JSX.Element {
-  const startedAt = new Date(meeting.startedAt)
-  const when = startedAt.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit'
-  })
-  const duration = meeting.endedAt
-    ? formatDuration(startedAt, new Date(meeting.endedAt))
-    : 'In progress'
+  const when = [
+    meetingWhen(meeting.startedAt, groupKey),
+    meeting.endedAt ? formatMeetingLength(meeting.startedAt, meeting.endedAt) : null
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const statusLabel =
+    meeting.status === 'completed' ? null : (STATUS_LABELS[meeting.status] ?? meeting.status)
 
   const meetingTags = meeting.tags ?? []
   const assignedTags = availableTags.filter((tag) => meetingTags.includes(tag.id))
-  const hiddenTagCount = assignedTags.length - VISIBLE_TAG_COUNT
+  const tagNames = assignedTags.map((tag) => tag.name).join(', ')
 
   const didDrag = useRef(false)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -74,7 +81,7 @@ export function MeetingCard({
         className="meeting-card-title"
         aria-current={selected ? 'true' : undefined}
       >
-        {meeting.title}
+        <span className="meeting-card-title-text">{meeting.title}</span>
       </button>
       <div className="meeting-card-meta">
         {isLive ? (
@@ -82,40 +89,27 @@ export function MeetingCard({
             <span className="live-dot" aria-hidden="true" />
             <span>Recording</span>
           </>
-        ) : (
+        ) : statusLabel ? (
           <span>
-            {when} · {duration}
+            <span className={`status-${meeting.status}`}>{statusLabel}</span>
+            {` · ${when}`}
           </span>
+        ) : (
+          <span>{when}</span>
         )}
       </div>
-      {!isLive && meeting.status !== 'completed' && (
-        <div className={`meeting-card-status status-${meeting.status}`}>
-          {meeting.status === 'processing' ? 'Generating notes…' : meeting.status}
-        </div>
-      )}
       {assignedTags.length > 0 && (
-        <div className="meeting-card-tags">
+        <span className="meeting-card-tags" title={tagNames}>
           {assignedTags.slice(0, VISIBLE_TAG_COUNT).map((tag) => (
             <span
               key={tag.id}
-              className="tag-label"
+              className="tag-dot"
               style={{ '--tag-color': tag.color } as React.CSSProperties}
-            >
-              <span className="tag-dot" />
-              {tag.name}
-            </span>
+            />
           ))}
-          {hiddenTagCount > 0 && <span className="tag-overflow">+{hiddenTagCount}</span>}
-        </div>
+          <span className="visually-hidden">{`Tags: ${tagNames}`}</span>
+        </span>
       )}
     </div>
   )
-}
-
-function formatDuration(start: Date, end: Date): string {
-  const totalSeconds = Math.round((end.getTime() - start.getTime()) / 1000)
-  if (totalSeconds < 60) return `${totalSeconds}s`
-  const minutes = Math.round(totalSeconds / 60)
-  if (minutes < 60) return `${minutes}m`
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 }
