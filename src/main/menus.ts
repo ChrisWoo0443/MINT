@@ -3,8 +3,7 @@ import type {
   MenuChoiceItem,
   MenuCommand,
   MeetingMenuAction,
-  MeetingMenuArgs,
-  SectionMenuAction
+  MeetingMenuArgs
 } from '../shared/api-types'
 
 export function appMenuTemplate(
@@ -107,15 +106,6 @@ export function meetingMenuTemplate(
     },
     { type: 'separator' },
     { label: 'Delete…', click: () => choose({ type: 'delete' }) }
-  ]
-}
-
-export function sectionMenuTemplate(
-  choose: (action: SectionMenuAction) => void
-): MenuItemConstructorOptions[] {
-  return [
-    { label: 'Rename', click: () => choose('rename') },
-    { label: 'Delete Folder…', click: () => choose('delete') }
   ]
 }
 

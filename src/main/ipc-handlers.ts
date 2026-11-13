@@ -42,7 +42,7 @@ import type { TranscriptionService } from './services/transcription'
 import { UpdateCheckerService, type UpdateStatus } from './services/update-checker'
 import type { AskChat, TranscriptionDegradedEvent } from '../shared/api-types'
 import { z } from 'zod'
-import { meetingMenuTemplate, popupForChoice, sectionMenuTemplate } from './menus'
+import { meetingMenuTemplate, popupForChoice } from './menus'
 import {
   MeetingMenuArgsSchema,
   MeetingIdSchema,
@@ -610,10 +610,6 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
     const parsed = MeetingMenuArgsSchema.parse(args)
     return popupForChoice(popupOnMainWindow, (choose) => meetingMenuTemplate(parsed, choose))
   })
-
-  ipcMain.handle('menu:section', () =>
-    popupForChoice(popupOnMainWindow, (choose) => sectionMenuTemplate(choose))
-  )
 
   // --- Shell handlers ---
 

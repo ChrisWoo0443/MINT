@@ -463,14 +463,14 @@ describe('component markup', () => {
       recordingStartedAt: null,
       onNavigate: () => {},
       onSelectSection: () => {},
-      onSectionContextMenu: () => {},
+      onDeleteSection: () => {},
       renamingSectionId: null,
       onRenamingChange: () => {}
     })
     expect(markup).toContain('>Folders</h2>')
     expect(markup).toContain('aria-label="New folder"')
     expect(markup).toMatch(
-      /<button[^>]*class="sidebar-folder-options"[^>]*aria-label="Folder options: Hiring"[^>]*>/
+      /<button[^>]*class="sidebar-folder-options"[^>]*aria-label="Folder options: Hiring"[^>]*aria-haspopup="menu"[^>]*aria-expanded="false"/
     )
     // Visible text and labels say folder, never section.
     expect(markup).not.toMatch(/>[^<]*[Ss]ection[^<]*<|(aria-label|title)="[^"]*[Ss]ection/)
@@ -659,6 +659,46 @@ describe('component markup', () => {
     )
     expect(markup).toMatch(/aria-label="Resize meeting list"[^>]*aria-valuenow="320"/)
     expect(markup).toMatch(/--sidebar-width:180px;--list-width:320px/)
+  })
+
+  it('Sidebar renames a folder in place, keeping the folder icon row', async () => {
+    const { Sidebar } = await import('../src/renderer/src/components/Sidebar')
+    const markup = render(Sidebar, {
+      view: 'meetings',
+      sectionFilter: null,
+      library: sampleLibrary(),
+      isRecording: false,
+      recordingStartedAt: null,
+      onNavigate: () => {},
+      onSelectSection: () => {},
+      onDeleteSection: () => {},
+      renamingSectionId: 'section-1',
+      onRenamingChange: () => {}
+    })
+    expect(markup).toMatch(
+      /<div class="sidebar-folder-rename"><input class="section-rename-input"[^>]*aria-label="Folder name"/
+    )
+    expect(markup).not.toContain('Folder options: Hiring')
+  })
+
+  it('folder rename field is row-sized with a soft focus', () => {
+    expect(readRule('.section-rename-input')).toMatch(/border:\s*1px solid var\(--color-accent\)/)
+    const focus = readRule('.section-rename-input:focus-visible')
+    expect(focus).toMatch(/outline:\s*none/)
+    expect(focus).toMatch(/box-shadow:/)
+  })
+
+  it('folder options use an in-app menu instead of a native popup', () => {
+    const appSource = readFileSync(join(__dirname, '../src/renderer/src/App.tsx'), 'utf8')
+    const preloadSource = readFileSync(join(__dirname, '../src/preload/index.ts'), 'utf8')
+    const sidebarSource = readFileSync(
+      join(__dirname, '../src/renderer/src/components/Sidebar.tsx'),
+      'utf8'
+    )
+    expect(appSource).not.toContain('showSectionMenu')
+    expect(preloadSource).not.toContain('menu:section')
+    expect(sidebarSource).toContain('role="menu"')
+    expect(sidebarSource).toContain('role="menuitem"')
   })
 
   it('AskPage labels its question input and New chat button', async () => {

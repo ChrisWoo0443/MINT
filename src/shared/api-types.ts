@@ -181,12 +181,10 @@ export type MeetingMenuAction =
   | { type: 'toggleTag'; tagId: string }
   | { type: 'moveToSection'; sectionId: string | null }
   | { type: 'export'; format: 'clipboard' | 'markdown' | 'pdf' }
-export type SectionMenuAction = 'rename' | 'delete'
 
 export interface MintAPI {
   menus: {
     showMeetingMenu: (args: MeetingMenuArgs) => Promise<MeetingMenuAction | null>
-    showSectionMenu: () => Promise<SectionMenuAction | null>
     onCommand: (callback: (command: MenuCommand) => void) => () => void
   }
   startRecording: (args: StartRecordingArgs) => Promise<string>

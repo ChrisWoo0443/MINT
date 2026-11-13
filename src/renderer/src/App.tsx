@@ -350,20 +350,15 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
     }
   }
 
-  const showSectionMenu = async (sectionId: string): Promise<void> => {
-    const action = await window.mintAPI.menus.showSectionMenu()
-    if (action === 'rename') {
-      setRenamingSectionId(sectionId)
-    } else if (action === 'delete') {
-      const folderName =
-        library.customSections.find((section) => section.id === sectionId)?.name ?? 'this folder'
-      const confirmed = await window.mintAPI.confirm({
-        message: `Delete “${folderName}”?`,
-        detail: 'Only the folder is removed. Its meetings stay in your library.',
-        confirmLabel: 'Delete Folder'
-      })
-      if (confirmed) library.deleteSection(sectionId)
-    }
+  const deleteFolder = async (sectionId: string): Promise<void> => {
+    const folderName =
+      library.customSections.find((section) => section.id === sectionId)?.name ?? 'this folder'
+    const confirmed = await window.mintAPI.confirm({
+      message: `Delete “${folderName}”?`,
+      detail: 'Only the folder is removed. Its meetings stay in your library.',
+      confirmLabel: 'Delete Folder'
+    })
+    if (confirmed) library.deleteSection(sectionId)
   }
 
   // Re-subscribed every render so handlers always see current state.
@@ -511,8 +506,8 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           setSectionFilter(sectionId)
           setView('meetings')
         }}
-        onSectionContextMenu={(sectionId) =>
-          showSectionMenu(sectionId).catch((error) => console.error('Section menu failed:', error))
+        onDeleteSection={(sectionId) =>
+          deleteFolder(sectionId).catch((error) => console.error('Delete folder failed:', error))
         }
         renamingSectionId={renamingSectionId}
         onRenamingChange={setRenamingSectionId}
