@@ -53,6 +53,8 @@ export interface AskSource {
   meetingId: string
   title: string
   startedAt: string
+  /** The [n] the answer used for this meeting. Missing on older chats and uncited fallbacks. */
+  citation?: number
 }
 
 export interface ChatMessage {

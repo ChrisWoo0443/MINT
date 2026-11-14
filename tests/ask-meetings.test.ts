@@ -4,6 +4,7 @@ import {
   askBudgetFor,
   buildAskContext,
   buildAskPrompt,
+  citedSources,
   parseCitations,
   selectMeetings,
   upsertChat,
@@ -87,6 +88,24 @@ describe('buildAskContext', () => {
 describe('parseCitations', () => {
   it('dedupes and drops out-of-range', () => {
     expect(parseCitations('a [2] b [2] [9]', 3)).toEqual([2])
+  })
+})
+
+describe('citedSources', () => {
+  it('keeps each cited meeting with the number the answer used', () => {
+    const included = [doc('1'), doc('2'), doc('3')]
+    expect(citedSources('see [3] and [1] [3]', included)).toEqual([
+      { meetingId: '3', title: 'Meeting 3', startedAt: included[2].startedAt, citation: 3 },
+      { meetingId: '1', title: 'Meeting 1', startedAt: included[0].startedAt, citation: 1 }
+    ])
+  })
+
+  it('falls back to every included meeting, unnumbered, when nothing is cited', () => {
+    const included = [doc('1'), doc('2')]
+    expect(citedSources('no citations', included)).toEqual([
+      { meetingId: '1', title: 'Meeting 1', startedAt: included[0].startedAt },
+      { meetingId: '2', title: 'Meeting 2', startedAt: included[1].startedAt }
+    ])
   })
 })
 

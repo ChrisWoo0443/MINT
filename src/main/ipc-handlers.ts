@@ -27,7 +27,7 @@ import {
   askBudgetFor,
   buildAskContext,
   buildAskPrompt,
-  parseCitations,
+  citedSources,
   selectMeetings,
   upsertChat
 } from './services/ask-meetings'
@@ -40,7 +40,7 @@ import { LocalWhisperService } from './services/local-whisper'
 import { WhisperEngine } from './services/whisper-engine'
 import type { TranscriptionService } from './services/transcription'
 import { UpdateCheckerService, type UpdateStatus } from './services/update-checker'
-import type { AskChat, TranscriptionDegradedEvent } from '../shared/api-types'
+import type { AskChat, AskSource, TranscriptionDegradedEvent } from '../shared/api-types'
 import { z } from 'zod'
 import { meetingMenuTemplate, popupForChoice } from './menus'
 import {
@@ -427,7 +427,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
 
     const meetings = await localStorageService.listMeetings()
     let answer: string
-    let sources: { meetingId: string; title: string; startedAt: string }[] | undefined
+    let sources: AskSource[] | undefined
     if (meetings.length === 0) {
       answer = 'You don’t have any meetings yet.'
     } else {
@@ -445,13 +445,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
       const selected = selectMeetings(`${question} ${previousQuestion}`, docs)
       const { context, included } = buildAskContext(selected, askBudgetFor(ai.provider))
       answer = await complete(ai, buildAskPrompt(question, context, chat.messages))
-      const citedNumbers = parseCitations(answer, included.length)
-      const sourceDocs = citedNumbers.length ? citedNumbers.map((n) => included[n - 1]) : included
-      sources = sourceDocs.map(({ id, title, startedAt }) => ({
-        meetingId: id,
-        title,
-        startedAt
-      }))
+      sources = citedSources(answer, included)
     }
 
     chat.messages.push(

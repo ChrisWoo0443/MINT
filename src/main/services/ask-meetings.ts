@@ -1,4 +1,4 @@
-import type { AiProvider, AskChat, ChatMessage } from '../../shared/api-types'
+import type { AiProvider, AskChat, AskSource, ChatMessage } from '../../shared/api-types'
 
 export interface MeetingDoc {
   id: string
@@ -178,6 +178,20 @@ export function buildAskPrompt(
 export function parseCitations(answer: string, includedCount: number): number[] {
   const cited = [...answer.matchAll(/\[(\d+)\]/g)].map((match) => Number(match[1]))
   return [...new Set(cited)].filter((n) => n >= 1 && n <= includedCount)
+}
+
+export function citedSources(
+  answer: string,
+  included: { id: string; title: string; startedAt: string }[]
+): AskSource[] {
+  const cited = parseCitations(answer, included.length)
+  if (cited.length === 0) {
+    return included.map(({ id, title, startedAt }) => ({ meetingId: id, title, startedAt }))
+  }
+  return cited.map((citation) => {
+    const { id, title, startedAt } = included[citation - 1]
+    return { meetingId: id, title, startedAt, citation }
+  })
 }
 
 // Merge into a freshly-read list so concurrent sends/deletes aren't clobbered.
