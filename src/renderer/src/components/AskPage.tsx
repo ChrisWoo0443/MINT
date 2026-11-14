@@ -7,7 +7,7 @@ import { AskModelPicker } from './AskModelPicker'
 import {
   isPendingVisible,
   shouldAdoptCompletedChat,
-  shouldClearInput,
+  shouldRestoreInput,
   type PendingAsk
 } from '../lib/ask-state'
 
@@ -67,6 +67,7 @@ export function AskPage({
     const sendingChatId = activeChatId
     setErrorMessage(null)
     setPending({ chatId: sendingChatId, question: trimmedQuestion })
+    setQuestion('')
     try {
       const updatedChat = await window.mintAPI.ask.send({
         chatId: sendingChatId ?? undefined,
@@ -74,12 +75,13 @@ export function AskPage({
         ai: getAiConfig()
       })
       setChats((previous) => [updatedChat, ...previous.filter((chat) => chat.id !== updatedChat.id)])
-      const stillThere = activeChatIdRef.current
-      if (shouldClearInput(sendingChatId, stillThere, trimmedQuestion, questionRef.current)) {
-        setQuestion('')
+      if (shouldAdoptCompletedChat(sendingChatId, activeChatIdRef.current)) {
+        setActiveChatId(updatedChat.id)
       }
-      if (shouldAdoptCompletedChat(sendingChatId, stillThere)) setActiveChatId(updatedChat.id)
     } catch (error) {
+      if (shouldRestoreInput(sendingChatId, activeChatIdRef.current, questionRef.current)) {
+        setQuestion(trimmedQuestion)
+      }
       setErrorMessage(error instanceof Error ? error.message : 'Unable to get an answer. Try again.')
     } finally {
       setPending(null)

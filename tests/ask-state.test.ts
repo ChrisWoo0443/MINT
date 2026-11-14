@@ -3,7 +3,7 @@ import {
   isCurrentQuery,
   isPendingVisible,
   shouldAdoptCompletedChat,
-  shouldClearInput
+  shouldRestoreInput
 } from '../src/renderer/src/lib/ask-state'
 
 describe('ask state decisions', () => {
@@ -14,10 +14,11 @@ describe('ask state decisions', () => {
     expect(shouldAdoptCompletedChat(null, 'b')).toBe(false)
   })
 
-  it('clears the input only when still on the chat and text is unchanged', () => {
-    expect(shouldClearInput('a', 'a', 'hi', 'hi')).toBe(true)
-    expect(shouldClearInput('a', 'a', 'hi', 'hi there')).toBe(false)
-    expect(shouldClearInput('a', 'b', 'hi', 'hi')).toBe(false)
+  it('puts a failed question back only when still on the chat and the box is empty', () => {
+    expect(shouldRestoreInput('a', 'a', '')).toBe(true)
+    expect(shouldRestoreInput(null, null, '  ')).toBe(true)
+    expect(shouldRestoreInput('a', 'a', 'new question')).toBe(false)
+    expect(shouldRestoreInput('a', 'b', '')).toBe(false)
   })
 
   it('shows the pending bubble only under the chat that sent it', () => {

@@ -11,16 +11,13 @@ export function shouldAdoptCompletedChat(
   return sendingChatId === activeChatId
 }
 
-export function shouldClearInput(
+// The box clears on send; a failed question comes back only if nothing replaced it.
+export function shouldRestoreInput(
   sendingChatId: string | null,
   activeChatId: string | null,
-  questionAtSend: string,
   currentQuestion: string
 ): boolean {
-  return (
-    shouldAdoptCompletedChat(sendingChatId, activeChatId) &&
-    currentQuestion.trim() === questionAtSend
-  )
+  return shouldAdoptCompletedChat(sendingChatId, activeChatId) && currentQuestion.trim() === ''
 }
 
 export function isPendingVisible(pending: PendingAsk | null, activeChatId: string | null): boolean {
