@@ -498,6 +498,8 @@ describe('component markup', () => {
       isRecording: false,
       recordingStartedAt: null,
       onNavigate: () => {},
+      settingsOpen: false,
+      onOpenSettings: () => {},
       onSelectSection: () => {},
       onDeleteSection: () => {},
       renamingSectionId: null,
@@ -597,6 +599,40 @@ describe('component markup', () => {
   it('LiveRecording labels the title input', async () => {
     const { LiveRecording } = await import('../src/renderer/src/components/LiveRecording')
     expect(render(LiveRecording, { onStop: () => {} })).toContain('aria-label="Meeting title"')
+  })
+
+  it('Settings lists its sections and shows one at a time', async () => {
+    const { Settings } = await import('../src/renderer/src/components/Settings')
+    const markup = render(Settings, { onRerunOnboarding: () => {}, onResetApp: () => {} })
+    expect(markup).toMatch(/<nav class="settings-nav" aria-label="Settings sections">/)
+    expect(markup).toContain(
+      '<button type="button" class="settings-nav-item" aria-current="true">Profile</button>'
+    )
+    expect(markup).toContain('<button type="button" class="settings-nav-item">AI Provider</button>')
+    expect(markup).toMatch(/<section class="settings-card" id="settings-profile">/)
+    expect(markup).toMatch(/<section class="settings-card" id="settings-audio" hidden="">/)
+    expect(markup).not.toContain('page-title')
+  })
+
+  it('SettingsDialog is a labelled modal with a close button', async () => {
+    const { SettingsDialog } = await import('../src/renderer/src/components/SettingsDialog')
+    const markup = render(SettingsDialog, { onClose: () => {}, children: 'content' })
+    expect(markup).toMatch(
+      /<dialog class="settings-dialog" aria-labelledby="settings-dialog-title"/
+    )
+    expect(markup).toContain('<h2 id="settings-dialog-title"')
+    expect(markup).toMatch(/<button[^>]*aria-label="Close settings"/)
+  })
+
+  it('App opens Settings as a dialog, not a page', async () => {
+    storage.set('onboardingComplete', 'true')
+    const { default: App } = await import('../src/renderer/src/App')
+    const appSource = readFileSync(join(__dirname, '../src/renderer/src/App.tsx'), 'utf8')
+    expect(appSource).not.toContain("'settings'")
+    expect(appSource).toContain('<SettingsDialog')
+    expect(render(App, {})).toMatch(
+      /<button class="sidebar-settings"[^>]*aria-label="Settings"[^>]*aria-haspopup="dialog"/
+    )
   })
 
   it('Settings binds the meetings folder label to its input', async () => {
@@ -706,6 +742,8 @@ describe('component markup', () => {
       isRecording: false,
       recordingStartedAt: null,
       onNavigate: () => {},
+      settingsOpen: false,
+      onOpenSettings: () => {},
       onSelectSection: () => {},
       onDeleteSection: () => {},
       renamingSectionId: 'section-1',

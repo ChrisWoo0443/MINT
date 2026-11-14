@@ -9,6 +9,7 @@ import { AudioSetup } from './components/AudioSetup'
 import { Sidebar } from './components/Sidebar'
 import { QuickAnswerPane } from './components/QuickAnswerPane'
 import { RecordPill } from './components/RecordPill'
+import { SettingsDialog } from './components/SettingsDialog'
 import { PaneResizer } from './components/PaneResizer'
 import { PANE_LIMITS, usePaneWidth } from './lib/pane-width'
 import { useLibrary } from './lib/use-library'
@@ -31,7 +32,7 @@ import {
 import type { MeetingMenuAction, MenuCommand } from '../../shared/api-types'
 import type { AskChat } from '../../shared/api-types'
 
-type View = 'meetings' | 'ask' | 'settings'
+type View = 'meetings' | 'ask'
 
 const isOverlay = new URLSearchParams(window.location.search).get('overlay') === '1'
 
@@ -58,6 +59,7 @@ function App(): React.JSX.Element {
 function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
   const library = useLibrary()
   const [view, setView] = useState<View>('meetings')
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [sidebarWidth, setSidebarWidth] = usePaneWidth('sidebarWidth', PANE_LIMITS.sidebar)
   const [listWidth, setListWidth] = usePaneWidth('listWidth', PANE_LIMITS.list)
   const [sectionFilterState, setSectionFilter] = useState<string | null>(null)
@@ -280,6 +282,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
       if (isRecording && recordingMeetingId) setSelectedMeetingId(recordingMeetingId)
     }
     if (target === 'ask') setAskChatId(null)
+    setSettingsOpen(false)
     setView(target)
   }
 
@@ -372,12 +375,12 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
         requestAnimationFrame(() => searchInputRef.current?.focus())
       } else if (command === 'view-meetings') navigate('meetings')
       else if (command === 'view-ask') navigate('ask')
-      else navigate('settings')
+      else setSettingsOpen(true)
     })
   })
 
   useEffect(() => {
-    if (view !== 'meetings' || !onboardingComplete) return
+    if (view !== 'meetings' || !onboardingComplete || settingsOpen) return
     const onKeyDown = (event: KeyboardEvent): void => {
       const action = listKeyAction({
         key: event.key,
@@ -503,6 +506,8 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
         isRecording={isRecording}
         recordingStartedAt={recordingStartedAt}
         onNavigate={navigate}
+        settingsOpen={settingsOpen}
+        onOpenSettings={() => setSettingsOpen(true)}
         onSelectSection={(sectionId) => {
           setSectionFilter(sectionId)
           setView('meetings')
@@ -577,10 +582,13 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
             onOpenMeeting={openMeetingFromAsk}
           />
         )}
-        {view === 'settings' && (
+      </main>
+      {settingsOpen && (
+        <SettingsDialog onClose={() => setSettingsOpen(false)}>
           <Settings
             onRerunOnboarding={() => {
               localStorage.removeItem('onboardingComplete')
+              setSettingsOpen(false)
               setOnboardingComplete(false)
             }}
             onResetApp={() => {
@@ -588,8 +596,8 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
               onReset()
             }}
           />
-        )}
-      </main>
+        </SettingsDialog>
+      )}
     </div>
   )
 }

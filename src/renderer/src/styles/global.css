@@ -64,6 +64,7 @@
   --icon-search: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><circle cx='7' cy='7' r='4.5'/><path d='m10.5 10.5 3 3'/></svg>");
   --icon-clear: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><path d='m4.5 4.5 7 7M11.5 4.5l-7 7'/></svg>");
   --icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 6.25 8 9.75l3.5-3.5'/></svg>");
+  --icon-close: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><path d='M4 4l8 8M12 4l-8 8'/></svg>");
   --icon-arrow-up: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M8 13V3.5M4 7.5l4-4 4 4'/></svg>");
   /* Mid gray reads on both light and dark inputs. */
   --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238c8984' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 6.25 8 9.75l3.5-3.5'/></svg>");
@@ -2275,21 +2276,124 @@ button.ask-cite:hover {
 }
 
 /* ----- Settings ----- */
-.settings.page {
-  max-width: 640px;
+.settings-dialog {
+  width: min(860px, calc(100vw - 64px));
+  height: min(640px, calc(100vh - 64px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  background: var(--color-bg-popover);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-pop);
+}
+
+.settings-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-dialog::backdrop {
+  background: rgba(15, 15, 15, 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settings-dialog[open] {
+    animation: settings-dialog-in 140ms ease-out;
+  }
+}
+
+@keyframes settings-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.settings-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 14px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-dialog-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings-dialog-close {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--color-text-secondary);
+  background: transparent;
+}
+
+.settings-dialog-close:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-hover);
+}
+
+.settings-dialog-close::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  -webkit-mask: var(--icon-close) center / 16px no-repeat;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 12px 10px;
+  overflow-y: auto;
+  border-right: 1px solid var(--color-border);
+}
+
+.settings-nav-item {
+  padding: 6px 10px;
+  text-align: left;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+  background: transparent;
+}
+
+.settings-nav-item:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-hover);
+}
+
+.settings-nav-item[aria-current='true'] {
+  color: var(--color-text-primary);
+  background: var(--color-bg-selected);
+}
+
+.settings-content {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 4px 28px 28px;
 }
 
 .settings-card {
-  padding: 22px 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.page-header + .settings-card {
-  margin-top: 16px;
+  padding: 18px 0;
 }
 
 .settings-card > h3 {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 

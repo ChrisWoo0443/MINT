@@ -52,7 +52,22 @@ type UpdateStatusPayload =
   | { kind: 'error'; message: string; checkedAt: number }
   | { kind: 'disabled' }
 
+const SETTINGS_SECTIONS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'audio', label: 'Audio' },
+  { id: 'transcription', label: 'Transcription' },
+  { id: 'ai', label: 'AI Provider' },
+  { id: 'tags', label: 'Tags' },
+  { id: 'storage', label: 'Storage' },
+  { id: 'detection', label: 'Meeting detection' },
+  { id: 'updates', label: 'Updates' },
+  { id: 'reset', label: 'Reset' }
+] as const
+
+type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]['id']
+
 export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): React.JSX.Element {
+  const [activeSection, setActiveSection] = useState<SettingsSectionId>('profile')
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([])
   const [selectedDevice, setSelectedDevice] = useState<string>(
     () => localStorage.getItem('micDeviceId') || ''
@@ -260,391 +275,427 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
   const isUpdatesDisabled = updateStatus.kind === 'disabled'
 
   return (
-    <div className="settings page">
-      <header className="page-header">
-        <div className="page-heading">
-          <p className="page-eyebrow">Preferences</p>
-          <h2 className="page-title">Settings</h2>
-        </div>
-      </header>
-
-      <section className="settings-card">
-        <h3>Profile</h3>
-        <div className="field">
-          <label htmlFor="display-name">Display Name</label>
-          <input
-            id="display-name"
-            type="text"
-            value={displayName}
-            onChange={(e) => handleNameChange(e.target.value)}
-            placeholder="Your name"
-          />
-          <p className="settings-hint">Labels your voice in transcripts.</p>
-        </div>
-      </section>
-
-      <section className="settings-card">
-        <h3>Audio</h3>
-        <div className="field">
-          <label htmlFor="audio-device">Microphone</label>
-          <select
-            id="audio-device"
-            value={selectedDevice}
-            onChange={(e) => handleDeviceChange(e.target.value)}
+    <div className="settings">
+      <nav className="settings-nav" aria-label="Settings sections">
+        {SETTINGS_SECTIONS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            className="settings-nav-item"
+            aria-current={activeSection === id ? 'true' : undefined}
+            onClick={() => setActiveSection(id)}
           >
-            {audioDevices.map((device) => (
-              <option key={device.deviceId} value={device.deviceId}>
-                {device.label || `Microphone ${device.deviceId.slice(0, 8)}`}
-              </option>
-            ))}
-          </select>
-        </div>
-      </section>
-
-      <section className="settings-card">
-        <h3>Transcription</h3>
-        <fieldset className="choice-group">
-          <legend>Provider</legend>
-          {(
-            [
-              { value: 'local', label: 'Local', detail: 'Private, runs on this Mac with Whisper' },
-              { value: 'deepgram', label: 'Deepgram', detail: 'Cloud, fast and accurate' }
-            ] as const
-          ).map((option) => (
-            <label
-              key={option.value}
-              className={`choice-card ${transcriptionProvider === option.value ? 'selected' : ''}`}
-            >
-              <input
-                type="radio"
-                name="transcription-provider"
-                value={option.value}
-                checked={transcriptionProvider === option.value}
-                onChange={() => {
-                  setTranscriptionProvider(option.value)
-                  localStorage.setItem('transcriptionProvider', option.value)
-                }}
-              />
-              <span className="choice-card-label">{option.label}</span>
-              <span className="choice-card-detail">{option.detail}</span>
-            </label>
-          ))}
-        </fieldset>
-
-        {transcriptionProvider === 'local' && (
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="settings-content">
+        <section
+          className="settings-card"
+          id="settings-profile"
+          hidden={activeSection !== 'profile'}
+        >
+          <h3>Profile</h3>
           <div className="field">
-            <label htmlFor="whisper-model">Model</label>
-            <div className="inline-control">
-              <select
-                id="whisper-model"
-                value={whisperModel}
-                onChange={(e) => {
-                  const value = e.target.value as WhisperModelName
-                  setWhisperModel(value)
-                  localStorage.setItem('whisperModel', value)
-                }}
-              >
-                <option value="tiny.en">tiny.en (75 MB)</option>
-                <option value="base.en">base.en (142 MB)</option>
-                <option value="small.en">small.en (466 MB) — recommended</option>
-                <option value="medium.en">medium.en (1.5 GB)</option>
-              </select>
-              <div className="whisper-status">
-                {whisperStatus === 'ready' && <span className="pill pill-success">Ready</span>}
-                {whisperStatus === 'not-downloaded' && (
-                  <button
-                    type="button"
-                    className="secondary-button"
-                    onClick={handleDownloadWhisperModel}
-                  >
-                    Download
-                  </button>
-                )}
-                {whisperStatus === 'downloading' && (
-                  <span className="download-progress">
-                    <span
-                      className="download-progress-bar"
-                      style={{ width: `${whisperDownloadPct ?? 0}%` }}
-                    />
-                    <span className="download-progress-label">
-                      Downloading {whisperDownloadPct !== null ? `${whisperDownloadPct}%` : ''}
-                    </span>
-                  </span>
-                )}
-              </div>
-            </div>
-            <div role="alert">{whisperError && <p className="error">{whisperError}</p>}</div>
-          </div>
-        )}
-
-        {transcriptionProvider === 'deepgram' && (
-          <div className="field">
-            <label htmlFor="deepgram-key">Deepgram API Key</label>
+            <label htmlFor="display-name">Display Name</label>
             <input
-              id="deepgram-key"
-              type="password"
-              value={deepgramKey}
-              onChange={(e) => {
-                setDeepgramKey(e.target.value)
-                localStorage.setItem('deepgramApiKey', e.target.value)
-              }}
-              placeholder="Enter Deepgram API key"
-            />
-          </div>
-        )}
-      </section>
-
-      <section className="settings-card">
-        <h3>AI Provider</h3>
-        <p className="settings-hint">Used for generating notes and for Ask.</p>
-        <div className="field">
-          <label htmlFor="notes-provider">Provider</label>
-          <select
-            id="notes-provider"
-            value={notesProvider}
-            onChange={(e) => {
-              const value = e.target.value as AiProvider
-              setNotesProvider(value)
-              localStorage.setItem('notesProvider', value)
-            }}
-          >
-            {PROVIDER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {notesProvider === 'ollama' && (
-          <div className="field">
-            <label htmlFor="ollama-url">Ollama URL</label>
-            <input
-              id="ollama-url"
+              id="display-name"
               type="text"
-              value={providerFields.ollamaUrl}
-              onChange={(e) => updateProviderField('ollamaUrl', e.target.value)}
-              placeholder="http://localhost:11434"
+              value={displayName}
+              onChange={(e) => handleNameChange(e.target.value)}
+              placeholder="Your name"
             />
+            <p className="settings-hint">Labels your voice in transcripts.</p>
           </div>
-        )}
+        </section>
 
-        {notesProvider === 'custom' && (
+        <section className="settings-card" id="settings-audio" hidden={activeSection !== 'audio'}>
+          <h3>Audio</h3>
           <div className="field">
-            <label htmlFor="custom-base-url">Base URL</label>
-            <input
-              id="custom-base-url"
-              type="text"
-              value={providerFields.customBaseUrl}
-              onChange={(e) => updateProviderField('customBaseUrl', e.target.value)}
-              placeholder="https://api.example.com/v1"
-            />
-          </div>
-        )}
-
-        {needsKey && (
-          <div className="field">
-            <label htmlFor="ai-api-key">API Key</label>
-            <input
-              id="ai-api-key"
-              type="password"
-              value={activeApiKey}
-              onChange={(e) => updateProviderField(`${notesProvider}ApiKey`, e.target.value)}
-              placeholder="Enter API key"
-            />
-          </div>
-        )}
-
-        <div className="field">
-          <label htmlFor={`${notesProvider}-model`}>Model</label>
-          {availableModels.length > 0 ? (
+            <label htmlFor="audio-device">Microphone</label>
             <select
-              id={`${notesProvider}-model`}
-              value={providerFields[`${notesProvider}Model`]}
-              onChange={(e) => updateProviderField(`${notesProvider}Model`, e.target.value)}
+              id="audio-device"
+              value={selectedDevice}
+              onChange={(e) => handleDeviceChange(e.target.value)}
             >
-              {/* Keep the saved value selectable even if the fetched list lacks it. */}
-              {!availableModels.includes(providerFields[`${notesProvider}Model`]) && (
-                <option value={providerFields[`${notesProvider}Model`]}>
-                  {providerFields[`${notesProvider}Model`] || 'Default'}
-                </option>
-              )}
-              {availableModels.map((model) => (
-                <option key={model} value={model}>
-                  {model}
+              {audioDevices.map((device) => (
+                <option key={device.deviceId} value={device.deviceId}>
+                  {device.label || `Microphone ${device.deviceId.slice(0, 8)}`}
                 </option>
               ))}
             </select>
-          ) : (
-            <input
-              id={`${notesProvider}-model`}
-              type="text"
-              value={providerFields[`${notesProvider}Model`]}
-              onChange={(e) => updateProviderField(`${notesProvider}Model`, e.target.value)}
-              placeholder="Model name"
-            />
-          )}
-          <div role="status">
-            {modelStatus === 'loading' && <p className="settings-hint">Loading models…</p>}
-            {modelStatus === 'error' && (
-              <p className="settings-hint" style={{ color: 'var(--color-danger)' }}>
-                Could not load models. Check your connection and settings, or type a model name.
-              </p>
-            )}
-            {modelStatus === 'idle' && availableModels.length === 0 && (
-              <p className="settings-hint">
-                {needsKey && !activeApiKey
-                  ? 'Enter an API key to load available models.'
-                  : needsUrl && !activeBaseUrl
-                    ? 'Enter a base URL to load available models.'
-                    : 'No models listed. Type a model name.'}
-              </p>
-            )}
           </div>
-          {notesProvider === 'ollama' && (
-            <p className="settings-hint">
-              Long meetings need a larger context length — raise it in Ollama’s settings.
-            </p>
+        </section>
+
+        <section
+          className="settings-card"
+          id="settings-transcription"
+          hidden={activeSection !== 'transcription'}
+        >
+          <h3>Transcription</h3>
+          <fieldset className="choice-group">
+            <legend>Provider</legend>
+            {(
+              [
+                {
+                  value: 'local',
+                  label: 'Local',
+                  detail: 'Private, runs on this Mac with Whisper'
+                },
+                { value: 'deepgram', label: 'Deepgram', detail: 'Cloud, fast and accurate' }
+              ] as const
+            ).map((option) => (
+              <label
+                key={option.value}
+                className={`choice-card ${transcriptionProvider === option.value ? 'selected' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="transcription-provider"
+                  value={option.value}
+                  checked={transcriptionProvider === option.value}
+                  onChange={() => {
+                    setTranscriptionProvider(option.value)
+                    localStorage.setItem('transcriptionProvider', option.value)
+                  }}
+                />
+                <span className="choice-card-label">{option.label}</span>
+                <span className="choice-card-detail">{option.detail}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          {transcriptionProvider === 'local' && (
+            <div className="field">
+              <label htmlFor="whisper-model">Model</label>
+              <div className="inline-control">
+                <select
+                  id="whisper-model"
+                  value={whisperModel}
+                  onChange={(e) => {
+                    const value = e.target.value as WhisperModelName
+                    setWhisperModel(value)
+                    localStorage.setItem('whisperModel', value)
+                  }}
+                >
+                  <option value="tiny.en">tiny.en (75 MB)</option>
+                  <option value="base.en">base.en (142 MB)</option>
+                  <option value="small.en">small.en (466 MB) — recommended</option>
+                  <option value="medium.en">medium.en (1.5 GB)</option>
+                </select>
+                <div className="whisper-status">
+                  {whisperStatus === 'ready' && <span className="pill pill-success">Ready</span>}
+                  {whisperStatus === 'not-downloaded' && (
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      onClick={handleDownloadWhisperModel}
+                    >
+                      Download
+                    </button>
+                  )}
+                  {whisperStatus === 'downloading' && (
+                    <span className="download-progress">
+                      <span
+                        className="download-progress-bar"
+                        style={{ width: `${whisperDownloadPct ?? 0}%` }}
+                      />
+                      <span className="download-progress-label">
+                        Downloading {whisperDownloadPct !== null ? `${whisperDownloadPct}%` : ''}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div role="alert">{whisperError && <p className="error">{whisperError}</p>}</div>
+            </div>
           )}
-        </div>
-      </section>
 
-      <TemplateEditor />
-
-      <section className="settings-card">
-        <h3>Tags</h3>
-        <div className="tags-settings-list">
-          {tags.map((tag) => (
-            <div key={tag.id} className="tag-setting-row">
-              <span className="tag-dot-large" style={{ background: tag.color }} />
+          {transcriptionProvider === 'deepgram' && (
+            <div className="field">
+              <label htmlFor="deepgram-key">Deepgram API Key</label>
               <input
-                type="text"
-                aria-label={`Name for ${tag.id} tag`}
-                value={tag.name}
-                onChange={(e) => handleTagRename(tag.id, e.target.value)}
+                id="deepgram-key"
+                type="password"
+                value={deepgramKey}
+                onChange={(e) => {
+                  setDeepgramKey(e.target.value)
+                  localStorage.setItem('deepgramApiKey', e.target.value)
+                }}
+                placeholder="Enter Deepgram API key"
               />
             </div>
-          ))}
-        </div>
-      </section>
+          )}
+        </section>
 
-      <section className="settings-card">
-        <h3>Storage</h3>
-        <div className="field">
-          <label htmlFor="meetings-folder">Meetings Folder</label>
-          <div className="storage-picker">
-            <input id="meetings-folder" type="text" value={storagePath} readOnly />
-            <button type="button" onClick={handlePickFolder}>
-              Browse
-            </button>
+        <section className="settings-card" id="settings-ai" hidden={activeSection !== 'ai'}>
+          <h3>AI Provider</h3>
+          <p className="settings-hint">Used for generating notes and for Ask.</p>
+          <div className="field">
+            <label htmlFor="notes-provider">Provider</label>
+            <select
+              id="notes-provider"
+              value={notesProvider}
+              onChange={(e) => {
+                const value = e.target.value as AiProvider
+                setNotesProvider(value)
+                localStorage.setItem('notesProvider', value)
+              }}
+            >
+              {PROVIDER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </div>
-          <p className="setup-hint">Meeting transcripts and notes are saved here.</p>
-        </div>
-      </section>
 
-      <section className="settings-card">
-        <h3>Meeting detection</h3>
-        <label className="toggle-row">
-          <input
-            type="checkbox"
-            checked={detectZoomMeetings}
-            onChange={(e) => handleToggleDetectZoom(e.target.checked)}
-          />
-          Detect Zoom meetings
-        </label>
-        <p className="settings-hint">
-          Shows a notification when a Zoom call starts. Nothing records until you click it.
-        </p>
-      </section>
-
-      <section className="settings-card">
-        <h3>Updates</h3>
-        <div className="updates-row">
-          <span>Current version</span>
-          <span className="updates-value">{appVersion || '—'}</span>
-        </div>
-
-        <div className="updates-status-row">
-          <div>
-            <div className="updates-status-label">Status</div>
-            <div className="updates-status-value">
-              {updateStatus.kind === 'idle' && 'Not checked yet'}
-              {updateStatus.kind === 'checking' && 'Checking…'}
-              {updateStatus.kind === 'up-to-date' && '✓ Up to date'}
-              {updateStatus.kind === 'available' && (
-                <>
-                  Version {updateStatus.info.version} is available. Run{' '}
-                  <code>git pull &amp;&amp; npm run build:mac</code> to update.
-                  <div className="updates-inline-actions">
-                    <button className="update-banner-primary" onClick={handleViewOnGitHub}>
-                      View on GitHub
-                    </button>
-                  </div>
-                </>
-              )}
-              {updateStatus.kind === 'error' && 'Check failed. Try again later.'}
-              {updateStatus.kind === 'disabled' && 'Update checking disabled in development'}
+          {notesProvider === 'ollama' && (
+            <div className="field">
+              <label htmlFor="ollama-url">Ollama URL</label>
+              <input
+                id="ollama-url"
+                type="text"
+                value={providerFields.ollamaUrl}
+                onChange={(e) => updateProviderField('ollamaUrl', e.target.value)}
+                placeholder="http://localhost:11434"
+              />
             </div>
-            {updateStatus.kind !== 'idle' &&
-              updateStatus.kind !== 'disabled' &&
-              updateStatus.kind !== 'error' && (
+          )}
+
+          {notesProvider === 'custom' && (
+            <div className="field">
+              <label htmlFor="custom-base-url">Base URL</label>
+              <input
+                id="custom-base-url"
+                type="text"
+                value={providerFields.customBaseUrl}
+                onChange={(e) => updateProviderField('customBaseUrl', e.target.value)}
+                placeholder="https://api.example.com/v1"
+              />
+            </div>
+          )}
+
+          {needsKey && (
+            <div className="field">
+              <label htmlFor="ai-api-key">API Key</label>
+              <input
+                id="ai-api-key"
+                type="password"
+                value={activeApiKey}
+                onChange={(e) => updateProviderField(`${notesProvider}ApiKey`, e.target.value)}
+                placeholder="Enter API key"
+              />
+            </div>
+          )}
+
+          <div className="field">
+            <label htmlFor={`${notesProvider}-model`}>Model</label>
+            {availableModels.length > 0 ? (
+              <select
+                id={`${notesProvider}-model`}
+                value={providerFields[`${notesProvider}Model`]}
+                onChange={(e) => updateProviderField(`${notesProvider}Model`, e.target.value)}
+              >
+                {/* Keep the saved value selectable even if the fetched list lacks it. */}
+                {!availableModels.includes(providerFields[`${notesProvider}Model`]) && (
+                  <option value={providerFields[`${notesProvider}Model`]}>
+                    {providerFields[`${notesProvider}Model`] || 'Default'}
+                  </option>
+                )}
+                {availableModels.map((model) => (
+                  <option key={model} value={model}>
+                    {model}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id={`${notesProvider}-model`}
+                type="text"
+                value={providerFields[`${notesProvider}Model`]}
+                onChange={(e) => updateProviderField(`${notesProvider}Model`, e.target.value)}
+                placeholder="Model name"
+              />
+            )}
+            <div role="status">
+              {modelStatus === 'loading' && <p className="settings-hint">Loading models…</p>}
+              {modelStatus === 'error' && (
+                <p className="settings-hint" style={{ color: 'var(--color-danger)' }}>
+                  Could not load models. Check your connection and settings, or type a model name.
+                </p>
+              )}
+              {modelStatus === 'idle' && availableModels.length === 0 && (
                 <p className="settings-hint">
-                  Last checked:{' '}
+                  {needsKey && !activeApiKey
+                    ? 'Enter an API key to load available models.'
+                    : needsUrl && !activeBaseUrl
+                      ? 'Enter a base URL to load available models.'
+                      : 'No models listed. Type a model name.'}
+                </p>
+              )}
+            </div>
+            {notesProvider === 'ollama' && (
+              <p className="settings-hint">
+                Long meetings need a larger context length — raise it in Ollama’s settings.
+              </p>
+            )}
+          </div>
+        </section>
+
+        <TemplateEditor />
+
+        <section className="settings-card" id="settings-tags" hidden={activeSection !== 'tags'}>
+          <h3>Tags</h3>
+          <div className="tags-settings-list">
+            {tags.map((tag) => (
+              <div key={tag.id} className="tag-setting-row">
+                <span className="tag-dot-large" style={{ background: tag.color }} />
+                <input
+                  type="text"
+                  aria-label={`Name for ${tag.id} tag`}
+                  value={tag.name}
+                  onChange={(e) => handleTagRename(tag.id, e.target.value)}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="settings-card"
+          id="settings-storage"
+          hidden={activeSection !== 'storage'}
+        >
+          <h3>Storage</h3>
+          <div className="field">
+            <label htmlFor="meetings-folder">Meetings Folder</label>
+            <div className="storage-picker">
+              <input id="meetings-folder" type="text" value={storagePath} readOnly />
+              <button type="button" onClick={handlePickFolder}>
+                Browse
+              </button>
+            </div>
+            <p className="setup-hint">Meeting transcripts and notes are saved here.</p>
+          </div>
+        </section>
+
+        <section
+          className="settings-card"
+          id="settings-detection"
+          hidden={activeSection !== 'detection'}
+        >
+          <h3>Meeting detection</h3>
+          <label className="toggle-row">
+            <input
+              type="checkbox"
+              checked={detectZoomMeetings}
+              onChange={(e) => handleToggleDetectZoom(e.target.checked)}
+            />
+            Detect Zoom meetings
+          </label>
+          <p className="settings-hint">
+            Shows a notification when a Zoom call starts. Nothing records until you click it.
+          </p>
+        </section>
+
+        <section
+          className="settings-card"
+          id="settings-updates"
+          hidden={activeSection !== 'updates'}
+        >
+          <h3>Updates</h3>
+          <div className="updates-row">
+            <span>Current version</span>
+            <span className="updates-value">{appVersion || '—'}</span>
+          </div>
+
+          <div className="updates-status-row">
+            <div>
+              <div className="updates-status-label">Status</div>
+              <div className="updates-status-value">
+                {updateStatus.kind === 'idle' && 'Not checked yet'}
+                {updateStatus.kind === 'checking' && 'Checking…'}
+                {updateStatus.kind === 'up-to-date' && '✓ Up to date'}
+                {updateStatus.kind === 'available' && (
+                  <>
+                    Version {updateStatus.info.version} is available. Run{' '}
+                    <code>git pull &amp;&amp; npm run build:mac</code> to update.
+                    <div className="updates-inline-actions">
+                      <button className="update-banner-primary" onClick={handleViewOnGitHub}>
+                        View on GitHub
+                      </button>
+                    </div>
+                  </>
+                )}
+                {updateStatus.kind === 'error' && 'Check failed. Try again later.'}
+                {updateStatus.kind === 'disabled' && 'Update checking disabled in development'}
+              </div>
+              {updateStatus.kind !== 'idle' &&
+                updateStatus.kind !== 'disabled' &&
+                updateStatus.kind !== 'error' && (
+                  <p className="settings-hint">
+                    Last checked:{' '}
+                    {'checkedAt' in updateStatus ? formatRelativeTime(updateStatus.checkedAt) : '—'}
+                  </p>
+                )}
+              {updateStatus.kind === 'error' && (
+                <p className="settings-hint">
+                  Last attempt:{' '}
                   {'checkedAt' in updateStatus ? formatRelativeTime(updateStatus.checkedAt) : '—'}
                 </p>
               )}
-            {updateStatus.kind === 'error' && (
-              <p className="settings-hint">
-                Last attempt:{' '}
-                {'checkedAt' in updateStatus ? formatRelativeTime(updateStatus.checkedAt) : '—'}
-              </p>
-            )}
+            </div>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={handleCheckForUpdates}
+              disabled={isCheckingNow || isUpdatesDisabled}
+            >
+              Check for Updates
+            </button>
           </div>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={handleCheckForUpdates}
-            disabled={isCheckingNow || isUpdatesDisabled}
-          >
-            Check for Updates
-          </button>
-        </div>
 
-        <label className="toggle-row">
-          <input
-            type="checkbox"
-            checked={autoCheckUpdates}
-            onChange={(e) => handleToggleAutoCheck(e.target.checked)}
-          />
-          Automatically check for updates
-        </label>
-      </section>
+          <label className="toggle-row">
+            <input
+              type="checkbox"
+              checked={autoCheckUpdates}
+              onChange={(e) => handleToggleAutoCheck(e.target.checked)}
+            />
+            Automatically check for updates
+          </label>
+        </section>
 
-      <section className="settings-card settings-card-danger">
-        <h3>Reset</h3>
-        <p className="settings-hint">
-          Re-run the welcome setup, or clear every preference and API key.
-        </p>
-        <div className="button-row">
-          <button className="secondary-button" onClick={onRerunOnboarding}>
-            Re-run Onboarding
-          </button>
-          <button
-            className="danger-button"
-            onClick={async () => {
-              const confirmed = await window.mintAPI.confirm({
-                message: 'Reset all settings?',
-                detail:
-                  'Your API keys and preferences will be cleared. Meetings stay in your folder.',
-                confirmLabel: 'Reset All Settings'
-              })
-              if (confirmed) onResetApp()
-            }}
-          >
-            Reset All Settings
-          </button>
-        </div>
-      </section>
+        <section
+          className="settings-card settings-card-danger"
+          id="settings-reset"
+          hidden={activeSection !== 'reset'}
+        >
+          <h3>Reset</h3>
+          <p className="settings-hint">
+            Re-run the welcome setup, or clear every preference and API key.
+          </p>
+          <div className="button-row">
+            <button className="secondary-button" onClick={onRerunOnboarding}>
+              Re-run Onboarding
+            </button>
+            <button
+              className="danger-button"
+              onClick={async () => {
+                const confirmed = await window.mintAPI.confirm({
+                  message: 'Reset all settings?',
+                  detail:
+                    'Your API keys and preferences will be cleared. Meetings stay in your folder.',
+                  confirmLabel: 'Reset All Settings'
+                })
+                if (confirmed) onResetApp()
+              }}
+            >
+              Reset All Settings
+            </button>
+          </div>
+        </section>
+      </div>
     </div>
   )
 }

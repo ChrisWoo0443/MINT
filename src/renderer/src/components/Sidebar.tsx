@@ -3,7 +3,7 @@ import { BrandMark } from './BrandMark'
 import type { Library } from '../lib/use-library'
 import { useRecordingClock } from '../lib/recording-clock'
 
-type SidebarView = 'meetings' | 'ask' | 'settings'
+type SidebarView = 'meetings' | 'ask'
 
 const FOLDER_MENU_WIDTH = 170
 
@@ -14,6 +14,8 @@ interface SidebarProps {
   isRecording: boolean
   recordingStartedAt: number | null
   onNavigate: (view: SidebarView) => void
+  settingsOpen: boolean
+  onOpenSettings: () => void
   onSelectSection: (sectionId: string | null) => void
   onDeleteSection: (sectionId: string) => void
   renamingSectionId: string | null
@@ -27,6 +29,8 @@ export function Sidebar({
   isRecording,
   recordingStartedAt,
   onNavigate,
+  settingsOpen,
+  onOpenSettings,
   onSelectSection,
   onDeleteSection,
   renamingSectionId,
@@ -273,11 +277,11 @@ export function Sidebar({
         </span>
         <span className="sidebar-user">{displayName}</span>
         <button
-          className={`sidebar-settings${view === 'settings' ? ' active' : ''}`}
+          className={`sidebar-settings${settingsOpen ? ' active' : ''}`}
           aria-label="Settings"
           title="Settings (⌘3)"
-          aria-current={view === 'settings' ? 'page' : undefined}
-          onClick={() => onNavigate('settings')}
+          aria-haspopup="dialog"
+          onClick={onOpenSettings}
         ></button>
       </div>
     </nav>
