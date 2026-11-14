@@ -171,11 +171,17 @@ export interface MenuChoiceItem {
   name: string
   selected: boolean
 }
+export interface MenuPosition {
+  x: number
+  y: number
+}
 export interface MeetingMenuArgs {
   meetingId: string
   tags: MenuChoiceItem[]
   sections: MenuChoiceItem[]
+  position?: MenuPosition
 }
+export type ChatMenuAction = 'rename' | 'delete'
 export type MeetingMenuAction =
   | { type: 'open' }
   | { type: 'rename' }
@@ -187,6 +193,7 @@ export type MeetingMenuAction =
 export interface MintAPI {
   menus: {
     showMeetingMenu: (args: MeetingMenuArgs) => Promise<MeetingMenuAction | null>
+    showChatMenu: (args: { position?: MenuPosition }) => Promise<ChatMenuAction | null>
     onCommand: (callback: (command: MenuCommand) => void) => () => void
   }
   startRecording: (args: StartRecordingArgs) => Promise<string>

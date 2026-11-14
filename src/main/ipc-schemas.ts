@@ -16,11 +16,18 @@ const MenuChoiceItemSchema = z.object({
   name: z.string().max(200),
   selected: z.boolean()
 })
+// Where a menu opened from a ⋯ button appears, in window pixels; right-clicks omit it.
+const MenuPositionSchema = z.object({
+  x: z.number().int().min(0).max(100_000),
+  y: z.number().int().min(0).max(100_000)
+})
 export const MeetingMenuArgsSchema = z.object({
   meetingId: MeetingIdSchema,
   tags: z.array(MenuChoiceItemSchema).max(1000),
-  sections: z.array(MenuChoiceItemSchema).max(1000)
+  sections: z.array(MenuChoiceItemSchema).max(1000),
+  position: MenuPositionSchema.optional()
 })
+export const ChatMenuArgsSchema = z.object({ position: MenuPositionSchema.optional() })
 export const StoragePathSchema = z.string().min(1).max(MAX_PATH_LEN)
 export const ShellPathSchema = z.string().min(1).max(MAX_PATH_LEN)
 export const MeetingTitleSchema = z.string().min(1).max(MAX_NAME_LEN)

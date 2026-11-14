@@ -384,6 +384,28 @@ describe('component markup', () => {
     expect(markup).not.toContain('tag-label')
   })
 
+  it('MeetingCard has a ⋯ options button when it has a menu', async () => {
+    const { MeetingCard } = await import('../src/renderer/src/components/MeetingCard')
+    const withMenu = render(MeetingCard, { ...cardProps(), onOptions: () => {} })
+    expect(withMenu).toMatch(
+      /<button type="button" class="meeting-card-options" aria-label="Meeting options: [^"]+" aria-haspopup="menu"/
+    )
+    expect(render(MeetingCard, cardProps())).not.toContain('meeting-card-options')
+  })
+
+  it('Ask chats use a ⋯ menu and right-click instead of separate rename and delete icons', () => {
+    const askSource = readFileSync(
+      join(__dirname, '../src/renderer/src/components/AskPage.tsx'),
+      'utf8'
+    )
+    expect(askSource).toContain('className="ask-chat-options"')
+    expect(askSource).toContain('aria-haspopup="menu"')
+    expect(askSource).toContain('onContextMenu')
+    expect(askSource).toContain('showChatMenu')
+    expect(askSource).not.toContain('ask-chat-rename"')
+    expect(askSource).not.toContain('ask-chat-delete')
+  })
+
   it('MeetingCard shows only the time under Today and names problems', async () => {
     const { MeetingCard } = await import('../src/renderer/src/components/MeetingCard')
     const time = new Date(sampleMeeting.startedAt).toLocaleTimeString(undefined, {

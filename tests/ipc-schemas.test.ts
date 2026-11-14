@@ -13,7 +13,8 @@ import {
   SetMeetingTagsArgsSchema,
   ConfirmDialogArgsSchema,
   MeetingMenuArgsSchema,
-  RenameChatArgsSchema
+  RenameChatArgsSchema,
+  ChatMenuArgsSchema
 } from '../src/main/ipc-schemas'
 
 describe('MeetingIdSchema', () => {
@@ -305,6 +306,23 @@ describe('MeetingMenuArgsSchema', () => {
 
   it('rejects an invalid meetingId', () => {
     expect(() => MeetingMenuArgsSchema.parse({ ...valid, meetingId: '../x' })).toThrow()
+  })
+
+  it('accepts an optional whole-pixel position for menus opened from a button', () => {
+    const placed = { ...valid, position: { x: 240, y: 118 } }
+    expect(MeetingMenuArgsSchema.parse(placed)).toEqual(placed)
+    expect(() => MeetingMenuArgsSchema.parse({ ...valid, position: { x: -1, y: 4 } })).toThrow()
+    expect(() => MeetingMenuArgsSchema.parse({ ...valid, position: { x: 1.5, y: 4 } })).toThrow()
+  })
+})
+
+describe('ChatMenuArgsSchema', () => {
+  it('accepts no position or a whole-pixel one', () => {
+    expect(ChatMenuArgsSchema.parse({})).toEqual({})
+    expect(ChatMenuArgsSchema.parse({ position: { x: 10, y: 20 } })).toEqual({
+      position: { x: 10, y: 20 }
+    })
+    expect(() => ChatMenuArgsSchema.parse({ position: { x: 'a', y: 20 } })).toThrow()
   })
 })
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AskChat } from '../../../shared/api-types'
+import type { AskChat, MenuPosition } from '../../../shared/api-types'
 import { getAiConfig } from '../lib/ai-config'
 import { dateGroupOf, meetingWhen } from '../lib/meeting-groups'
 import { AskAnswer } from './AskAnswer'
@@ -106,6 +106,12 @@ export function AskPage({
     }
   }
 
+  const openChatMenu = async (chat: AskChat, position?: MenuPosition): Promise<void> => {
+    const action = await window.mintAPI.menus.showChatMenu(position ? { position } : {})
+    if (action === 'rename') startRename(chat)
+    if (action === 'delete') await deleteChat(chat)
+  }
+
   const startRename = (chat: AskChat): void => {
     setRenameValue(chat.title)
     setRenamingChatId(chat.id)
@@ -172,7 +178,15 @@ export function AskPage({
             <h3 className="ask-chat-group-heading">{group.label}</h3>
             <ul>
               {group.chats.map((chat) => (
-                <li key={chat.id} className={chat.id === activeChatId ? 'active' : ''}>
+                <li
+                  key={chat.id}
+                  className={chat.id === activeChatId ? 'active' : ''}
+                  onContextMenu={(event) => {
+                    if (renamingChatId === chat.id) return
+                    event.preventDefault()
+                    void openChatMenu(chat)
+                  }}
+                >
                   {renamingChatId === chat.id ? (
                     <input
                       className="ask-chat-rename-input"
@@ -204,18 +218,19 @@ export function AskPage({
                       </button>
                       <button
                         type="button"
-                        className="ask-chat-rename"
-                        aria-label={`Rename chat ${chat.title}`}
-                        title="Rename"
-                        onClick={() => startRename(chat)}
-                      />
-                      <button
-                        type="button"
-                        className="ask-chat-delete"
-                        aria-label={`Delete chat ${chat.title}`}
-                        onClick={() => deleteChat(chat)}
+                        className="ask-chat-options"
+                        aria-label={`Chat options: ${chat.title}`}
+                        aria-haspopup="menu"
+                        title="More options"
+                        onClick={(event) => {
+                          const rect = event.currentTarget.getBoundingClientRect()
+                          void openChatMenu(chat, {
+                            x: Math.round(rect.left),
+                            y: Math.round(rect.bottom + 4)
+                          })
+                        }}
                       >
-                        ✕
+                        ⋯
                       </button>
                     </>
                   )}

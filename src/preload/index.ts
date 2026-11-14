@@ -4,6 +4,7 @@ import type {
   AiConfig,
   AudioLevel,
   MeetingMenuArgs,
+  MenuPosition,
   MenuCommand,
   MintAPI,
   NoteTemplate,
@@ -27,6 +28,7 @@ const localAudioLevelListeners = new Set<(level: AudioLevel) => void>()
 const mintAPI: MintAPI = {
   menus: {
     showMeetingMenu: (args: MeetingMenuArgs) => ipcRenderer.invoke('menu:meeting', args),
+    showChatMenu: (args: { position?: MenuPosition }) => ipcRenderer.invoke('menu:chat', args),
     onCommand: (callback: (command: MenuCommand) => void) => {
       const listener = (_event: Electron.IpcRendererEvent, command: MenuCommand): void => {
         callback(command)

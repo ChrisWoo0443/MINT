@@ -29,7 +29,7 @@ import {
   meetingMenuArgs,
   type RenameRequest
 } from './lib/shortcuts'
-import type { MeetingMenuAction, MenuCommand } from '../../shared/api-types'
+import type { MeetingMenuAction, MenuCommand, MenuPosition } from '../../shared/api-types'
 import type { AskChat } from '../../shared/api-types'
 
 type View = 'meetings' | 'ask'
@@ -304,18 +304,19 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
     else if (canRecord) void startRecording(`Meeting — ${new Date().toLocaleString()}`)
   }
 
-  const showMeetingMenu = async (meetingId: string): Promise<void> => {
+  const showMeetingMenu = async (meetingId: string, position?: MenuPosition): Promise<void> => {
     const meeting = library.meetings.find((candidate) => candidate.id === meetingId)
     if (!meeting) return
-    const action: MeetingMenuAction | null = await window.mintAPI.menus.showMeetingMenu(
-      meetingMenuArgs(
+    const action: MeetingMenuAction | null = await window.mintAPI.menus.showMeetingMenu({
+      ...meetingMenuArgs(
         meetingId,
         meeting.tags ?? [],
         library.tags,
         library.customSections,
         library.sectionAssignments
-      )
-    )
+      ),
+      ...(position && { position })
+    })
     if (!action) return
     switch (action.type) {
       case 'open':
@@ -536,8 +537,8 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
             asking={asking}
             askError={askError}
             onSelectMeeting={selectMeeting}
-            onMeetingContextMenu={(meetingId) =>
-              showMeetingMenu(meetingId).catch((error) =>
+            onMeetingContextMenu={(meetingId, position) =>
+              showMeetingMenu(meetingId, position).catch((error) =>
                 console.error('Meeting menu failed:', error)
               )
             }

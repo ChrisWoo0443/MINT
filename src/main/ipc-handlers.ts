@@ -43,9 +43,10 @@ import type { TranscriptionService } from './services/transcription'
 import { UpdateCheckerService, type UpdateStatus } from './services/update-checker'
 import type { AskChat, AskSource, TranscriptionDegradedEvent } from '../shared/api-types'
 import { z } from 'zod'
-import { meetingMenuTemplate, popupForChoice } from './menus'
+import { chatMenuTemplate, meetingMenuTemplate, popupForChoice } from './menus'
 import {
   MeetingMenuArgsSchema,
+  ChatMenuArgsSchema,
   MeetingIdSchema,
   StoragePathSchema,
   ShellPathSchema,
@@ -593,17 +594,28 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
 
   // --- Menu handlers ---
 
-  const popupOnMainWindow = (
-    template: Parameters<typeof Menu.buildFromTemplate>[0],
-    onClosed: () => void
-  ): void => {
-    if (mainWindow.isDestroyed()) return onClosed()
-    Menu.buildFromTemplate(template).popup({ window: mainWindow, callback: onClosed })
-  }
+  // Without a position the menu opens at the pointer, which is right for right-clicks.
+  const popupOnMainWindow =
+    (position?: { x: number; y: number }) =>
+    (template: Parameters<typeof Menu.buildFromTemplate>[0], onClosed: () => void): void => {
+      if (mainWindow.isDestroyed()) return onClosed()
+      Menu.buildFromTemplate(template).popup({
+        window: mainWindow,
+        ...position,
+        callback: onClosed
+      })
+    }
 
   ipcMain.handle('menu:meeting', (_event, args: unknown) => {
     const parsed = MeetingMenuArgsSchema.parse(args)
-    return popupForChoice(popupOnMainWindow, (choose) => meetingMenuTemplate(parsed, choose))
+    return popupForChoice(popupOnMainWindow(parsed.position), (choose) =>
+      meetingMenuTemplate(parsed, choose)
+    )
+  })
+
+  ipcMain.handle('menu:chat', (_event, args: unknown) => {
+    const { position } = ChatMenuArgsSchema.parse(args)
+    return popupForChoice(popupOnMainWindow(position), chatMenuTemplate)
   })
 
   // --- Shell handlers ---

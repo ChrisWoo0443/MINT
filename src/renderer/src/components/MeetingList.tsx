@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { MeetingCard } from './MeetingCard'
 import { groupMeetings, visibleMeetingIds } from '../lib/meeting-groups'
 import type { Library, LibraryMeeting } from '../lib/use-library'
+import type { MenuPosition } from '../../../shared/api-types'
 
 export interface MeetingListProps {
   library: Library
@@ -15,7 +16,7 @@ export interface MeetingListProps {
   asking: boolean
   askError: string | null
   onSelectMeeting: (meetingId: string, searchQuery?: string) => void
-  onMeetingContextMenu?: (meetingId: string) => void
+  onMeetingContextMenu?: (meetingId: string, position?: MenuPosition) => void
   searchInputRef?: React.Ref<HTMLInputElement>
   onVisibleIdsChange?: (meetingIds: string[]) => void
 }
@@ -110,6 +111,9 @@ export function MeetingList({
               onMeetingContextMenu(meeting.id)
             }
           : undefined
+      }
+      onOptions={
+        onMeetingContextMenu ? (position) => onMeetingContextMenu(meeting.id, position) : undefined
       }
     />
   )

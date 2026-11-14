@@ -64,7 +64,6 @@
   --icon-search: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><circle cx='7' cy='7' r='4.5'/><path d='m10.5 10.5 3 3'/></svg>");
   --icon-clear: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><path d='m4.5 4.5 7 7M11.5 4.5l-7 7'/></svg>");
   --icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 6.25 8 9.75l3.5-3.5'/></svg>");
-  --icon-pencil: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M10.5 2.5l3 3L5 14H2v-3z'/></svg>");
   --icon-close: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><path d='M4 4l8 8M12 4l-8 8'/></svg>");
   --icon-arrow-up: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M8 13V3.5M4 7.5l4-4 4 4'/></svg>");
   /* Mid gray reads on both light and dark inputs. */
@@ -269,7 +268,6 @@ button:where(:disabled) {
 .delete-button,
 .ask-new-chat,
 .ask-chat-title,
-.ask-chat-delete,
 .ask-suggestion,
 .ask-source,
 .ask-copy {
@@ -1154,6 +1152,37 @@ legend {
   gap: 3px;
 }
 
+/* The ⋯ shares the tag dots' cell and takes their place on hover or keyboard focus. */
+.meeting-card-options {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  justify-self: end;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--color-text-tertiary);
+  background: transparent;
+  opacity: 0;
+}
+
+.meeting-card-options:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-selected);
+}
+
+.meeting-card:hover .meeting-card-options,
+.meeting-card:focus-within .meeting-card-options {
+  opacity: 1;
+}
+
+.meeting-card:has(.meeting-card-options):hover .meeting-card-tags,
+.meeting-card:has(.meeting-card-options):focus-within .meeting-card-tags {
+  visibility: hidden;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -1981,7 +2010,7 @@ legend {
   display: grid;
   gap: 1px;
   width: 100%;
-  padding: 5px 50px 5px 8px;
+  padding: 5px 28px 5px 8px;
   text-align: left;
   font-weight: 400;
 }
@@ -1997,46 +2026,29 @@ legend {
   color: var(--color-text-tertiary);
 }
 
-.ask-chat-delete {
+.ask-chat-options {
   position: absolute;
   top: 50%;
   right: 4px;
-  transform: translateY(-50%);
-  padding: 3px 6px;
-  font-size: 11px;
-  color: var(--color-text-tertiary);
-  opacity: 0;
-}
-
-.ask-chat-rename {
-  position: absolute;
-  top: 50%;
-  right: 28px;
   width: 22px;
   height: 22px;
   padding: 0;
   transform: translateY(-50%);
+  font-size: 14px;
+  line-height: 1;
   color: var(--color-text-tertiary);
   background: transparent;
   opacity: 0;
 }
 
-.ask-chat-rename::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: currentColor;
-  -webkit-mask: var(--icon-pencil) center / 13px no-repeat;
-}
-
-.ask-chat-rename:hover {
+.ask-chat-options:hover {
   color: var(--color-text-primary);
+  background: var(--color-bg-hover);
 }
 
-.ask-chat-list li:hover .ask-chat-delete,
-.ask-chat-list li:hover .ask-chat-rename,
-.ask-chat-delete:focus-visible,
-.ask-chat-rename:focus-visible {
+.ask-chat-list li:hover .ask-chat-options,
+.ask-chat-list li.active .ask-chat-options,
+.ask-chat-options:focus-visible {
   opacity: 1;
 }
 

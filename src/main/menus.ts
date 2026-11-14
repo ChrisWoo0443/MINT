@@ -1,5 +1,6 @@
 import type { MenuItemConstructorOptions } from 'electron'
 import type {
+  ChatMenuAction,
   MenuChoiceItem,
   MenuCommand,
   MeetingMenuAction,
@@ -106,6 +107,16 @@ export function meetingMenuTemplate(
     },
     { type: 'separator' },
     { label: 'Delete…', click: () => choose({ type: 'delete' }) }
+  ]
+}
+
+export function chatMenuTemplate(
+  choose: (action: ChatMenuAction) => void
+): MenuItemConstructorOptions[] {
+  return [
+    { label: 'Rename', click: () => choose('rename') },
+    { type: 'separator' },
+    { label: 'Delete Chat…', click: () => choose('delete') }
   ]
 }
 

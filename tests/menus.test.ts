@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import type { MenuItemConstructorOptions } from 'electron'
-import { appMenuTemplate, meetingMenuTemplate, popupForChoice } from '../src/main/menus'
+import {
+  appMenuTemplate,
+  chatMenuTemplate,
+  meetingMenuTemplate,
+  popupForChoice
+} from '../src/main/menus'
 
 describe('menus', () => {
   it('app menu keeps the edit menu and never claims Cmd+R for reload', () => {
@@ -38,6 +43,15 @@ describe('menus', () => {
       ;(byAccel(accel).click as () => void)()
       expect(sent.at(-1)).toBe(cmd)
     }
+  })
+
+  it('chat menu offers Rename and Delete', () => {
+    const chosen: string[] = []
+    const template = chatMenuTemplate((action) => chosen.push(action))
+    const labels = template.filter((item) => item.label).map((item) => item.label)
+    expect(labels).toEqual(['Rename', 'Delete Chat…'])
+    for (const item of template) (item.click as (() => void) | undefined)?.()
+    expect(chosen).toEqual(['rename', 'delete'])
   })
 
   it('meeting menu maps clicks to actions', () => {

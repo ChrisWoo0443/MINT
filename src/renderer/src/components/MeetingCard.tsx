@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { TagDefinition } from '../../../shared/api-types'
+import type { MenuPosition, TagDefinition } from '../../../shared/api-types'
 import type { LibraryMeeting } from '../lib/use-library'
 import { formatMeetingLength, meetingWhen } from '../lib/meeting-groups'
 
@@ -19,6 +19,8 @@ export interface MeetingCardProps {
   groupKey?: string
   onClick: () => void
   onContextMenu?: (e: React.MouseEvent) => void
+  /** Opens the meeting menu from the row's ⋯ button, placed under it. */
+  onOptions?: (position: MenuPosition) => void
 }
 
 export function MeetingCard({
@@ -28,7 +30,8 @@ export function MeetingCard({
   isLive,
   groupKey = 'search',
   onClick,
-  onContextMenu
+  onContextMenu,
+  onOptions
 }: MeetingCardProps): React.JSX.Element {
   const when = [
     meetingWhen(meeting.startedAt, groupKey),
@@ -109,6 +112,23 @@ export function MeetingCard({
           ))}
           <span className="visually-hidden">{`Tags: ${tagNames}`}</span>
         </span>
+      )}
+      {onOptions && (
+        <button
+          type="button"
+          className="meeting-card-options"
+          aria-label={`Meeting options: ${meeting.title}`}
+          aria-haspopup="menu"
+          title="More options"
+          onClick={(event) => {
+            // Opening the menu shouldn't also open the meeting.
+            event.stopPropagation()
+            const rect = event.currentTarget.getBoundingClientRect()
+            onOptions({ x: Math.round(rect.left), y: Math.round(rect.bottom + 4) })
+          }}
+        >
+          ⋯
+        </button>
       )}
     </div>
   )
