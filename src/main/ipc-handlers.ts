@@ -5,6 +5,7 @@ import {
   BrowserWindow,
   dialog,
   Notification,
+  Menu,
   shell,
   webContents
 } from 'electron'
@@ -41,7 +42,9 @@ import type { TranscriptionService } from './services/transcription'
 import { UpdateCheckerService, type UpdateStatus } from './services/update-checker'
 import type { AskChat, AskSource, TranscriptionDegradedEvent } from '../shared/api-types'
 import { z } from 'zod'
+import { meetingMenuTemplate, popupForChoice } from './menus'
 import {
+  MeetingMenuArgsSchema,
   MeetingIdSchema,
   StoragePathSchema,
   ShellPathSchema,
@@ -588,6 +591,19 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
   ipcMain.handle('app:getVersion', () => app.getVersion())
 
   // --- Menu handlers ---
+
+  const popupOnMainWindow = (
+    template: Parameters<typeof Menu.buildFromTemplate>[0],
+    onClosed: () => void
+  ): void => {
+    if (mainWindow.isDestroyed()) return onClosed()
+    Menu.buildFromTemplate(template).popup({ window: mainWindow, callback: onClosed })
+  }
+
+  ipcMain.handle('menu:meeting', (_event, args: unknown) => {
+    const parsed = MeetingMenuArgsSchema.parse(args)
+    return popupForChoice(popupOnMainWindow, (choose) => meetingMenuTemplate(parsed, choose))
+  })
 
   // --- Shell handlers ---
 

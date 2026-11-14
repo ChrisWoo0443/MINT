@@ -15,7 +15,7 @@ export interface MeetingListProps {
   asking: boolean
   askError: string | null
   onSelectMeeting: (meetingId: string, searchQuery?: string) => void
-  onMeetingContextMenu?: (meetingId: string, x: number, y: number) => void
+  onMeetingContextMenu?: (meetingId: string) => void
   searchInputRef?: React.Ref<HTMLInputElement>
   onVisibleIdsChange?: (meetingIds: string[]) => void
 }
@@ -107,7 +107,7 @@ export function MeetingList({
         onMeetingContextMenu
           ? (e) => {
               e.preventDefault()
-              onMeetingContextMenu(meeting.id, e.clientX, e.clientY)
+              onMeetingContextMenu(meeting.id)
             }
           : undefined
       }

@@ -64,7 +64,6 @@
   --icon-search: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><circle cx='7' cy='7' r='4.5'/><path d='m10.5 10.5 3 3'/></svg>");
   --icon-clear: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'><path d='m4.5 4.5 7 7M11.5 4.5l-7 7'/></svg>");
   --icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 6.25 8 9.75l3.5-3.5'/></svg>");
-  --icon-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3.5 8.5l3 3 6-7'/></svg>");
   --icon-arrow-up: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M8 13V3.5M4 7.5l4-4 4 4'/></svg>");
   /* Mid gray reads on both light and dark inputs. */
   --select-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238c8984' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 6.25 8 9.75l3.5-3.5'/></svg>");
@@ -885,16 +884,13 @@ legend {
 }
 
 /* In-app folder menu, styled like the export and tag popovers. */
-.popover-menu {
+.folder-menu {
   position: fixed;
   z-index: 70;
   display: flex;
   flex-direction: column;
   gap: 1px;
-  min-width: 170px;
-  max-width: 260px;
-  max-height: calc(100vh - 16px);
-  overflow-y: auto;
+  width: 170px;
   padding: 6px;
   background: var(--color-bg-popover);
   border: 1px solid var(--color-border);
@@ -903,12 +899,9 @@ legend {
   -webkit-app-region: no-drag;
 }
 
-.popover-menu button {
-  position: relative;
+.folder-menu button {
   width: 100%;
   padding: 5px 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-align: left;
   font-weight: 400;
   color: var(--color-text-primary);
@@ -916,45 +909,14 @@ legend {
   border-radius: 4px;
 }
 
-/* Once any item can be checked, every row leaves room for the checkmark. */
-.popover-menu:has([role='menuitemcheckbox']) button,
-.popover-menu:has([role='menuitemcheckbox']) .popover-menu-label {
-  padding-left: 24px;
-}
-
-.popover-menu [aria-checked='true']::before {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  transform: translateY(-50%);
-  background: currentColor;
-  -webkit-mask: var(--icon-check) center / contain no-repeat;
-}
-
-.popover-menu button:hover,
-.popover-menu button:focus-visible {
+.folder-menu button:hover,
+.folder-menu button:focus-visible {
   background: var(--color-bg-hover);
   outline: none;
 }
 
-.popover-menu .popover-menu-danger {
+.folder-menu .folder-menu-danger {
   color: var(--color-status-failed);
-}
-
-.popover-menu-label {
-  padding: 6px 8px 2px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-text-tertiary);
-}
-
-.popover-menu-separator {
-  height: 1px;
-  margin: 4px 2px;
-  background: var(--color-border);
 }
 
 .sidebar-footer {

@@ -729,40 +729,8 @@ describe('component markup', () => {
     )
     expect(appSource).not.toContain('showSectionMenu')
     expect(preloadSource).not.toContain('menu:section')
-    expect(sidebarSource).toContain('<PopoverMenu')
-  })
-
-  it('meeting right-click uses the in-app menu instead of a native popup', () => {
-    const appSource = readFileSync(join(__dirname, '../src/renderer/src/App.tsx'), 'utf8')
-    const preloadSource = readFileSync(join(__dirname, '../src/preload/index.ts'), 'utf8')
-    expect(appSource).not.toContain('showMeetingMenu')
-    expect(appSource).toContain('<PopoverMenu')
-    expect(preloadSource).not.toContain('menu:meeting')
-  })
-
-  it('PopoverMenu renders items, group labels, checkmarks and separators', async () => {
-    const { PopoverMenu } = await import('../src/renderer/src/components/PopoverMenu')
-    const markup = render(PopoverMenu, {
-      label: 'Meeting options',
-      x: 10,
-      y: 10,
-      onClose: () => {},
-      entries: [
-        { kind: 'item', label: 'Open', onSelect: () => {} },
-        { kind: 'separator' },
-        { kind: 'label', label: 'Tags' },
-        { kind: 'item', label: 'Product', checked: true, onSelect: () => {} },
-        { kind: 'item', label: 'Delete…', danger: true, onSelect: () => {} }
-      ]
-    })
-    expect(markup).toMatch(
-      /<div[^>]*class="popover-menu"[^>]*role="menu"[^>]*aria-label="Meeting options"/
-    )
-    expect(markup).toMatch(/role="menuitem"[^>]*>Open<\/button>/)
-    expect(markup).toContain('role="separator"')
-    expect(markup).toContain('<div class="popover-menu-label" role="presentation">Tags</div>')
-    expect(markup).toMatch(/role="menuitemcheckbox" aria-checked="true"[^>]*>Product/)
-    expect(markup).toMatch(/class="popover-menu-danger"[^>]*role="menuitem"[^>]*>Delete…/)
+    expect(sidebarSource).toContain('role="menu"')
+    expect(sidebarSource).toContain('role="menuitem"')
   })
 
   it('AskPage labels its question input and New chat button', async () => {

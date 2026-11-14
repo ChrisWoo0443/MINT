@@ -1,6 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrandMark } from './BrandMark'
-import { PopoverMenu } from './PopoverMenu'
 import type { Library } from '../lib/use-library'
 import { useRecordingClock } from '../lib/recording-clock'
 
@@ -33,9 +32,11 @@ export function Sidebar({
   renamingSectionId,
   onRenamingChange
 }: SidebarProps): React.JSX.Element {
+  // Folder options live in an in-app menu: native popups did not show on macOS 27.
   const [folderMenu, setFolderMenu] = useState<{ sectionId: string; x: number; y: number } | null>(
     null
   )
+  const folderMenuRef = useRef<HTMLDivElement>(null)
   const closeFolderMenu = (returnFocus: boolean): void => {
     if (returnFocus && folderMenu) {
       document
@@ -46,6 +47,34 @@ export function Sidebar({
     }
     setFolderMenu(null)
   }
+  const openFolderMenu = (sectionId: string, x: number, y: number): void =>
+    setFolderMenu({
+      sectionId,
+      x: Math.max(8, Math.min(x, window.innerWidth - FOLDER_MENU_WIDTH - 8)),
+      y
+    })
+
+  useEffect(() => {
+    if (!folderMenu) return
+    folderMenuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus()
+    const closeOnOutsidePointer = (event: PointerEvent): void => {
+      const target = event.target as Element
+      // The ⋯ button toggles the menu itself.
+      if (folderMenuRef.current?.contains(target) || target.closest('.sidebar-folder-options')) {
+        return
+      }
+      setFolderMenu(null)
+    }
+    const close = (): void => setFolderMenu(null)
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    window.addEventListener('blur', close)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointer)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('resize', close)
+    }
+  }, [folderMenu])
 
   const [editValue, setEditValue] = useState('')
   const [renameTarget, setRenameTarget] = useState<string | null>(null)
@@ -145,7 +174,7 @@ export function Sidebar({
                   }}
                   onContextMenu={(e) => {
                     e.preventDefault()
-                    setFolderMenu({ sectionId: section.id, x: e.clientX, y: e.clientY })
+                    openFolderMenu(section.id, e.clientX, e.clientY)
                   }}
                   onDragEnter={(e) => {
                     e.preventDefault()
@@ -180,11 +209,7 @@ export function Sidebar({
                   onClick={(e) => {
                     if (folderMenu?.sectionId === section.id) return closeFolderMenu(false)
                     const rect = e.currentTarget.getBoundingClientRect()
-                    setFolderMenu({
-                      sectionId: section.id,
-                      x: rect.right - FOLDER_MENU_WIDTH,
-                      y: rect.bottom + 4
-                    })
+                    openFolderMenu(section.id, rect.right - FOLDER_MENU_WIDTH, rect.bottom + 4)
                   }}
                 >
                   ⋯
@@ -195,27 +220,52 @@ export function Sidebar({
         })}
       </ul>
       {folderMenu && (
-        <PopoverMenu
-          key={folderMenu.sectionId}
-          label="Folder options"
-          x={folderMenu.x}
-          y={folderMenu.y}
-          toggleSelector=".sidebar-folder-options"
-          onClose={closeFolderMenu}
-          entries={[
-            {
-              kind: 'item',
-              label: 'Rename',
-              onSelect: () => onRenamingChange(folderMenu.sectionId)
-            },
-            {
-              kind: 'item',
-              label: 'Delete Folder…',
-              danger: true,
-              onSelect: () => onDeleteSection(folderMenu.sectionId)
+        <div
+          ref={folderMenuRef}
+          className="folder-menu"
+          role="menu"
+          aria-label="Folder options"
+          style={{ left: folderMenu.x, top: folderMenu.y }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' || e.key === 'Tab') {
+              e.preventDefault()
+              closeFolderMenu(true)
             }
-          ]}
-        />
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault()
+              const items = [
+                ...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
+              ]
+              const current = items.indexOf(document.activeElement as HTMLButtonElement)
+              const step = e.key === 'ArrowDown' ? 1 : -1
+              items[(current + step + items.length) % items.length]?.focus()
+            }
+          }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              const { sectionId } = folderMenu
+              setFolderMenu(null)
+              onRenamingChange(sectionId)
+            }}
+          >
+            Rename
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="folder-menu-danger"
+            onClick={() => {
+              const { sectionId } = folderMenu
+              setFolderMenu(null)
+              onDeleteSection(sectionId)
+            }}
+          >
+            Delete Folder…
+          </button>
+        </div>
       )}
       <div className="sidebar-footer">
         <span className="sidebar-avatar" aria-hidden="true">
