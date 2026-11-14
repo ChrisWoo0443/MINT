@@ -57,6 +57,7 @@ const SETTINGS_SECTIONS = [
   { id: 'audio', label: 'Audio' },
   { id: 'transcription', label: 'Transcription' },
   { id: 'ai', label: 'AI Provider' },
+  { id: 'templates', label: 'Note Templates' },
   { id: 'tags', label: 'Tags' },
   { id: 'storage', label: 'Storage' },
   { id: 'detection', label: 'Meeting detection' },
@@ -543,7 +544,9 @@ export function Settings({ onRerunOnboarding, onResetApp }: SettingsProps): Reac
           </div>
         </section>
 
-        <TemplateEditor />
+        <div id="settings-templates" hidden={activeSection !== 'templates'}>
+          <TemplateEditor />
+        </div>
 
         <section className="settings-card" id="settings-tags" hidden={activeSection !== 'tags'}>
           <h3>Tags</h3>

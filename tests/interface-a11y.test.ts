@@ -611,6 +611,11 @@ describe('component markup', () => {
     expect(markup).toContain('<button type="button" class="settings-nav-item">AI Provider</button>')
     expect(markup).toMatch(/<section class="settings-card" id="settings-profile">/)
     expect(markup).toMatch(/<section class="settings-card" id="settings-audio" hidden="">/)
+    // Every block belongs to a section, so nothing shows under every tab.
+    expect(markup).toContain(
+      '<button type="button" class="settings-nav-item">Note Templates</button>'
+    )
+    expect(markup).toMatch(/<div id="settings-templates" hidden="">/)
     expect(markup).not.toContain('page-title')
   })
 
