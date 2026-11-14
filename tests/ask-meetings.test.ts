@@ -6,6 +6,7 @@ import {
   buildAskPrompt,
   citedSources,
   parseCitations,
+  renameChat,
   selectMeetings,
   upsertChat,
   type MeetingDoc
@@ -149,6 +150,14 @@ describe('askBudgetFor', () => {
   })
 })
 
+describe('renameChat', () => {
+  const makeChat = (id: string): AskChat => ({ id, title: id, createdAt: '', messages: [] })
+  it('renames only the matching chat, trimming the title', () => {
+    const result = renameChat([makeChat('a'), makeChat('b')], 'b', '  Pricing follow-ups  ')
+    expect(result.map((chat) => chat.title)).toEqual(['a', 'Pricing follow-ups'])
+  })
+})
+
 describe('upsertChat', () => {
   const makeChat = (id: string): AskChat => ({ id, title: id, createdAt: '', messages: [] })
   it('puts a new chat first', () => {
@@ -156,9 +165,14 @@ describe('upsertChat', () => {
     expect(result.map((chat) => chat.id)).toEqual(['b', 'a'])
   })
   it('replaces an existing chat in the fresh list, keeping concurrent additions', () => {
-    const updated = { ...makeChat('a'), title: 'new' }
+    const updated = { ...makeChat('a'), messages: [{ role: 'user' as const, content: 'q' }] }
     const result = upsertChat([makeChat('c'), makeChat('a')], updated, true)
-    expect(result.map((chat) => chat.title)).toEqual(['c', 'new'])
+    expect(result.map((chat) => chat.messages.length)).toEqual([0, 1])
+  })
+  it('keeps a title renamed while the answer was pending', () => {
+    const renamed = { ...makeChat('a'), title: 'Budget questions' }
+    const result = upsertChat([renamed], { ...makeChat('a'), title: 'old title' }, true)
+    expect(result[0].title).toBe('Budget questions')
   })
   it('keeps a deleted chat deleted', () => {
     const result = upsertChat([makeChat('c')], makeChat('a'), true)

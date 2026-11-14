@@ -196,6 +196,10 @@ export function citedSources(
   })
 }
 
+export function renameChat(chats: AskChat[], chatId: string, title: string): AskChat[] {
+  return chats.map((chat) => (chat.id === chatId ? { ...chat, title: title.trim() } : chat))
+}
+
 // Merge into a freshly-read list so concurrent sends/deletes aren't clobbered.
 export function upsertChat(
   freshChats: AskChat[],
@@ -203,5 +207,8 @@ export function upsertChat(
   wasExisting: boolean
 ): AskChat[] {
   if (!wasExisting) return [updatedChat, ...freshChats.filter((chat) => chat.id !== updatedChat.id)]
-  return freshChats.map((chat) => (chat.id === updatedChat.id ? updatedChat : chat))
+  // The stored title wins so a rename made while the answer was pending sticks.
+  return freshChats.map((chat) =>
+    chat.id === updatedChat.id ? { ...updatedChat, title: chat.title } : chat
+  )
 }

@@ -34,6 +34,8 @@ export function AskPage({
   const [pending, setPending] = useState<PendingAsk | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
+  const [renamingChatId, setRenamingChatId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
   const conversationEndRef = useRef<HTMLDivElement>(null)
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? null
   const isSending = pending !== null
@@ -104,6 +106,28 @@ export function AskPage({
     }
   }
 
+  const startRename = (chat: AskChat): void => {
+    setRenameValue(chat.title)
+    setRenamingChatId(chat.id)
+  }
+
+  const commitRename = (chat: AskChat): void => {
+    // Escape unmounts the field; ignore the blur that can follow.
+    if (renamingChatId !== chat.id) return
+    setRenamingChatId(null)
+    const title = renameValue.trim()
+    if (!title || title === chat.title) return
+    const withTitle = (newTitle: string) => (previous: AskChat[]) =>
+      previous.map((existing) =>
+        existing.id === chat.id ? { ...existing, title: newTitle } : existing
+      )
+    setChats(withTitle(title))
+    window.mintAPI.ask.renameChat(chat.id, title).catch(() => {
+      setChats(withTitle(chat.title))
+      setErrorMessage('Unable to rename the chat. Try again.')
+    })
+  }
+
   const copyAnswer = (content: string, index: number): void => {
     navigator.clipboard
       .writeText(content)
@@ -149,23 +173,52 @@ export function AskPage({
             <ul>
               {group.chats.map((chat) => (
                 <li key={chat.id} className={chat.id === activeChatId ? 'active' : ''}>
-                  <button
-                    type="button"
-                    className="ask-chat-title"
-                    aria-current={chat.id === activeChatId ? 'true' : undefined}
-                    onClick={() => setActiveChatId(chat.id)}
-                  >
-                    <span className="ask-chat-title-text">{chat.title}</span>
-                    <span className="ask-chat-when">{meetingWhen(chat.createdAt, group.key)}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="ask-chat-delete"
-                    aria-label={`Delete chat ${chat.title}`}
-                    onClick={() => deleteChat(chat)}
-                  >
-                    ✕
-                  </button>
+                  {renamingChatId === chat.id ? (
+                    <input
+                      className="ask-chat-rename-input"
+                      aria-label="Chat name"
+                      autoFocus
+                      maxLength={200}
+                      value={renameValue}
+                      onFocus={(event) => event.currentTarget.select()}
+                      onChange={(event) => setRenameValue(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') commitRename(chat)
+                        if (event.key === 'Escape') setRenamingChatId(null)
+                      }}
+                      onBlur={() => commitRename(chat)}
+                    />
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="ask-chat-title"
+                        aria-current={chat.id === activeChatId ? 'true' : undefined}
+                        onClick={() => setActiveChatId(chat.id)}
+                        onDoubleClick={() => startRename(chat)}
+                      >
+                        <span className="ask-chat-title-text">{chat.title}</span>
+                        <span className="ask-chat-when">
+                          {meetingWhen(chat.createdAt, group.key)}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="ask-chat-rename"
+                        aria-label={`Rename chat ${chat.title}`}
+                        title="Rename"
+                        onClick={() => startRename(chat)}
+                      />
+                      <button
+                        type="button"
+                        className="ask-chat-delete"
+                        aria-label={`Delete chat ${chat.title}`}
+                        onClick={() => deleteChat(chat)}
+                      >
+                        ✕
+                      </button>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

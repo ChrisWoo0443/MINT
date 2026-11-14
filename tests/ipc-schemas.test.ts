@@ -12,7 +12,8 @@ import {
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
   ConfirmDialogArgsSchema,
-  MeetingMenuArgsSchema
+  MeetingMenuArgsSchema,
+  RenameChatArgsSchema
 } from '../src/main/ipc-schemas'
 
 describe('MeetingIdSchema', () => {
@@ -304,5 +305,17 @@ describe('MeetingMenuArgsSchema', () => {
 
   it('rejects an invalid meetingId', () => {
     expect(() => MeetingMenuArgsSchema.parse({ ...valid, meetingId: '../x' })).toThrow()
+  })
+})
+
+describe('RenameChatArgsSchema', () => {
+  it('accepts a chat id and a trimmed title', () => {
+    expect(RenameChatArgsSchema.parse(['chat-1', '  Budget  '])).toEqual(['chat-1', 'Budget'])
+  })
+
+  it('rejects blank titles, long titles and bad ids', () => {
+    expect(() => RenameChatArgsSchema.parse(['chat-1', '   '])).toThrow()
+    expect(() => RenameChatArgsSchema.parse(['chat-1', 'x'.repeat(201)])).toThrow()
+    expect(() => RenameChatArgsSchema.parse(['../chats', 'Budget'])).toThrow()
   })
 })

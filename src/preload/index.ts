@@ -125,7 +125,9 @@ const mintAPI: MintAPI = {
     listChats: () => ipcRenderer.invoke('ask:listChats'),
     send: (args: { chatId?: string; question: string; ai: AiConfig }) =>
       ipcRenderer.invoke('ask:send', args),
-    deleteChat: (chatId: string) => ipcRenderer.invoke('ask:deleteChat', chatId)
+    deleteChat: (chatId: string) => ipcRenderer.invoke('ask:deleteChat', chatId),
+    renameChat: (chatId: string, title: string) =>
+      ipcRenderer.invoke('ask:renameChat', chatId, title)
   },
 
   listModels: (config: AiConfig) => ipcRenderer.invoke('ai:listModels', config),

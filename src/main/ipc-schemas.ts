@@ -141,6 +141,8 @@ export const NoteTemplateSchema = z.object({
 
 export const ChatIdSchema = z.string().regex(/^chat-\d+$/).max(MAX_ID_LEN)
 
+export const RenameChatArgsSchema = z.tuple([ChatIdSchema, z.string().trim().min(1).max(200)])
+
 export const AskSendArgsSchema = z.object({
   chatId: ChatIdSchema.optional(),
   question: z.string().min(1).max(4000),

@@ -28,6 +28,7 @@ import {
   buildAskContext,
   buildAskPrompt,
   citedSources,
+  renameChat,
   selectMeetings,
   upsertChat
 } from './services/ask-meetings'
@@ -58,6 +59,7 @@ import {
   AiConfigSchema,
   AskSendArgsSchema,
   ChatIdSchema,
+  RenameChatArgsSchema,
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
   SaveMyNotesArgsSchema,
@@ -411,6 +413,13 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
     await localStorageService.saveChats(chats.filter((chat) => chat.id !== chatId))
   })
 
+  ipcMain.handle('ask:renameChat', async (_event, rawChatId: unknown, rawTitle: unknown) => {
+    const [chatId, title] = RenameChatArgsSchema.parse([rawChatId, rawTitle])
+    await localStorageService.saveChats(
+      renameChat(await localStorageService.getChats(), chatId, title)
+    )
+  })
+
   ipcMain.handle('ask:send', async (_event, rawArgs: unknown): Promise<AskChat> => {
     const { chatId, question, ai } = AskSendArgsSchema.parse(rawArgs)
     const chats = await localStorageService.getChats()
@@ -452,10 +461,9 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
       { role: 'user', content: question },
       { role: 'assistant', content: answer, ...(sources && { sources }) }
     )
-    await localStorageService.saveChats(
-      upsertChat(await localStorageService.getChats(), chat, Boolean(existingChat))
-    )
-    return chat
+    const savedChats = upsertChat(await localStorageService.getChats(), chat, Boolean(existingChat))
+    await localStorageService.saveChats(savedChats)
+    return savedChats.find((saved) => saved.id === chat.id) ?? chat
   })
 
   ipcMain.handle('meetings:generateNotes', async (_event, rawArgs: unknown) => {

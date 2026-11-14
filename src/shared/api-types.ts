@@ -230,6 +230,7 @@ export interface MintAPI {
     listChats: () => Promise<AskChat[]>
     send: (args: { chatId?: string; question: string; ai: AiConfig }) => Promise<AskChat>
     deleteChat: (chatId: string) => Promise<void>
+    renameChat: (chatId: string, title: string) => Promise<void>
   }
   whisper: {
     listModels: () => Promise<WhisperModelInfo[]>
