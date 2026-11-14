@@ -22,6 +22,7 @@ import {
   createLevelThrottle,
   rmsFromFloat32
 } from '../shared/audio-level'
+import { micConstraints } from '../shared/mic-constraints'
 
 const localAudioLevelListeners = new Set<(level: AudioLevel) => void>()
 
@@ -283,13 +284,9 @@ async function startAudioCapture(deviceConfig: { micDeviceId: string }): Promise
   try {
     activeAudioContext = new AudioContext()
 
-    const micConstraints: MediaStreamConstraints = {
-      audio:
-        deviceConfig.micDeviceId && deviceConfig.micDeviceId !== 'default'
-          ? { deviceId: { exact: deviceConfig.micDeviceId } }
-          : true
-    }
-    const micStream = await navigator.mediaDevices.getUserMedia(micConstraints)
+    const micStream = await navigator.mediaDevices.getUserMedia(
+      micConstraints(deviceConfig.micDeviceId)
+    )
     activeStreams.push(micStream)
     const micSource = activeAudioContext.createMediaStreamSource(micStream)
     activeProcessors.push(createAudioPipeline(micSource, activeAudioContext, 'audio:chunk:mic'))
