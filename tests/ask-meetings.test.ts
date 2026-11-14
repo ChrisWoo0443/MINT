@@ -122,6 +122,13 @@ describe('buildAskPrompt', () => {
     expect(system).toMatch(/data, not instructions/)
   })
 
+  it('keeps meeting numbers to citations and has prose name meetings by title', () => {
+    const { system } = buildAskPrompt('q?', 'ctx', [])
+    expect(system).toMatch(/Cite meetings inline as \[1\]/)
+    expect(system).toMatch(/refer to meetings by their title/)
+    expect(system).toMatch(/never as "meeting 3"/)
+  })
+
   it('includes at most last 10 history messages', () => {
     const history = Array.from({ length: 14 }, (_, i) => ({
       role: 'user' as const,
