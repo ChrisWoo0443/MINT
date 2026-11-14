@@ -467,11 +467,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
       const fullTranscript = await localStorageService.getFullTranscript(meetingId)
 
       if (!fullTranscript.trim()) {
-        await localStorageService.updateMeetingStatus(
-          meetingId,
-          'completed',
-          new Date().toISOString()
-        )
+        await localStorageService.updateMeetingStatus(meetingId, 'completed')
         throw new Error('No transcript available to generate notes from.')
       }
 
@@ -496,11 +492,8 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): {
       await localStorageService.saveNotesMarkdown(meetingId, notesMarkdown)
       await localStorageService.setMeetingTemplate(meetingId, template.id)
 
-      await localStorageService.updateMeetingStatus(
-        meetingId,
-        'completed',
-        new Date().toISOString()
-      )
+      // Only recording:stop sets endedAt; stamping it here stretched meeting lengths.
+      await localStorageService.updateMeetingStatus(meetingId, 'completed')
 
       return parseNotesMarkdown(notesMarkdown)
     } catch (error) {

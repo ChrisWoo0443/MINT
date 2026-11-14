@@ -205,7 +205,7 @@ export class LocalStorageService {
       try {
         const metadataPath = join(this.storagePath, entry.name, 'metadata.json')
         const metadata = await this.readMetadataFile(metadataPath)
-        meetings.push(metadata)
+        meetings.push(await this.repairEndedAt(entry.name, metadata))
       } catch {
         // Skip directories without valid metadata
       }
@@ -345,6 +345,28 @@ export class LocalStorageService {
     }
   }
 
+  // Note generation used to stamp endedAt with the time notes were made, so some meetings
+  // showed days-long lengths. When the transcript ends far earlier, trust the transcript.
+  // ponytail: only meetings saved as over an hour are checked, so smaller skews remain.
+  private async repairEndedAt(
+    meetingId: string,
+    metadata: MeetingMetadata
+  ): Promise<MeetingMetadata> {
+    if (!metadata.endedAt) return metadata
+    const startMs = new Date(metadata.startedAt).getTime()
+    const savedSeconds = (new Date(metadata.endedAt).getTime() - startMs) / 1000
+    if (!(savedSeconds > 60 * 60)) return metadata
+    const lastSecond = (await this.getTranscripts(meetingId)).at(-1)?.timestampStart ?? 0
+    if (lastSecond === 0 || lastSecond + 30 * 60 >= savedSeconds) return metadata
+    const repaired = { ...metadata, endedAt: new Date(startMs + lastSecond * 1000).toISOString() }
+    await writeFile(
+      join(this.storagePath, meetingId, 'metadata.json'),
+      JSON.stringify(repaired, null, 2),
+      'utf-8'
+    )
+    return repaired
+  }
+
   private formatTimestamp(seconds: number): string {
     const totalSeconds = Math.floor(seconds)
     const minutes = Math.floor(totalSeconds / 60)
@@ -359,7 +381,7 @@ export class LocalStorageService {
 
   private parseTranscriptMarkdown(markdownContent: string): TranscriptEntry[] {
     const entries: TranscriptEntry[] = []
-    const transcriptLinePattern = /^\[(\d{2}):(\d{2})\]\s\*\*(.+?)\*\*:\s(.+)$/
+    const transcriptLinePattern = /^\[(\d{2,}):(\d{2})\]\s\*\*(.+?)\*\*:\s(.+)$/
 
     for (const line of markdownContent.split('\n')) {
       const match = line.match(transcriptLinePattern)
