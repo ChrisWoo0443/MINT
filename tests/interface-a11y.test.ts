@@ -737,7 +737,33 @@ describe('component markup', () => {
     const { AskPage } = await import('../src/renderer/src/components/AskPage')
     const markup = render(AskPage, { initialChatId: null, onOpenMeeting: () => {} })
     expect(markup).toMatch(/<textarea[^>]*aria-label="Your question"/)
-    expect(markup).toContain('>New chat</button>')
+    expect(markup).toMatch(/<button[^>]*class="ask-new-chat"[^>]*aria-label="New chat"/)
+    expect(markup).toMatch(/<form class="ask-composer"[\s\S]*<button[^>]*aria-label="Ask"/)
+    expect(markup).toContain('class="ask-suggestion"')
+  })
+
+  it('AskAnswer renders cards and numbered citations that match the sources', async () => {
+    const { AskAnswer } = await import('../src/renderer/src/components/AskAnswer')
+    const markup = render(AskAnswer, {
+      content: 'Here is the list.\n\n**Action items**\n- Send the deck [4]\n- Book samples [2]',
+      sources: [
+        {
+          meetingId: 'm4',
+          title: 'Pricing call',
+          startedAt: '2026-11-10T10:00:00.000Z',
+          citation: 4
+        },
+        { meetingId: 'm2', title: 'Kickoff', startedAt: '2026-11-02T10:00:00.000Z', citation: 2 }
+      ],
+      onOpenMeeting: () => {}
+    })
+    expect(markup).toContain(
+      '<section class="ask-card"><h3 class="ask-card-title">Action items</h3>'
+    )
+    expect(markup).toContain('aria-label="Source 1: Pricing call"')
+    expect(markup).toContain('aria-label="Source 2: Kickoff"')
+    expect(markup).not.toContain('**')
+    expect(markup).not.toContain('[4]')
   })
 
   it('MeetingList offers Ask AI only once there is a query', async () => {

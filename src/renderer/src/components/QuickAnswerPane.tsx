@@ -1,4 +1,4 @@
-import { AskSourceButtons } from './AskPage'
+import { AskAnswer } from './AskAnswer'
 import type { AskChat } from '../../../shared/api-types'
 
 interface QuickAnswerPaneProps {
@@ -26,9 +26,12 @@ export function QuickAnswerPane({
       <h2 id="quick-answer-heading" className="quick-ask-eyebrow">
         Answer
       </h2>
-      <p className="ask-message-text">{answer?.content}</p>
+      <AskAnswer
+        content={answer?.content ?? ''}
+        sources={answer?.sources ?? []}
+        onOpenMeeting={onOpenMeeting}
+      />
       <div className="quick-ask-footer">
-        <AskSourceButtons sources={answer?.sources ?? []} onOpenMeeting={onOpenMeeting} />
         <button type="button" className="secondary-button" onClick={() => onContinueInAsk(chat.id)}>
           Continue in Ask
         </button>

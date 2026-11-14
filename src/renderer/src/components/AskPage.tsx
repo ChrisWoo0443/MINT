@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { AskChat, AskSource } from '../../../shared/api-types'
+import type { AskChat } from '../../../shared/api-types'
 import { getAiConfig } from '../lib/ai-config'
+import { dateGroupOf, meetingWhen } from '../lib/meeting-groups'
+import { AskAnswer } from './AskAnswer'
+import { AskModelPicker } from './AskModelPicker'
 import {
   isPendingVisible,
   shouldAdoptCompletedChat,
@@ -20,31 +23,6 @@ interface AskPageProps {
   onActiveChatChange?: (chatId: string | null) => void
 }
 
-export function AskSourceButtons({
-  sources,
-  onOpenMeeting
-}: {
-  sources: AskSource[]
-  onOpenMeeting: (meetingId: string) => void
-}): React.JSX.Element | null {
-  if (sources.length === 0) return null
-  return (
-    <div className="ask-sources">
-      <span className="ask-sources-label">Sources</span>
-      {sources.map((source) => (
-        <button
-          key={source.meetingId}
-          type="button"
-          className="ask-source-button"
-          onClick={() => onOpenMeeting(source.meetingId)}
-        >
-          {source.title}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 export function AskPage({
   initialChatId,
   onOpenMeeting,
@@ -55,6 +33,7 @@ export function AskPage({
   const [question, setQuestion] = useState('')
   const [pending, setPending] = useState<PendingAsk | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
   const conversationEndRef = useRef<HTMLDivElement>(null)
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? null
   const isSending = pending !== null
@@ -123,48 +102,78 @@ export function AskPage({
     }
   }
 
+  const copyAnswer = (content: string, index: number): void => {
+    navigator.clipboard
+      .writeText(content)
+      .then(() => {
+        setCopiedIndex(index)
+        window.setTimeout(() => setCopiedIndex(null), 1500)
+      })
+      .catch(() => setErrorMessage('Unable to copy the answer.'))
+  }
+
+  const chatGroups: { key: string; label: string; chats: AskChat[] }[] = []
+  const newestFirst = [...chats].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  )
+  for (const chat of newestFirst) {
+    const group = dateGroupOf(chat.createdAt)
+    const last = chatGroups[chatGroups.length - 1]
+    if (last?.key === group.key) last.chats.push(chat)
+    else chatGroups.push({ ...group, chats: [chat] })
+  }
+
   return (
     <div className="ask-page">
       <aside className="ask-chat-list" aria-label="Chats">
-        <button
-          type="button"
-          className="ask-new-chat"
-          onClick={() => {
-            setActiveChatId(null)
-            setErrorMessage(null)
-          }}
-        >
-          New chat
-        </button>
-        {chats.length > 0 && <p className="ask-chat-list-heading">Recent</p>}
-        <ul>
-          {chats.map((chat) => (
-            <li key={chat.id} className={chat.id === activeChatId ? 'active' : ''}>
-              <button
-                type="button"
-                className="ask-chat-title"
-                aria-current={chat.id === activeChatId ? 'true' : undefined}
-                onClick={() => setActiveChatId(chat.id)}
-              >
-                {chat.title}
-              </button>
-              <button
-                type="button"
-                className="ask-chat-delete"
-                aria-label={`Delete chat ${chat.title}`}
-                onClick={() => deleteChat(chat)}
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="ask-chat-list-header">
+          <h2 className="ask-chat-list-heading">Chats</h2>
+          <button
+            type="button"
+            className="ask-new-chat"
+            aria-label="New chat"
+            title="New chat"
+            onClick={() => {
+              setActiveChatId(null)
+              setErrorMessage(null)
+            }}
+          >
+            +
+          </button>
+        </div>
+        {chatGroups.map((group) => (
+          <section key={group.key} className="ask-chat-group">
+            <h3 className="ask-chat-group-heading">{group.label}</h3>
+            <ul>
+              {group.chats.map((chat) => (
+                <li key={chat.id} className={chat.id === activeChatId ? 'active' : ''}>
+                  <button
+                    type="button"
+                    className="ask-chat-title"
+                    aria-current={chat.id === activeChatId ? 'true' : undefined}
+                    onClick={() => setActiveChatId(chat.id)}
+                  >
+                    <span className="ask-chat-title-text">{chat.title}</span>
+                    <span className="ask-chat-when">{meetingWhen(chat.createdAt, group.key)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ask-chat-delete"
+                    aria-label={`Delete chat ${chat.title}`}
+                    onClick={() => deleteChat(chat)}
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </aside>
       <section className="ask-conversation" aria-label="Conversation">
         <div className="ask-messages">
           {!activeChat && !showPending && (
             <div className="ask-empty">
-              <span className="ask-empty-mark" aria-hidden="true" />
               <h2 className="ask-empty-title">Ask your meetings</h2>
               <p>Answers come from your transcripts and notes, with links to the source.</p>
               <div className="ask-suggestions">
@@ -181,14 +190,30 @@ export function AskPage({
               </div>
             </div>
           )}
-          {activeChat?.messages.map((message, index) => (
-            <div key={index} className={`ask-message ask-message-${message.role}`}>
-              <p className="ask-message-text">{message.content}</p>
-              {message.role === 'assistant' && message.sources && (
-                <AskSourceButtons sources={message.sources} onOpenMeeting={onOpenMeeting} />
-              )}
-            </div>
-          ))}
+          {activeChat?.messages.map((message, index) =>
+            message.role === 'user' ? (
+              <div key={index} className="ask-message ask-message-user">
+                <p className="ask-message-text">{message.content}</p>
+              </div>
+            ) : (
+              <div key={index} className="ask-message ask-message-assistant">
+                <AskAnswer
+                  content={message.content}
+                  sources={message.sources ?? []}
+                  onOpenMeeting={onOpenMeeting}
+                />
+                <div className="ask-message-actions">
+                  <button
+                    type="button"
+                    className="ask-copy"
+                    onClick={() => copyAnswer(message.content, index)}
+                  >
+                    {copiedIndex === index ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+            )
+          )}
           {showPending && pending && (
             <div className="ask-message ask-message-user">
               <p className="ask-message-text">{pending.question}</p>
@@ -200,35 +225,41 @@ export function AskPage({
           <div role="alert">{errorMessage && <p className="error">{errorMessage}</p>}</div>
           <div ref={conversationEndRef} />
         </div>
-        <form
-          className="ask-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            sendQuestion()
-          }}
-        >
-          <textarea
-            aria-label="Your question"
-            placeholder="Ask across your meetings…"
-            rows={2}
-            maxLength={4000}
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                sendQuestion()
-              }
+        <div className="ask-composer-dock">
+          <form
+            className="ask-composer"
+            onSubmit={(event) => {
+              event.preventDefault()
+              sendQuestion()
             }}
-          />
-          <button
-            type="submit"
-            className="ask-send"
-            disabled={isSending || question.trim().length === 0}
           >
-            Ask
-          </button>
-        </form>
+            <textarea
+              aria-label="Your question"
+              placeholder={activeChat ? 'Ask a follow-up…' : 'Ask across your meetings…'}
+              rows={1}
+              maxLength={4000}
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  sendQuestion()
+                }
+              }}
+            />
+            <div className="ask-composer-footer">
+              <AskModelPicker />
+              <span className="ask-composer-hint">↵ to send · ⇧↵ for a new line</span>
+              <button
+                type="submit"
+                className="ask-send"
+                aria-label="Ask"
+                title="Ask (↵)"
+                disabled={isSending || question.trim().length === 0}
+              />
+            </div>
+          </form>
+        </div>
       </section>
     </div>
   )
