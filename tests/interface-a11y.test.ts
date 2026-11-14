@@ -450,6 +450,10 @@ describe('component markup', () => {
     expect(markup).not.toContain('meeting-list-footer')
   })
 
+  it('wraps the detail toolbar instead of letting it slide under the list on narrow panes', () => {
+    expect(readRule('.detail-toolbar')).toMatch(/flex-wrap:\s*wrap/)
+  })
+
   it('floats the record pill over the bottom of the detail column', () => {
     const dock = readRule('.record-pill-dock')
     expect(dock).toMatch(/position:\s*absolute/)
