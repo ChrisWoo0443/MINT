@@ -620,6 +620,10 @@ legend {
   overflow: hidden;
 }
 
+.three-pane > .detail-pane {
+  padding-bottom: 80px;
+}
+
 .three-pane > .detail-pane,
 .three-pane > .live-recording-host {
   grid-area: detail;
@@ -1154,38 +1158,91 @@ legend {
   white-space: nowrap;
 }
 
-.meeting-list-footer {
+.record-pill-dock {
+  position: absolute;
+  grid-area: detail;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
-  padding: 10px;
-  border-top: 1px solid var(--color-border);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  text-align: center;
+  pointer-events: none;
 }
 
-.meeting-list-footer .settings-hint {
-  margin-top: 0;
+.record-pill-dock > * {
+  pointer-events: auto;
 }
 
-.meeting-list-footer .callout-error {
+.record-pill-dock .callout-error,
+.record-pill-dock .settings-hint {
   margin: 0;
+  white-space: normal;
 }
 
-.record-button,
-.meeting-list-footer .stop-button {
+.record-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  width: 100%;
-  padding: 7px 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-pop);
 }
 
-.record-button::before {
+.record-pill:not(.record-pill-recording)::before {
   content: '';
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--color-record-dot);
+}
+
+.record-pill kbd {
+  font-family: inherit;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.record-pill-recording {
+  gap: 4px;
+  padding: 4px;
+  background: var(--color-bg-popover);
+  border: 1px solid var(--color-border);
+}
+
+.record-pill-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--color-text-primary);
+  background: transparent;
+}
+
+.record-pill-live:hover {
+  background: var(--color-bg-hover);
+}
+
+.record-pill-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+.record-pill-stop {
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: var(--color-danger-fill);
+}
+
+.record-pill-stop:hover:not(:disabled) {
+  background: var(--color-danger-fill-hover);
 }
 
 /* ----- Detail pane ----- */

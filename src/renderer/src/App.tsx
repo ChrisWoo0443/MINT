@@ -8,6 +8,7 @@ import { Settings } from './components/Settings'
 import { AudioSetup } from './components/AudioSetup'
 import { Sidebar } from './components/Sidebar'
 import { QuickAnswerPane } from './components/QuickAnswerPane'
+import { RecordPill } from './components/RecordPill'
 import { PaneResizer } from './components/PaneResizer'
 import { PANE_LIMITS, usePaneWidth } from './lib/pane-width'
 import { useLibrary } from './lib/use-library'
@@ -524,16 +525,12 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
             selectedMeetingId={selectedMeetingId}
             recordingMeetingId={recordingMeetingId}
             isRecording={isRecording}
-            canRecord={canRecord}
-            startError={startError}
             searchQuery={searchQuery}
             onSearchQueryChange={setSearchQuery}
             onAsk={askAboutQuery}
             asking={asking}
             askError={askError}
             onSelectMeeting={selectMeeting}
-            onStartRecording={toggleRecording}
-            onStopRecording={stopRecording}
             onMeetingContextMenu={(meetingId) =>
               showMeetingMenu(meetingId).catch((error) =>
                 console.error('Meeting menu failed:', error)
@@ -561,6 +558,17 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           <div className="detail-pane" tabIndex={-1}>
             {renderDetailPane()}
           </div>
+        )}
+        {view === 'meetings' && !showLive && (
+          <RecordPill
+            isRecording={isRecording}
+            recordingStartedAt={recordingStartedAt}
+            canRecord={canRecord}
+            startError={startError}
+            onStart={toggleRecording}
+            onStop={stopRecording}
+            onShowLive={() => navigate('meetings')}
+          />
         )}
         {view === 'ask' && (
           <AskPage

@@ -348,16 +348,12 @@ function listProps(overrides: Partial<MeetingListProps> = {}): MeetingListProps 
     selectedMeetingId: null,
     recordingMeetingId: null,
     isRecording: false,
-    canRecord: true,
-    startError: null,
     searchQuery: '',
     onSearchQueryChange: () => {},
     onAsk: () => {},
     asking: false,
     askError: null,
     onSelectMeeting: () => {},
-    onStartRecording: () => {},
-    onStopRecording: () => {},
     ...overrides
   }
 }
@@ -417,11 +413,48 @@ describe('component markup', () => {
     expect(metaMatch![2]).toContain(shortDate)
   })
 
-  it('MeetingList swaps Record for Stop while recording', async () => {
-    const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
-    const markup = render(MeetingList, listProps({ isRecording: true }))
+  const pillProps = {
+    isRecording: false,
+    recordingStartedAt: null,
+    canRecord: true,
+    startError: null,
+    onStart: () => {},
+    onStop: () => {},
+    onShowLive: () => {}
+  }
+
+  it('RecordPill offers Start recording when idle', async () => {
+    const { RecordPill } = await import('../src/renderer/src/components/RecordPill')
+    const markup = render(RecordPill, pillProps)
+    expect(markup).toContain('<button class="record-pill" title="Record (⌘R)">')
+    expect(markup).toContain('Start recording')
+    expect(markup).not.toContain('>Stop</button>')
+  })
+
+  it('RecordPill shows the timer and Stop while recording', async () => {
+    const { RecordPill } = await import('../src/renderer/src/components/RecordPill')
+    const markup = render(RecordPill, {
+      ...pillProps,
+      isRecording: true,
+      recordingStartedAt: Date.now()
+    })
     expect(markup).toContain('>Stop</button>')
-    expect(markup).not.toContain('>Record</button>')
+    expect(markup).toContain('aria-label="Recording 00:00, return to live view"')
+    expect(markup).not.toContain('Start recording')
+  })
+
+  it('MeetingList no longer holds the record button', async () => {
+    const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
+    const markup = render(MeetingList, listProps())
+    expect(markup).not.toContain('record-button')
+    expect(markup).not.toContain('meeting-list-footer')
+  })
+
+  it('floats the record pill over the bottom of the detail column', () => {
+    const dock = readRule('.record-pill-dock')
+    expect(dock).toMatch(/position:\s*absolute/)
+    expect(dock).toMatch(/grid-area:\s*detail/)
+    expect(readRule('.record-pill')).toMatch(/border-radius:\s*999px/)
   })
 
   it('keeps a visible focus ring on custom toggles and choice cards', () => {
@@ -440,17 +473,16 @@ describe('component markup', () => {
     expect(markup).toContain('aria-expanded="false"')
   })
 
-  it('MeetingList surfaces errors and recording blockers', async () => {
-    const { MeetingList } = await import('../src/renderer/src/components/MeetingList')
-    const blocked = render(
-      MeetingList,
-      listProps({ canRecord: false, startError: 'Unable to start recording.' })
-    )
+  it('RecordPill surfaces errors and recording blockers', async () => {
+    const { RecordPill } = await import('../src/renderer/src/components/RecordPill')
+    const blocked = render(RecordPill, {
+      ...pillProps,
+      canRecord: false,
+      startError: 'Unable to start recording.'
+    })
     expect(blocked).toMatch(/role="alert"[^>]*>.*Unable to start recording\./)
     expect(blocked).toContain('add a Deepgram API key in Settings')
-    expect(render(MeetingList, listProps({ canRecord: true }))).toContain(
-      '<button class="record-button"'
-    )
+    expect(blocked).toMatch(/<button class="record-pill"[^>]*disabled/)
   })
 
   it('Sidebar offers folders with new and options buttons, and adjacent nav items', async () => {

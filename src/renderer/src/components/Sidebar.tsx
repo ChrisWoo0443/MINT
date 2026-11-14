@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BrandMark } from './BrandMark'
 import type { Library } from '../lib/use-library'
+import { useRecordingClock } from '../lib/recording-clock'
 
 type SidebarView = 'meetings' | 'ask' | 'settings'
 
@@ -78,17 +79,7 @@ export function Sidebar({
   const [editValue, setEditValue] = useState('')
   const [renameTarget, setRenameTarget] = useState<string | null>(null)
   const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null)
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (!isRecording) return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [isRecording])
-  const recordingSeconds =
-    recordingStartedAt === null ? 0 : Math.max(0, Math.floor((now - recordingStartedAt) / 1000))
-  const recordingClock = `${String(Math.floor(recordingSeconds / 60)).padStart(2, '0')}:${String(
-    recordingSeconds % 60
-  ).padStart(2, '0')}`
+  const recordingClock = useRecordingClock(isRecording, recordingStartedAt)
   const displayName = localStorage.getItem('displayName') || 'You'
 
   const navItem = (target: SidebarView, label: string, isCurrent: boolean): React.JSX.Element => (

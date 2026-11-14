@@ -9,16 +9,12 @@ export interface MeetingListProps {
   selectedMeetingId: string | null
   recordingMeetingId: string | null
   isRecording: boolean
-  canRecord: boolean
-  startError: string | null
   searchQuery: string
   onSearchQueryChange: (q: string) => void
   onAsk: () => void
   asking: boolean
   askError: string | null
   onSelectMeeting: (meetingId: string, searchQuery?: string) => void
-  onStartRecording: () => void
-  onStopRecording: () => void
   onMeetingContextMenu?: (meetingId: string) => void
   searchInputRef?: React.Ref<HTMLInputElement>
   onVisibleIdsChange?: (meetingIds: string[]) => void
@@ -30,16 +26,12 @@ export function MeetingList({
   selectedMeetingId,
   recordingMeetingId,
   isRecording,
-  canRecord,
-  startError,
   searchQuery,
   onSearchQueryChange,
   onAsk,
   asking,
   askError,
   onSelectMeeting,
-  onStartRecording,
-  onStopRecording,
   onMeetingContextMenu,
   searchInputRef,
   onVisibleIdsChange
@@ -193,30 +185,6 @@ export function MeetingList({
         {askError && <p className="error callout callout-error">{askError}</p>}
       </div>
       <div className="meeting-list-scroll">{renderGroups()}</div>
-      <div className="meeting-list-footer">
-        {!canRecord && (
-          <p className="settings-hint">
-            To record, add a Deepgram API key in Settings or switch to the Local provider.
-          </p>
-        )}
-        <div role="alert">
-          {startError && <p className="error callout callout-error">{startError}</p>}
-        </div>
-        {isRecording ? (
-          <button className="stop-button" onClick={onStopRecording}>
-            Stop
-          </button>
-        ) : (
-          <button
-            className="record-button"
-            title="Record (⌘R)"
-            onClick={onStartRecording}
-            disabled={!canRecord}
-          >
-            Record
-          </button>
-        )}
-      </div>
     </div>
   )
 }
