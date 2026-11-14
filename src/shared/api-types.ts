@@ -186,7 +186,6 @@ export type MeetingMenuAction =
 
 export interface MintAPI {
   menus: {
-    showMeetingMenu: (args: MeetingMenuArgs) => Promise<MeetingMenuAction | null>
     onCommand: (callback: (command: MenuCommand) => void) => () => void
   }
   startRecording: (args: StartRecordingArgs) => Promise<string>

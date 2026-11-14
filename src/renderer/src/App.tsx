@@ -8,7 +8,9 @@ import { Settings } from './components/Settings'
 import { AudioSetup } from './components/AudioSetup'
 import { Sidebar } from './components/Sidebar'
 import { QuickAnswerPane } from './components/QuickAnswerPane'
+import { PopoverMenu } from './components/PopoverMenu'
 import { RecordPill } from './components/RecordPill'
+import { meetingMenuEntries } from './lib/meeting-menu'
 import { PaneResizer } from './components/PaneResizer'
 import { PANE_LIMITS, usePaneWidth } from './lib/pane-width'
 import { useLibrary } from './lib/use-library'
@@ -301,19 +303,37 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
     else if (canRecord) void startRecording(`Meeting — ${new Date().toLocaleString()}`)
   }
 
-  const showMeetingMenu = async (meetingId: string): Promise<void> => {
+  const [meetingMenu, setMeetingMenu] = useState<{
+    meetingId: string
+    x: number
+    y: number
+  } | null>(null)
+
+  const renderMeetingMenu = (): React.JSX.Element | null => {
+    if (!meetingMenu) return null
+    const { meetingId, x, y } = meetingMenu
     const meeting = library.meetings.find((candidate) => candidate.id === meetingId)
-    if (!meeting) return
-    const action: MeetingMenuAction | null = await window.mintAPI.menus.showMeetingMenu(
-      meetingMenuArgs(
-        meetingId,
-        meeting.tags ?? [],
-        library.tags,
-        library.customSections,
-        library.sectionAssignments
-      )
+    if (!meeting) return null
+    const args = meetingMenuArgs(
+      meetingId,
+      meeting.tags ?? [],
+      library.tags,
+      library.customSections,
+      library.sectionAssignments
     )
-    if (!action) return
+    return (
+      <PopoverMenu
+        key={`${meetingId}-${x}-${y}`}
+        label="Meeting options"
+        x={x}
+        y={y}
+        onClose={() => setMeetingMenu(null)}
+        entries={meetingMenuEntries(args, (action) => runMeetingAction(meetingId, action))}
+      />
+    )
+  }
+
+  const runMeetingAction = (meetingId: string, action: MeetingMenuAction): void => {
     switch (action.type) {
       case 'open':
         selectMeeting(meetingId)
@@ -457,9 +477,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           onChanged={() => void reload()}
           onContextMenu={(event) => {
             event.preventDefault()
-            showMeetingMenu(selectedMeetingId).catch((error) =>
-              console.error('Meeting menu failed:', error)
-            )
+            setMeetingMenu({ meetingId: selectedMeetingId, x: event.clientX, y: event.clientY })
           }}
           renameRequest={renameRequest}
           onRenameHandled={() => setRenameRequest(null)}
@@ -531,11 +549,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
             asking={asking}
             askError={askError}
             onSelectMeeting={selectMeeting}
-            onMeetingContextMenu={(meetingId) =>
-              showMeetingMenu(meetingId).catch((error) =>
-                console.error('Meeting menu failed:', error)
-              )
-            }
+            onMeetingContextMenu={(meetingId, x, y) => setMeetingMenu({ meetingId, x, y })}
             searchInputRef={searchInputRef}
             onVisibleIdsChange={(ids) => {
               visibleIdsRef.current = ids
@@ -590,6 +604,7 @@ function MainApp({ onReset }: { onReset: () => void }): React.JSX.Element {
           />
         )}
       </main>
+      {renderMeetingMenu()}
     </div>
   )
 }

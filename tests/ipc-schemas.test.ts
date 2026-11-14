@@ -11,8 +11,7 @@ import {
   AiConfigSchema,
   TagsArraySchema,
   SetMeetingTagsArgsSchema,
-  ConfirmDialogArgsSchema,
-  MeetingMenuArgsSchema
+  ConfirmDialogArgsSchema
 } from '../src/main/ipc-schemas'
 
 describe('MeetingIdSchema', () => {
@@ -274,35 +273,5 @@ describe('ConfirmDialogArgsSchema', () => {
 
   it('rejects a missing message', () => {
     expect(() => ConfirmDialogArgsSchema.parse({ ...validArgs, message: undefined })).toThrow()
-  })
-})
-
-describe('MeetingMenuArgsSchema', () => {
-  const valid = {
-    meetingId: '2026-11-06T23-21-14_weekly-sync',
-    tags: [{ id: 't1', name: 'Product', selected: true }],
-    sections: [{ id: 's1', name: 'Hiring', selected: false }]
-  }
-
-  it('accepts a valid payload', () => {
-    expect(MeetingMenuArgsSchema.parse(valid)).toEqual(valid)
-  })
-
-  it('rejects a non-boolean selected', () => {
-    const bad = { ...valid, tags: [{ id: 't1', name: 'Product', selected: 'yes' }] }
-    expect(() => MeetingMenuArgsSchema.parse(bad)).toThrow()
-  })
-
-  it('rejects more than 1000 tags', () => {
-    const tags = Array.from({ length: 1001 }, (_, i) => ({
-      id: `t${i}`,
-      name: 'x',
-      selected: false
-    }))
-    expect(() => MeetingMenuArgsSchema.parse({ ...valid, tags })).toThrow()
-  })
-
-  it('rejects an invalid meetingId', () => {
-    expect(() => MeetingMenuArgsSchema.parse({ ...valid, meetingId: '../x' })).toThrow()
   })
 })

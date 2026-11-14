@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { MenuItemConstructorOptions } from 'electron'
-import { appMenuTemplate, meetingMenuTemplate, popupForChoice } from '../src/main/menus'
+import { appMenuTemplate } from '../src/main/menus'
 
 describe('menus', () => {
   it('app menu keeps the edit menu and never claims Cmd+R for reload', () => {
@@ -38,61 +38,5 @@ describe('menus', () => {
       ;(byAccel(accel).click as () => void)()
       expect(sent.at(-1)).toBe(cmd)
     }
-  })
-
-  it('meeting menu maps clicks to actions', () => {
-    const chosen: unknown[] = []
-    const template = meetingMenuTemplate(
-      {
-        meetingId: 'm',
-        tags: [{ id: 't1', name: 'Product', selected: true }],
-        sections: [{ id: 's1', name: 'Hiring', selected: false }]
-      },
-      (a) => chosen.push(a)
-    )
-    const find = (label: string, list = template): MenuItemConstructorOptions =>
-      list.find((i) => i.label === label)!
-    ;(find('Product', find('Tags').submenu as MenuItemConstructorOptions[]).click as () => void)()
-    ;(
-      find('No Folder', find('Move to Folder').submenu as MenuItemConstructorOptions[])
-        .click as () => void
-    )()
-    ;(find('Delete…').click as () => void)()
-    expect(chosen).toEqual([
-      { type: 'toggleTag', tagId: 't1' },
-      { type: 'moveToSection', sectionId: null },
-      { type: 'delete' }
-    ])
-    expect(find('Product', find('Tags').submenu as MenuItemConstructorOptions[]).checked).toBe(true)
-  })
-
-  it('resolves null when the menu closes without a choice', async () => {
-    const result = popupForChoice<string>(
-      (_t, onClosed) => onClosed(),
-      () => []
-    )
-    await expect(result).resolves.toBeNull()
-  })
-
-  it('resolves a choice clicked right after close', async () => {
-    const result = popupForChoice<string>(
-      (template, onClosed) => {
-        onClosed()
-        ;(template[0].click as () => void)()
-      },
-      (choose) => [{ label: 'x', click: () => choose('x') }]
-    )
-    await expect(result).resolves.toBe('x')
-  })
-
-  it('resolves the choice made before close', async () => {
-    const result = popupForChoice<string>(
-      (template, onClosed) => {
-        ;(template[0].click as () => void)()
-        onClosed()
-      },
-      (choose) => [{ label: 'x', click: () => choose('x') }]
-    )
-    await expect(result).resolves.toBe('x')
   })
 })

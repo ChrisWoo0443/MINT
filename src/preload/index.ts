@@ -3,7 +3,6 @@ import { electronAPI } from '@electron-toolkit/preload'
 import type {
   AiConfig,
   AudioLevel,
-  MeetingMenuArgs,
   MenuCommand,
   MintAPI,
   NoteTemplate,
@@ -26,7 +25,6 @@ const localAudioLevelListeners = new Set<(level: AudioLevel) => void>()
 
 const mintAPI: MintAPI = {
   menus: {
-    showMeetingMenu: (args: MeetingMenuArgs) => ipcRenderer.invoke('menu:meeting', args),
     onCommand: (callback: (command: MenuCommand) => void) => {
       const listener = (_event: Electron.IpcRendererEvent, command: MenuCommand): void => {
         callback(command)
