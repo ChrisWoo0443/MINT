@@ -318,7 +318,6 @@ export function AskPage({
               }}
             />
             <div className="ask-composer-footer">
-              <AskModelPicker />
               <span className="ask-composer-hint">↵ to send · ⇧↵ for a new line</span>
               <button
                 type="submit"
@@ -329,6 +328,9 @@ export function AskPage({
               />
             </div>
           </form>
+          <div className="ask-composer-meta">
+            <AskModelPicker />
+          </div>
         </div>
       </section>
     </div>

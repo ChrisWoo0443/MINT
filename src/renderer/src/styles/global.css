@@ -2290,15 +2290,26 @@ button.ask-cite:hover {
   gap: 10px;
 }
 
+.ask-composer-meta {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 6px 0;
+}
+
 .ask-model-select {
   field-sizing: content;
   width: auto;
-  max-width: 200px;
+  max-width: 240px;
   padding: 3px 24px 3px 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--color-text-secondary);
-  border-color: var(--color-border);
+  border-color: transparent;
   background-color: transparent;
+}
+
+.ask-model-select:hover {
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-hover);
 }
 
 .ask-composer-hint {
