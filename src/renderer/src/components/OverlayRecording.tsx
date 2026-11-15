@@ -9,7 +9,7 @@ interface TranscriptEntry {
 export function OverlayRecording(): React.JSX.Element {
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([])
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
-  const transcriptEndRef = useRef<HTMLDivElement>(null)
+  const transcriptRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const timer = setInterval(() => setElapsedSeconds((s) => s + 1), 1000)
@@ -33,7 +33,8 @@ export function OverlayRecording(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView()
+    const transcriptBox = transcriptRef.current
+    if (transcriptBox) transcriptBox.scrollTop = transcriptBox.scrollHeight
   }, [transcript])
 
   const formatTime = (seconds: number): string => {
@@ -56,7 +57,7 @@ export function OverlayRecording(): React.JSX.Element {
         <span className="overlay-label">Recording</span>
         <span className="overlay-timer">{formatTime(elapsedSeconds)}</span>
       </div>
-      <div className="overlay-transcript">
+      <div className="overlay-transcript" ref={transcriptRef}>
         {transcript.length === 0 && <p className="overlay-empty">Listening…</p>}
         {transcript.map((entry, index) => (
           <div key={index} className={`overlay-entry ${entry.isFinal ? '' : 'interim'}`}>
@@ -66,7 +67,6 @@ export function OverlayRecording(): React.JSX.Element {
             </span>
           </div>
         ))}
-        <div ref={transcriptEndRef} />
       </div>
       <div className="overlay-footer" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
         <button className="overlay-stop-button" onClick={handleStop}>

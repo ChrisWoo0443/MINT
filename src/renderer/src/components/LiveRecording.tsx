@@ -44,7 +44,7 @@ export function LiveRecording({
   const [degradation, setDegradation] = useState<DegradationBySource>({})
   const [myNotes, setMyNotes] = useState('')
   const [displayName] = useState(() => localStorage.getItem('displayName') || 'You')
-  const transcriptEndRef = useRef<HTMLDivElement>(null)
+  const transcriptFeedRef = useRef<HTMLDivElement>(null)
   const myNotesSaverRef = useRef<NoteLinesHandle>(null)
   const [levels, setLevels] = useState<Record<AudioSource, SourceLevel>>({
     mic: { meter: 0, clipped: false },
@@ -146,8 +146,11 @@ export function LiveRecording({
   }, [])
 
   // Hidden views lose their scroll position, so jump back to the latest line on return.
+  // Scroll only the feed: scrollIntoView also scrolls every ancestor, which pushed the whole
+  // live view (Stop included) up on short windows and snapped it back on every new line.
   useEffect(() => {
-    if (isActive) transcriptEndRef.current?.scrollIntoView()
+    const feed = transcriptFeedRef.current
+    if (isActive && feed) feed.scrollTop = feed.scrollHeight
   }, [transcript, isActive])
 
   const formatTime = (seconds: number): string => {
@@ -259,7 +262,7 @@ export function LiveRecording({
           <h3 id="live-transcript-heading" className="panel-title">
             Live transcript
           </h3>
-          <div className="transcript-feed">
+          <div className="transcript-feed" ref={transcriptFeedRef}>
             {transcript.length === 0 && (
               <div className="listening">
                 <span className="listening-bars" aria-hidden="true">
@@ -288,7 +291,6 @@ export function LiveRecording({
                 </div>
               )
             })}
-            <div ref={transcriptEndRef} />
           </div>
         </section>
         <section className="live-panel live-notes-panel" aria-labelledby="live-notes-heading">
