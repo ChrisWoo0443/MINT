@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { reconcile, detectSilence, type ReconcileState } from '../src/main/services/rolling-window'
+import { reconcile, findSpeechEnd, type ReconcileState } from '../src/main/services/rolling-window'
 
 describe('reconcile', () => {
   it('emits interim for the first window result', () => {
@@ -109,20 +109,29 @@ describe('reconcile', () => {
   })
 })
 
-describe('detectSilence', () => {
-  it('returns true when RMS is below threshold', () => {
-    const samples = new Int16Array(16000 * 0.7)
-    expect(detectSilence(samples, { thresholdRms: 0.005, minDurationMs: 600 })).toBe(true)
+describe('findSpeechEnd', () => {
+  const thresholdRms = 0.005
+
+  it('returns 0 when there is no speech', () => {
+    expect(findSpeechEnd(new Int16Array(16000), thresholdRms)).toBe(0)
   })
 
-  it('returns false when RMS is above threshold', () => {
-    const samples = new Int16Array(16000 * 0.7)
-    for (let i = 0; i < samples.length; i++) samples[i] = 5000
-    expect(detectSilence(samples, { thresholdRms: 0.005, minDurationMs: 600 })).toBe(false)
+  it('returns the end of the last loud frame, ignoring trailing silence', () => {
+    const samples = new Int16Array(16000 * 3)
+    samples.fill(5000, 0, 16000)
+    const speechEnd = findSpeechEnd(samples, thresholdRms)
+    expect(speechEnd).toBeGreaterThanOrEqual(16000)
+    expect(speechEnd).toBeLessThanOrEqual(16000 + 480)
   })
 
-  it('returns false when silence duration is shorter than required', () => {
-    const samples = new Int16Array(16000 * 0.3)
-    expect(detectSilence(samples, { thresholdRms: 0.005, minDurationMs: 600 })).toBe(false)
+  it('finds speech after a long pause', () => {
+    const samples = new Int16Array(16000 * 3)
+    samples.fill(5000, 32000, 40000)
+    expect(findSpeechEnd(samples, thresholdRms)).toBeGreaterThanOrEqual(40000)
+  })
+
+  it('returns the full length when speech runs to the end', () => {
+    const samples = new Int16Array(16000).fill(5000)
+    expect(findSpeechEnd(samples, thresholdRms)).toBe(16000)
   })
 })

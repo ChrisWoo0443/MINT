@@ -112,21 +112,25 @@ export function reconcile(state: ReconcileState, newWords: WindowWord[]): Reconc
   }
 }
 
-export interface SilenceOptions {
-  thresholdRms: number
-  minDurationMs: number
-}
+const SPEECH_FRAME_SAMPLES = 480 // 30ms at 16kHz
 
-export function detectSilence(samples: Int16Array, options: SilenceOptions): boolean {
-  const sampleRate = 16000
-  const minSamples = Math.floor((options.minDurationMs / 1000) * sampleRate)
-  if (samples.length < minSamples) return false
-
-  let sumOfSquares = 0
-  for (let i = 0; i < samples.length; i++) {
-    const normalized = samples[i] / 32768
-    sumOfSquares += normalized * normalized
+/**
+ * Returns the sample index just past the last 30ms frame whose RMS exceeds
+ * `thresholdRms`, or 0 when no frame does. Used to trim silence before audio
+ * reaches Whisper, which hallucinates text when fed long pauses.
+ * ponytail: energy-only VAD, swap for Silero/WebRTC VAD if background noise trips it.
+ */
+export function findSpeechEnd(samples: Int16Array, thresholdRms: number): number {
+  const thresholdSumOfSquares = thresholdRms * thresholdRms * 32768 * 32768
+  for (
+    let frameStart = Math.floor((samples.length - 1) / SPEECH_FRAME_SAMPLES) * SPEECH_FRAME_SAMPLES;
+    frameStart >= 0;
+    frameStart -= SPEECH_FRAME_SAMPLES
+  ) {
+    const frameEnd = Math.min(frameStart + SPEECH_FRAME_SAMPLES, samples.length)
+    let sumOfSquares = 0
+    for (let i = frameStart; i < frameEnd; i++) sumOfSquares += samples[i] * samples[i]
+    if (sumOfSquares / (frameEnd - frameStart) > thresholdSumOfSquares) return frameEnd
   }
-  const rms = Math.sqrt(sumOfSquares / samples.length)
-  return rms < options.thresholdRms
+  return 0
 }

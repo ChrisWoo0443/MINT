@@ -4,14 +4,17 @@ import type {
   TranscriptResult
 } from './transcription'
 import type { WhisperEngine } from './whisper-engine'
-import { reconcile, detectSilence, type ReconcileState } from './rolling-window'
+import { reconcile, findSpeechEnd, type ReconcileState } from './rolling-window'
 
 const SAMPLE_RATE = 16000
 const WINDOW_SLIDE_MS = 750
 const MIN_WINDOW_MS = 1000
 const MAX_WINDOW_MS = 15000
+// Calibration knob: mic noise floor and digitally silent system audio differ.
 const SILENCE_THRESHOLD_RMS = 0.005
 const SILENCE_MIN_DURATION_MS = 600
+// Audio kept around speech edges so soft onsets/endings aren't clipped.
+const SPEECH_PAD_MS = 250
 
 export class LocalWhisperService implements TranscriptionService {
   private readonly engine: WhisperEngine
@@ -87,25 +90,39 @@ export class LocalWhisperService implements TranscriptionService {
     if (this.jobInFlight) return
     if (!this.onResult) return
 
-    const committedOffsetSamples = Math.floor(
+    // Audio past the 30s buffer cap is gone; never point before the buffer.
+    this.committedAudioEndMs = Math.max(this.committedAudioEndMs, this.bufferStartMs)
+    const snapshotEndMs = this.bufferStartMs + (this.audioBuffer.length / SAMPLE_RATE) * 1000
+    const committedOffsetSamples = Math.round(
       ((this.committedAudioEndMs - this.bufferStartMs) / 1000) * SAMPLE_RATE
     )
-    const activeSamples = this.audioBuffer.slice(Math.max(0, committedOffsetSamples))
+    const activeSamples = this.audioBuffer.slice(committedOffsetSamples)
     const activeDurationMs = (activeSamples.length / SAMPLE_RATE) * 1000
     if (activeDurationMs < MIN_WINDOW_MS) return
 
-    const silenceHit = detectSilence(activeSamples, {
-      thresholdRms: SILENCE_THRESHOLD_RMS,
-      minDurationMs: SILENCE_MIN_DURATION_MS
-    })
+    const speechEndSample = findSpeechEnd(activeSamples, SILENCE_THRESHOLD_RMS)
+    const padSamples = (SPEECH_PAD_MS / 1000) * SAMPLE_RATE
 
-    if (silenceHit && !this.reconcileState.previousInterim) return
+    // Pure silence: never hand it to Whisper, and skip past it so the pause
+    // can't pile up in front of the next utterance.
+    if (speechEndSample === 0) {
+      this.skipTo(snapshotEndMs - SPEECH_PAD_MS)
+      return
+    }
+
+    // Speaker paused: transcribe only the speech (plus padding) and commit it.
+    const trailingSilenceMs = ((activeSamples.length - speechEndSample) / SAMPLE_RATE) * 1000
+    const utteranceEnded = trailingSilenceMs >= SILENCE_MIN_DURATION_MS
+    const minWindowSamples = (MIN_WINDOW_MS / 1000) * SAMPLE_RATE
+    const windowSamples = utteranceEnded
+      ? activeSamples.slice(0, Math.max(speechEndSample + padSamples, minWindowSamples))
+      : activeSamples
 
     const forceCommit = activeDurationMs >= MAX_WINDOW_MS
     this.jobInFlight = true
 
     try {
-      const pcmFloat32 = int16ToFloat32(activeSamples)
+      const pcmFloat32 = int16ToFloat32(windowSamples)
       const result = await this.engine.submit({ pcmFloat32, sampleRate: SAMPLE_RATE })
 
       const baseOffsetMs = this.committedAudioEndMs
@@ -136,7 +153,7 @@ export class LocalWhisperService implements TranscriptionService {
         })
       }
 
-      if (silenceHit || forceCommit) {
+      if (utteranceEnded || forceCommit) {
         if (reconciled.interim) {
           this.emit({
             text: reconciled.interim.text,
@@ -146,11 +163,10 @@ export class LocalWhisperService implements TranscriptionService {
           })
           this.committedAudioEndMs = reconciled.interim.endMs
         }
-        this.reconcileState = {
-          committedText: this.reconcileState.committedText,
-          committedAudioEndMs: this.committedAudioEndMs,
-          previousInterim: null,
-          stabilityCounts: new Map()
+        if (utteranceEnded) {
+          this.skipTo(snapshotEndMs - SPEECH_PAD_MS)
+        } else {
+          this.resetReconcileState()
         }
       }
     } finally {
@@ -158,12 +174,22 @@ export class LocalWhisperService implements TranscriptionService {
     }
   }
 
-  private emit(options: {
-    text: string
-    isFinal: boolean
-    startMs: number
-    endMs: number
-  }): void {
+  /** Drop audio up to `audioMs` without transcribing it, and start a fresh utterance. */
+  private skipTo(audioMs: number): void {
+    this.committedAudioEndMs = Math.max(this.committedAudioEndMs, audioMs)
+    this.resetReconcileState()
+  }
+
+  private resetReconcileState(): void {
+    this.reconcileState = {
+      committedText: this.reconcileState.committedText,
+      committedAudioEndMs: this.committedAudioEndMs,
+      previousInterim: null,
+      stabilityCounts: new Map()
+    }
+  }
+
+  private emit(options: { text: string; isFinal: boolean; startMs: number; endMs: number }): void {
     if (!this.onResult) return
     this.onResult({
       speaker: this.speakerLabel,
