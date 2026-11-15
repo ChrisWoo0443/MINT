@@ -70,6 +70,13 @@ function createOverlayWindow(): BrowserWindow {
     }
   })
 
+  // Follow the user across desktops/Spaces instead of staying on the one it opened on.
+  // skipTransformProcessType keeps the dock icon from vanishing while this is applied.
+  overlay.setVisibleOnAllWorkspaces(true, {
+    visibleOnFullScreen: true,
+    skipTransformProcessType: true
+  })
+
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     overlay.loadURL(`${process.env['ELECTRON_RENDERER_URL']}?overlay=1`)
   } else {
