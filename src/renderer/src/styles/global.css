@@ -2296,20 +2296,63 @@ button.ask-cite:hover {
   padding: 4px 6px 0;
 }
 
+/* Customizable native select (Chromium 135+): styled menu, native keyboard/a11y. */
+.ask-model-select,
+.ask-model-select::picker(select) {
+  appearance: base-select;
+}
+
 .ask-model-select {
-  field-sizing: content;
   width: auto;
   max-width: 240px;
-  padding: 3px 24px 3px 8px;
+  padding: 3px 8px;
   font-size: 12.5px;
   color: var(--color-text-secondary);
   border-color: transparent;
-  background-color: transparent;
+  background: transparent;
 }
 
-.ask-model-select:hover {
+.ask-model-select:hover,
+.ask-model-select:open {
   color: var(--color-text-primary);
-  background-color: var(--color-bg-hover);
+  background: var(--color-bg-hover);
+}
+
+.ask-model-select::picker-icon {
+  display: none;
+}
+
+.ask-model-select::picker(select) {
+  min-width: 220px;
+  margin-block: 6px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg-popover);
+  box-shadow: var(--shadow-pop);
+}
+
+.ask-model-select option {
+  gap: 16px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: normal;
+  color: var(--color-text-primary);
+}
+
+.ask-model-select option:hover,
+.ask-model-select option:focus-visible {
+  outline: none;
+  background: var(--color-bg-hover);
+}
+
+.ask-model-select option::checkmark {
+  order: 1;
+  margin-left: auto;
+  content: '✓';
+  font-size: 16px;
+  color: var(--color-accent);
 }
 
 .ask-composer-hint {
