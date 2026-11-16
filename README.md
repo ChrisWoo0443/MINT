@@ -38,7 +38,7 @@ Limits to know about: transcription is English-only, the far side of a call is a
 - **Note templates** — Six built-in templates (General, 1:1, Standup, Sales call, Interview, Lecture) plus your own custom templates
 - **Five AI providers** — OpenAI, Anthropic, Google Gemini, Ollama (local), or a custom OpenAI-compatible endpoint
 - **Ask across meetings** — Ask a question and get an answer from your transcripts and notes, with numbered sources that open the meeting
-- **Local-first storage** — Meetings saved as Markdown files in a folder you choose
+- **Local-first storage** — Meetings saved as Markdown files in a folder on your Mac
 - **Organisation** — Date groups (Today, Yesterday, Previous 7 days, then months), folders, and drag-and-drop to move meetings into folders
 - **Color tags** — Four colored tags with names you can change
 - **Search** — Search titles, transcripts, AI notes and your notes
@@ -74,7 +74,7 @@ Limits to know about: transcription is English-only, the far side of a call is a
 ```
 
 1. **Start recording** — Press ⌘R or click the record pill
-2. **Audio capture** — Mic audio via the Web Audio API in the preload script, system audio via [AudioTee](https://github.com/nicktmro/AudioTee) in the main process (macOS 14.2+), both at 16kHz linear16 PCM. If system audio cannot start, recording continues with the mic only.
+2. **Audio capture** — Mic audio via the Web Audio API in the preload script, system audio via [AudioTee](https://github.com/makeusabrew/audiotee) in the main process (macOS 14.2+), both at 16kHz linear16 PCM. If system audio cannot start, recording continues with the mic only.
 3. **Streaming transcription** — Two separate transcription streams, local Whisper by default or Deepgram WebSockets (mic labeled with your display name, system audio labeled "Meeting Users")
 4. **Live display** — Transcript lines appear with speaker and timestamp; you can type your own notes next to them
 5. **Stop & save** — The transcript is saved as Markdown in your storage folder
@@ -82,12 +82,12 @@ Limits to know about: transcription is English-only, the far side of a call is a
 
 ## Install
 
-MINT is distributed as source. You build it yourself. There is no prebuilt download and the app is not signed or notarized; apps you build locally aren't quarantined, so Gatekeeper does not block them.
+MINT is distributed as source. You build it yourself. There is no prebuilt download and the app is not signed or notarized; apps you build locally aren't quarantined, so Gatekeeper normally leaves them alone.
 
 ### Prerequisites
 
 - **macOS 14.2 or later** on Apple Silicon (14.2 is needed for system audio capture)
-- **[Node.js](https://nodejs.org/)** 20.19 or later
+- **[Node.js](https://nodejs.org/)** 20.19+ or 22.12+ (the build tooling does not support 21 or 23)
 - **Git**
 
 No API key is required. With local Whisper and Ollama (or a custom endpoint on localhost) MINT works with no keys. Keys are only needed for the cloud providers you choose to use; see [API Keys](#api-keys).
@@ -101,13 +101,13 @@ npm install
 npm run build:mac
 ```
 
-When the build finishes, open the generated `.dmg` in `dist/` and drag **MINT** into your Applications folder. Launch it from Launchpad or Spotlight. macOS will ask for microphone and system audio access.
+When the build finishes, open the generated `.dmg` in `dist/` and drag **MINT** into your Applications folder. Launch it from Launchpad or Spotlight. macOS will ask for microphone access the first time you record. If the other side of a call never shows up in the transcript, check that MINT is allowed to record system audio in System Settings → Privacy & Security.
 
 To update later, `git pull` and re-run `npm run build:mac`. Packaged builds check GitHub for newer tags and show the result in Settings → Updates; they never download or install anything. You can turn the check off there.
 
 ### API Keys
 
-No `.env` file or manual configuration needed. Keys are optional and are entered in the app's **Settings** dialog (⌘3):
+You do not need a `.env` file or any manual configuration. Keys are optional and are entered in the app's **Settings** dialog (⌘3):
 
 1. **Transcription** — A Deepgram API key, only if you choose Deepgram instead of local Whisper
 2. **AI Provider** — An API key for OpenAI, Anthropic or Google Gemini, only if you choose one of them. Ollama needs no key (its URL must be localhost), and a custom OpenAI-compatible endpoint has an optional key.
@@ -140,9 +140,9 @@ The packaged `.dmg` will be in the `dist/` directory.
 
 ### First Launch
 
-On first launch, MINT asks for your **name** (used to label your mic audio in transcripts, default "You") and a **storage folder** (defaults to `~/Documents/MINT`). Headphones are recommended; without them your microphone may pick up speaker audio and cause duplicate transcriptions.
+On first launch, MINT asks for your **name** (used to label your mic audio in transcripts, default "You") and a **storage folder** (defaults to `~/Documents/MINT`). In 1.4 a different folder is only used until you quit MINT; after a relaunch it goes back to the default, so stay with the default for now. Headphones are recommended; without them your microphone may pick up speaker audio and cause duplicate transcriptions.
 
-Onboarding does not download a Whisper model. Before your first local recording, open Settings → Transcription and press **Download** (the default `small.en` model is 466 MB). Otherwise recording fails with a message telling you to download it. To use Deepgram instead, add a key there.
+Onboarding does not download a Whisper model. Before your first local recording, open Settings → Transcription and press **Download** (the default `small.en` model is 466 MB). Otherwise recording does not start and MINT shows "Unable to start recording. Check microphone access and your transcription settings, then try again." To use Deepgram instead, add a key there.
 
 ### Recording a Meeting
 
@@ -173,7 +173,7 @@ Open **Ask** (⌘2) to question all your meetings. Answers cite sources as numbe
 - Meetings are grouped by date: Today, Yesterday, Previous 7 days, then by month
 - Create **folders** with the + button in the sidebar and drag meetings onto them. A folder is a filter and a meeting is in at most one. Deleting a folder does not delete its meetings.
 - **Tag meetings** with four colored labels, and rename the tags in Settings → Tags
-- **Rename** meetings and folders by double-clicking them, or from the ⋯ or right-click menu
+- **Rename** folders and chats by double-clicking them, and meetings by clicking the title in the detail pane; all three can also be renamed from the ⋯ or right-click menu
 - **Search** with ⌘F across titles, transcripts, AI notes and your notes
 - **Export** from the toolbar or the meeting menu: Copy to Clipboard, Save as Markdown, or Save as PDF
 
@@ -251,7 +251,7 @@ With local Whisper, Ollama and the model already downloaded, the update check is
 | Build         | [electron-vite](https://electron-vite.org/) + [Vite](https://vite.dev/) 7                                                                                            |
 | Transcription | Local Whisper via [smart-whisper](https://github.com/JacobLinCool/smart-whisper) (default), [Deepgram](https://deepgram.com/) nova-2 (optional, streaming WebSocket) |
 | Notes and Ask | OpenAI, Anthropic, Google Gemini, Ollama, or a custom OpenAI-compatible endpoint                                                                                     |
-| System Audio  | [AudioTee](https://github.com/nicktmro/AudioTee)                                                                                                                     |
+| System Audio  | [AudioTee](https://github.com/makeusabrew/audiotee)                                                                                                                  |
 | Validation    | [Zod](https://zod.dev/) schemas for every IPC payload                                                                                                                |
 | Packaging     | [electron-builder](https://www.electron.build/) (DMG)                                                                                                                |
 
@@ -265,7 +265,7 @@ src/
 │   ├── ipc-schemas.ts           # Zod schemas for IPC payloads
 │   └── services/
 │       ├── audiotee.ts          # System audio capture (macOS)
-│       ├── transcription.ts     # Transcription provider selection
+│       ├── transcription.ts     # Transcription service interface
 │       ├── local-whisper.ts     # Local Whisper transcription
 │       ├── deepgram.ts          # Streaming WebSocket transcription
 │       ├── notes-generator.ts   # Note generation

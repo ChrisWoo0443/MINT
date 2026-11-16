@@ -13,12 +13,11 @@ npm run dev
 
 You'll need:
 
-- macOS with Apple Silicon (system audio capture is macOS-specific)
-- Node.js 20+
-- A [Deepgram API key](https://console.deepgram.com) for transcription
-- An OpenAI key, or a local [Ollama](https://ollama.com) install, for note generation
+- macOS 14.2 or later on Apple Silicon (system audio capture is macOS-specific)
+- Git
+- Node.js 20.19+ or 22.12+
 
-API keys are entered in the app's Settings panel — there's no `.env` file.
+No API key is required. Transcription runs locally with Whisper by default (download a model in Settings → Transcription), and notes and Ask work with a local [Ollama](https://ollama.com) install. Keys for Deepgram, OpenAI, Anthropic, Google Gemini or a custom OpenAI-compatible endpoint are optional and entered in the app's Settings dialog. You do not need a `.env` file.
 
 ## Before submitting a PR
 
@@ -78,7 +77,7 @@ If you're not sure whether something fits, open an issue and ask.
 
 ## Reporting bugs
 
-Use the issue templates in [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE). Include macOS version, MINT version, and steps to reproduce. Logs from the app's developer tools (View → Toggle Developer Tools) are very helpful for transcription or audio issues.
+Use the issue templates in [.github/ISSUE_TEMPLATE](.github/ISSUE_TEMPLATE). Include macOS version, MINT version, and steps to reproduce. Logs from the developer tools (Developer → Toggle Developer Tools when running `npm run dev`) are very helpful for transcription or audio issues.
 
 ## License
 

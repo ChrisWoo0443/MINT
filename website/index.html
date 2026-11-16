@@ -9,7 +9,7 @@
     <title>MINT — meeting notes that stay on your Mac</title>
     <meta
       name="description"
-      content="MINT is a macOS app that transcribes your meetings as they happen and turns the lines you jot down into full notes, saved as plain files in a folder you choose."
+      content="MINT is a macOS app that transcribes your meetings as they happen and turns the lines you jot down into full notes, saved as plain files on your Mac."
     />
     <link rel="icon" type="image/png" href="assets/icon.png" />
     <link rel="apple-touch-icon" href="assets/icon.png" />
@@ -55,7 +55,7 @@
           <li>
             MINT transcribes your microphone and the other side of the call while you talk.
             Afterwards it turns the short lines you jotted down into full notes, saved as plain
-            files in a folder you choose.
+            files on your Mac. A meeting only leaves your Mac if you set up a cloud provider.
           </li>
         </ul>
         <div class="opening-actions">
@@ -1081,9 +1081,9 @@
                 Jot a few words per point, during the meeting or after it. One line is one note.
               </li>
               <li>
-                When you generate notes, every line stays exactly as you wrote it. Under each one,
-                MINT adds one to three details from the transcript, or says “Not discussed in the
-                meeting”.
+                When you generate notes, every line stays in your words. Under each one, MINT asks
+                the model for one to three details from the transcript, or “Not discussed in the
+                meeting.”
               </li>
               <li>
                 Then come the sections of your template. Six are built in, from General to Lecture,
@@ -1152,8 +1152,9 @@
                 model. Deepgram is there if you’d rather use the cloud. Both are English only.
               </li>
               <li>
-                When a Zoom call starts, MINT can send a notification offering to record. Nothing
-                records until you click it, and other meeting apps aren’t detected.
+                When MINT spots a Zoom call, it can send a notification offering to record. Nothing
+                records until you click it. It can miss a call, and other meeting apps aren’t
+                detected.
               </li>
             </ul>
           </div>
@@ -1260,9 +1261,8 @@
             <h2 class="page-line" id="files-title">It’s just a folder.</h2>
             <ul class="page-details">
               <li>
-                Each meeting is a folder of Markdown and JSON in <code>~/Documents/MINT</code>, or
-                wherever you point it. Open the files in any editor and back them up however you
-                like.
+                Each meeting is a folder of Markdown and JSON in <code>~/Documents/MINT</code>. Open
+                the files in any editor and back them up however you like.
               </li>
               <li>There’s no MINT server and no account. The folder is the library.</li>
               <li>
@@ -1556,8 +1556,7 @@ Ask about analytics events</code></pre>
             <h2 class="page-line" id="install-title">Install it from source.</h2>
             <ul class="page-details">
               <li>
-                There’s no prebuilt download. You build MINT on your Mac, which takes a few minutes
-                and needs no API key.
+                There’s no prebuilt download. You build MINT on your Mac, and it needs no API key.
               </li>
               <li>
                 MINT checks GitHub for newer versions and tells you in Settings → Updates. It never
@@ -1568,7 +1567,7 @@ Ask about analytics events</code></pre>
           <div class="section-body">
             <ol class="install-steps">
               <li>
-                You need macOS 14.2 or later on Apple Silicon, Git, and Node.js 20.19 or newer.
+                You need macOS 14.2 or later on Apple Silicon, Git, and Node.js 20.19+ or 22.12+.
               </li>
               <li>
                 Clone the repository and build the app:
@@ -1588,7 +1587,7 @@ npm run build:mac</code></pre>
               </li>
               <li>
                 Open the <code>.dmg</code> in <code>dist/</code> and drag MINT to Applications.
-                macOS will ask for microphone and system audio access.
+                macOS will ask for microphone access the first time you record.
               </li>
               <li>
                 On first launch, enter your name and choose a storage folder. Before your first

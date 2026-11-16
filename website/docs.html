@@ -90,8 +90,8 @@
           </p>
           <p>
             The idea behind the notes is that you write short lines during the meeting and MINT
-            fills in the detail from the transcript underneath each one. Your lines stay exactly as
-            you wrote them.
+            fills in the detail from the transcript underneath each one. Your lines stay in your own
+            words.
           </p>
           <ul class="note-lines">
             <li class="note-line">
@@ -116,7 +116,7 @@
               The far side of a call is one stream. Everyone who is not you is labeled “Meeting
               Users”. MINT does not tell them apart.
             </li>
-            <li>It runs on Apple Silicon Macs only.</li>
+            <li>It targets Apple Silicon Macs. Intel Macs are untested.</li>
           </ul>
           <p>
             <a href="#requirements">Requirements</a> comes next. If you only want to try it, the
@@ -142,15 +142,15 @@
                 </tr>
                 <tr>
                   <td>An Apple Silicon Mac</td>
-                  <td>MINT is built and tested for Apple Silicon only.</td>
+                  <td>MINT targets Apple Silicon. Intel Macs are untested.</td>
                 </tr>
                 <tr>
                   <td>Git</td>
                   <td>You clone the repository to build the app.</td>
                 </tr>
                 <tr>
-                  <td>Node.js 20.19 or newer</td>
-                  <td>The build tooling needs it. The repository does not pin a version.</td>
+                  <td>Node.js 20.19+ or 22.12+</td>
+                  <td>The build tooling needs one of these. Node 21 and 23 are not supported.</td>
                 </tr>
                 <tr>
                   <td>Disk space for a Whisper model</td>
@@ -243,19 +243,22 @@ npm run build:mac</code></pre>
             </li>
             <li>
               <strong>Storage Folder.</strong> Use Browse to choose where meetings are saved. The
-              default is <code>~/Documents/MINT</code>.
+              default is <code>~/Documents/MINT</code>. See the note under
+              <a href="#storage">Storage</a> before you change it.
             </li>
           </ul>
           <p>
-            Press “Get Started”. macOS then asks for microphone and system audio access when MINT
-            first needs them. Allow both, or MINT cannot hear you or the meeting.
+            Press “Get Started”. macOS asks for microphone access the first time MINT needs it. If
+            the other side of a call never appears in the transcript, check that MINT is allowed to
+            record system audio in System Settings → Privacy &amp; Security.
           </p>
           <h3>Download a Whisper model</h3>
           <p>
             Local Whisper is the default transcription provider, and onboarding does not download a
             model. Before your first recording, open Settings → Transcription and press “Download”.
-            “Ready” appears when it is done. Without a model, recording fails with an error telling
-            you to download one. See <a href="#transcription">Transcription providers</a>.
+            “Ready” appears when it is done. Without a model, recording does not start and MINT
+            shows “Unable to start recording. Check microphone access and your transcription
+            settings, then try again.” See <a href="#transcription">Transcription providers</a>.
           </p>
           <h3>Pick an AI provider</h3>
           <p>
@@ -303,11 +306,11 @@ npm run build:mac</code></pre>
           </p>
           <h3>Zoom detection</h3>
           <p>
-            When a Zoom call starts and you are not recording, MINT shows a macOS notification:
-            “Zoom meeting detected”, with “Click to start recording with MINT.” Nothing records
-            until you click it. Turn this off in Settings → Meeting detection → “Detect Zoom
-            meetings”. It is on by default. Other apps, such as Teams and Meet, are not detected.
-            Start those recordings yourself.
+            MINT watches for a Zoom call. When it spots one and you are not recording, it shows a
+            macOS notification: “Zoom meeting detected”, with “Click to start recording with MINT.”
+            Nothing records until you click it. Turn this off in Settings → Meeting detection →
+            “Detect Zoom meetings”. It is on by default. Detection is basic and can miss a call.
+            Other apps, such as Teams and Meet, are not detected. Start those recordings yourself.
           </p>
           <h3>If system audio fails</h3>
           <p>
@@ -385,9 +388,10 @@ npm run build:mac</code></pre>
           <h3>What you get</h3>
           <p>
             The Summary tab shows “Your notes”, then the AI notes. If you wrote lines, MINT keeps
-            each one exactly as written, in your order. Under each it adds one to three detail
-            bullets from the transcript, or exactly “Not discussed in the meeting”. After your lines
-            come the template’s sections, which do not repeat those details.
+            each one word for word, in your order. It asks the model to add one to three detail
+            bullets from the transcript under each, or “Not discussed in the meeting” when the topic
+            did not come up. After your lines come the template’s sections, which do not repeat
+            those details.
           </p>
           <p>
             Your lines show in the normal text color. The AI’s details are indented bullets in the
@@ -771,6 +775,11 @@ npm run build:mac</code></pre>
             Meetings are plain files in a folder you choose. The default is
             <code>~/Documents/MINT</code>. Change it in Settings → Storage → “Meetings Folder”.
           </p>
+          <p class="callout">
+            In v1.4 a different folder is only used until you quit MINT. After a relaunch MINT goes
+            back to <code>~/Documents/MINT</code>, and meetings saved elsewhere are still on disk
+            but no longer listed. Stay with the default folder for now.
+          </p>
           <pre class="file-tree"><code>~/Documents/MINT/
 ├── 2026-11-12T10-00-03_weekly-product-sync/
 │   ├── metadata.json
@@ -803,8 +812,9 @@ npm run build:mac</code></pre>
           </ul>
           <p>
             The meeting folder is named <code>&lt;YYYY-MM-DDTHH-MM-SS&gt;_&lt;title-slug&gt;</code>.
-            If MINT finds a JSON file it cannot read, it sets it aside as
-            <code>&lt;file&gt;.corrupt-&lt;timestamp&gt;</code> and does not overwrite it.
+            If <code>templates.json</code> or <code>chats.json</code> cannot be read, MINT sets it
+            aside as <code>&lt;file&gt;.corrupt-&lt;timestamp&gt;</code> instead of overwriting it.
+            An unreadable <code>tags.json</code> is replaced with the default tags.
           </p>
           <h3>What is not in the folder</h3>
           <p>
@@ -895,7 +905,7 @@ npm run build:mac</code></pre>
           <pre class="file-tree"><code>src/
 ├── main/            main process
 │   ├── index.ts         windows, app menu, mini recorder
-│   ├── ipc-handlers.ts  every ipcMain handler
+│   ├── ipc-handlers.ts  the IPC handlers
 │   ├── ipc-schemas.ts   Zod schemas for IPC payloads
 │   └── services/        storage, transcription, AI, export, updates
 ├── preload/         contextBridge API for the renderer
@@ -905,9 +915,11 @@ npm run build:mac</code></pre>
           <p>
             The main process owns files, network access and audio from the system. The renderer is
             treated as untrusted. It reaches the main process only through the preload script, which
-            exposes a <code>mintAPI</code> object with <code>contextBridge</code>. Each call becomes
-            an <code>ipcMain.handle</code> in <code>ipc-handlers.ts</code>, and every payload is
-            checked against a Zod schema in <code>ipc-schemas.ts</code> before service code sees it.
+            exposes a <code>mintAPI</code> object with <code>contextBridge</code>. Calls that return
+            a result are <code>ipcMain.handle</code> handlers in <code>ipc-handlers.ts</code>, and a
+            few one-way messages, such as microphone audio, use <code>ipcMain.on</code>. Payloads
+            are checked against Zod schemas in <code>ipc-schemas.ts</code> before service code sees
+            them.
           </p>
           <p>
             The mini recorder is a second window that loads the same renderer with an overlay flag.
@@ -929,8 +941,8 @@ npm run build:mac</code></pre>
               local Whisper through <code>smart-whisper</code>.
             </li>
             <li>
-              Final transcript lines are appended to <code>transcript.md</code> as they arrive and
-              are also pushed to the interface.
+              Transcript lines are pushed to the interface as they arrive. Final lines are also
+              appended to <code>transcript.md</code>.
             </li>
           </ul>
           <h3>Recording lifecycle</h3>
@@ -971,7 +983,7 @@ npm run build:mac</code></pre>
           <h2>Development</h2>
           <p>
             Clone the repository, install dependencies and start the app in development mode. You
-            need the same tools as in <a href="#requirements">Requirements</a>. There is no
+            need the same tools as in <a href="#requirements">Requirements</a>. You do not need a
             <code>.env</code> file. You enter keys in the app’s Settings, same as a built copy.
           </p>
           <div class="code-block">
@@ -1040,11 +1052,13 @@ npm run dev</code></pre>
 
         <section id="troubleshooting">
           <h2>Troubleshooting</h2>
-          <h3>Recording fails with “Whisper model … is not downloaded”</h3>
+          <h3>“Unable to start recording”</h3>
           <p>
-            Local Whisper is the default provider and the model is not downloaded with the app. Open
-            Settings → Transcription and press “Download” next to the model you selected, or switch
-            to a model you already have. Try again when it shows “Ready”.
+            The most common cause on a new install is a missing Whisper model. Local Whisper is the
+            default provider and the model is not downloaded with the app. Open Settings →
+            Transcription and press “Download” next to the model you selected, or switch to a model
+            you already have. Try again when it shows “Ready”. If the model is ready, check that
+            MINT has microphone access in System Settings → Privacy &amp; Security.
           </p>
           <h3>“To record, add a Deepgram API key in Settings”</h3>
           <p>
@@ -1057,8 +1071,8 @@ npm run dev</code></pre>
             microphone only. If it stops mid-meeting, MINT restarts it once, then the live view
             shows “System audio: transcription stopped” with a reason. Your microphone keeps
             recording. Stop and start a new recording to try system audio again. Also check that
-            macOS has given MINT microphone and system audio access, and that your Mac is on macOS
-            14.2 or later.
+            MINT is allowed to record system audio in System Settings → Privacy &amp; Security, and
+            that your Mac is on macOS 14.2 or later.
           </p>
           <h3>A “No audio” note appears in the live view</h3>
           <p>
