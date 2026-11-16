@@ -252,6 +252,7 @@
     const fullText = recordedNoteLines[lineIndex].text
     const noteLine = createElement('li', 'note-line')
     const lineText = createElement('span', 'note-line-text')
+    lineText.dataset.fullText = fullText
     noteLine.append(lineText)
     liveNotes.append(noteLine)
 
@@ -336,7 +337,8 @@
     liveNotes.querySelectorAll('.typing-caret').forEach((caret) => caret.remove())
     liveFeed.querySelectorAll('.interim').forEach((entry) => entry.classList.remove('interim'))
     liveNotes.querySelectorAll('.note-line-text').forEach((typedText) => {
-      if (!typedText.textContent) return
+      // A line still being typed when Stop is pressed is kept whole, not cut off.
+      typedText.textContent = typedText.dataset.fullText
       const noteLine = createElement('li', 'note-line')
       noteLine.append(createElement('span', 'note-line-text', typedText.textContent))
       recordedNotes.append(noteLine)
