@@ -1,66 +1,48 @@
-/* MINT website — minimal interactions */
+// Shared by both pages: copy buttons and the docs contents highlight.
+;(() => {
+  // Lets the stylesheet show controls that only work with JavaScript.
+  document.documentElement.classList.add('js')
 
-(() => {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* Scroll reveal */
-  const reveals = document.querySelectorAll('.reveal');
-  if (reveals.length && 'IntersectionObserver' in window && !reduceMotion) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('in');
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
-    );
-    reveals.forEach((el) => io.observe(el));
-  } else {
-    reveals.forEach((el) => el.classList.add('in'));
-  }
-
-  /* Copy buttons */
-  document.querySelectorAll('.copy[data-copy]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const text = btn.getAttribute('data-copy') || '';
-      const original = btn.textContent;
+  document.querySelectorAll('.copy[data-copy]').forEach((copyButton) => {
+    const originalLabel = copyButton.textContent
+    let resetTimer = 0
+    copyButton.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(text);
-        btn.textContent = 'Copied';
+        await navigator.clipboard.writeText(copyButton.dataset.copy)
+        copyButton.textContent = 'Copied'
       } catch {
-        btn.textContent = 'Press ⌘C';
+        copyButton.textContent = 'Press ⌘C to copy'
       }
-      setTimeout(() => {
-        btn.textContent = original || 'Copy';
-      }, 1400);
-    });
-  });
+      clearTimeout(resetTimer)
+      resetTimer = setTimeout(() => {
+        copyButton.textContent = originalLabel
+      }, 1600)
+    })
+  })
 
-  /* Docs scroll-spy */
-  const sidebarLinks = document.querySelectorAll('.docs-sidebar a[href^="#"]');
-  const sections = document.querySelectorAll('.docs-content section[id]');
-  if (sidebarLinks.length && sections.length && 'IntersectionObserver' in window) {
-    const linkMap = new Map();
-    sidebarLinks.forEach((a) => {
-      const id = (a.getAttribute('href') || '').slice(1);
-      if (id) linkMap.set(id, a);
-    });
-    const setActive = (id) => {
-      sidebarLinks.forEach((a) => a.classList.remove('active'));
-      const link = linkMap.get(id);
-      if (link) link.classList.add('active');
-    };
-    const spy = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActive(entry.target.id);
-        });
-      },
-      { rootMargin: '-30% 0px -60% 0px', threshold: 0 }
-    );
-    sections.forEach((s) => spy.observe(s));
+  const contentsLinks = document.querySelectorAll('.docs-sidebar a[href^="#"]')
+  const docsSections = document.querySelectorAll('.docs-content section[id]')
+  if (!contentsLinks.length || !docsSections.length) return
+
+  const linksBySectionId = new Map()
+  contentsLinks.forEach((contentsLink) => {
+    linksBySectionId.set(contentsLink.getAttribute('href').slice(1), contentsLink)
+  })
+  const markCurrentSection = (sectionId) => {
+    contentsLinks.forEach((contentsLink) => {
+      const isCurrent = contentsLink === linksBySectionId.get(sectionId)
+      contentsLink.classList.toggle('active', isCurrent)
+      if (isCurrent) contentsLink.setAttribute('aria-current', 'location')
+      else contentsLink.removeAttribute('aria-current')
+    })
   }
-})();
+  const sectionObserver = new IntersectionObserver(
+    (observedEntries) => {
+      observedEntries.forEach((observedEntry) => {
+        if (observedEntry.isIntersecting) markCurrentSection(observedEntry.target.id)
+      })
+    },
+    { rootMargin: '-30% 0px -60% 0px' }
+  )
+  docsSections.forEach((docsSection) => sectionObserver.observe(docsSection))
+})()
