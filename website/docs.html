@@ -79,20 +79,19 @@
 
       <main class="docs-content" id="main">
         <h1>MINT docs</h1>
-        <p>How to install MINT, set it up and get good notes out of it.</p>
+        <p>How to install MINT, set it up and get good notes out of it. This page covers v1.4.</p>
 
-        <!-- Sample section: shows every prose element in the docs style. Replaced by the real docs. -->
         <section id="introduction">
           <h2>Introduction</h2>
           <p>
-            MINT is a macOS app for meeting notes. It transcribes your microphone and the meeting’s
-            audio while you talk, and keeps every meeting as files in a folder you choose. See
-            <a href="#requirements">Requirements</a> before you start.
+            MINT is a macOS app for meeting notes. While you talk, it transcribes your microphone
+            and the meeting’s audio, and it keeps every meeting as plain files in a folder you
+            choose. When the meeting ends, it can write structured notes from the transcript.
           </p>
-
-          <h3>What a note looks like</h3>
           <p>
-            Your lines stay as you wrote them. The details under each one come from the transcript.
+            The idea behind the notes is that you write short lines during the meeting and MINT
+            fills in the detail from the transcript underneath each one. Your lines stay exactly as
+            you wrote them.
           </p>
           <ul class="note-lines">
             <li class="note-line">
@@ -109,15 +108,81 @@
               </ul>
             </li>
           </ul>
+          <p>Some limits you should know about before you start:</p>
+          <ul>
+            <li>MINT is installed by building it from source. There is no prebuilt download.</li>
+            <li>Transcription is English only, with either provider.</li>
+            <li>
+              The far side of a call is one stream. Everyone who is not you is labelled “Meeting
+              Users”. MINT does not tell them apart.
+            </li>
+            <li>It runs on Apple Silicon Macs only.</li>
+          </ul>
+          <p>
+            <a href="#requirements">Requirements</a> comes next. If you only want to try it, the
+            shortest route is <a href="#install">Install</a>, then
+            <a href="#first-launch">First launch</a>.
+          </p>
+        </section>
 
-          <h3>Quick start</h3>
+        <section id="requirements">
+          <h2>Requirements</h2>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">You need</th>
+                  <th scope="col">Why</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>macOS 14.2 or later</td>
+                  <td>System audio capture needs it.</td>
+                </tr>
+                <tr>
+                  <td>An Apple Silicon Mac</td>
+                  <td>MINT is built and tested for Apple Silicon only.</td>
+                </tr>
+                <tr>
+                  <td>Git</td>
+                  <td>You clone the repository to build the app.</td>
+                </tr>
+                <tr>
+                  <td>Node.js 20.19 or newer</td>
+                  <td>The build tooling needs it. The repository does not pin a version.</td>
+                </tr>
+                <tr>
+                  <td>Disk space for a Whisper model</td>
+                  <td>
+                    Local transcription needs one model, from 75 MB to 1.5 GB. The default is 466
+                    MB.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            You do not need an API key. With local Whisper for transcription and Ollama for notes,
+            MINT works with no keys and no accounts. A Deepgram key is needed only if you pick
+            Deepgram, and an AI key only if you pick OpenAI, Anthropic or Google Gemini. See
+            <a href="#transcription">Transcription providers</a> and
+            <a href="#ai-providers">AI providers</a>.
+          </p>
+          <p>Recording does not need an AI provider at all. Generating notes and Ask do.</p>
+        </section>
+
+        <section id="install">
+          <h2>Install</h2>
+          <p>
+            MINT has no prebuilt download. You install it by building it from source. The build is
+            not signed or notarized.
+          </p>
           <ol>
-            <li><a href="#install">Build MINT from source</a> and open it.</li>
-            <li>Enter your name and choose a storage folder.</li>
-            <li>Open Settings → Transcription and download a Whisper model.</li>
-            <li>Press <kbd>⌘</kbd> <kbd>R</kbd> to start recording.</li>
+            <li>Clone the repository, install dependencies and build the app.</li>
+            <li>Open the <code>.dmg</code> that the build puts in <code>dist/</code>.</li>
+            <li>Drag MINT to Applications and open it.</li>
           </ol>
-
           <div class="code-block">
             <pre><code>git clone https://github.com/ChrisWoo0443/MINT.git
 cd MINT
@@ -131,13 +196,388 @@ npm run build:mac</code></pre>
               Copy
             </button>
           </div>
-
           <div class="callout">
-            There’s no prebuilt download. MINT is installed by building it from source, and the
-            build is not signed or notarized.
+            <strong>Not signed or notarized.</strong> The app is built on your own Mac and is not
+            signed or notarized. If you would rather read the code before you run it, it is all in
+            the repository.
           </div>
+          <p>
+            To run MINT from the source tree instead of installing it, see
+            <a href="#development">Development</a>.
+          </p>
+        </section>
 
-          <h3>Shortcuts you’ll use most</h3>
+        <section id="updating">
+          <h2>Updating</h2>
+          <p>
+            MINT does not download or install updates. A packaged build checks GitHub for the
+            repository’s newest version tag about 10 seconds after launch and every 6 hours after
+            that. If a newer tag exists, Settings → Updates says so and shows a “View on GitHub”
+            button. There is no banner elsewhere in the app.
+          </p>
+          <p>To update, pull the new code and build again:</p>
+          <div class="code-block">
+            <pre><code>git pull &amp;&amp; npm run build:mac</code></pre>
+            <button type="button" class="copy" data-copy="git pull &amp;&amp; npm run build:mac">
+              Copy
+            </button>
+          </div>
+          <p>
+            Then open the new <code>.dmg</code> in <code>dist/</code> and drag MINT to Applications.
+          </p>
+          <p>
+            In Settings → Updates, “Check for Updates” checks now. “Automatically check for updates”
+            is on by default. Turn it off if you want MINT to make no update requests. See
+            <a href="#privacy">Privacy</a>.
+          </p>
+          <p>Your meetings are files in your storage folder, so a rebuild does not touch them.</p>
+        </section>
+
+        <section id="first-launch">
+          <h2>First launch</h2>
+          <p>The first time you open MINT it shows “Welcome to MINT” and asks for two things.</p>
+          <ul>
+            <li>
+              <strong>Your Name.</strong> This labels your voice in transcripts. It defaults to
+              “You”.
+            </li>
+            <li>
+              <strong>Storage Folder.</strong> Use Browse to choose where meetings are saved. The
+              default is <code>~/Documents/MINT</code>.
+            </li>
+          </ul>
+          <p>
+            Press “Get Started”. macOS then asks for microphone and system audio access when MINT
+            first needs them. Allow both, or MINT cannot hear you or the meeting.
+          </p>
+          <h3>Download a Whisper model</h3>
+          <p>
+            Local Whisper is the default transcription provider, and onboarding does not download a
+            model. Before your first recording, open Settings → Transcription and press “Download”.
+            “Ready” appears when it is done. Without a model, recording fails with an error telling
+            you to download one. See <a href="#transcription">Transcription providers</a>.
+          </p>
+          <h3>Pick an AI provider</h3>
+          <p>
+            To generate notes or use Ask, choose a provider in Settings → AI Provider. The default
+            is OpenAI, which needs a key. Ollama needs none. See
+            <a href="#ai-providers">AI providers</a>.
+          </p>
+          <h3>Other settings worth a look</h3>
+          <ul>
+            <li>Settings → Audio → Microphone, to choose which input MINT records.</li>
+            <li>
+              Wear headphones if you can. Without them your microphone can pick up the speakers and
+              produce duplicate lines.
+            </li>
+          </ul>
+          <p>
+            Settings opens from the gear in the sidebar or with <kbd>⌘</kbd> <kbd>3</kbd>. “Re-run
+            Onboarding” in Settings → Reset shows the welcome screen again.
+          </p>
+        </section>
+
+        <section id="recording">
+          <h2>Recording</h2>
+          <p>
+            Press the “Start recording” pill over the meetings view, or press
+            <kbd>⌘</kbd> <kbd>R</kbd>. MINT creates a meeting titled “Meeting — ” followed by the
+            date and time, and you can rename it from the live view. Press “Stop” or <kbd>⌘</kbd>
+            <kbd>R</kbd> again to finish.
+          </p>
+          <h3>What gets recorded</h3>
+          <ul>
+            <li><strong>Your microphone</strong>, labelled with your display name.</li>
+            <li>
+              <strong>System audio</strong>, everything your Mac plays, labelled “Meeting Users”.
+            </li>
+          </ul>
+          <p>
+            Each is transcribed as its own stream. There is no per-speaker separation. If three
+            people speak on the call, all three appear as “Meeting Users”.
+          </p>
+          <p>
+            Transcript lines are saved as <code>[MM:SS] **Speaker**: text</code> in the meeting’s
+            <code>transcript.md</code>. Interim lines may change as you speak. Only final text is
+            saved.
+          </p>
+          <h3>Zoom detection</h3>
+          <p>
+            When a Zoom call starts and you are not recording, MINT shows a macOS notification:
+            “Zoom meeting detected”, with “Click to start recording with MINT.” Nothing records
+            until you click it. Turn this off in Settings → Meeting detection → “Detect Zoom
+            meetings”. It is on by default. Other apps, such as Teams and Meet, are not detected.
+            Start those recordings yourself.
+          </p>
+          <h3>If system audio fails</h3>
+          <p>
+            If system audio cannot start, recording continues with the microphone only. If it stops
+            mid-meeting, MINT restarts it once. After that the live view shows “System audio:
+            transcription stopped” with a reason, and your microphone keeps recording.
+          </p>
+          <div class="callout">
+            With local Whisper, the model you chose has to be downloaded before you record. With
+            Deepgram, the key has to be set. Otherwise recording does not start. See
+            <a href="#troubleshooting">Troubleshooting</a>.
+          </div>
+        </section>
+
+        <section id="live-view">
+          <h2>Live view and mini recorder</h2>
+          <p>While you record, the main window shows the live view:</p>
+          <ul>
+            <li>“Recording” with a timer and a “Stop” button.</li>
+            <li>The meeting title, which you can edit.</li>
+            <li>
+              Two level meters, labelled “You” and “Meeting”. If one source has been silent for 10
+              seconds after the other was heard, a “No audio” note appears.
+            </li>
+            <li>
+              Two columns: “Live transcript” and “Your notes”. Before anything is said, the
+              transcript reads “Listening — speech will appear here as it’s transcribed.”
+            </li>
+          </ul>
+          <p>
+            The live view keeps running while you look at other meetings. The sidebar shows a timer,
+            and the record pill reads “Recording” with the clock. Select it to go back to the live
+            view.
+          </p>
+          <h3>Mini recorder</h3>
+          <p>
+            When MINT’s main window loses focus during a recording, a small always-on-top window
+            appears. It hides again when the main window regains focus. It follows you to every
+            desktop and over full-screen apps, and you can drag it.
+          </p>
+          <p>
+            It shows “Recording”, the timer, the last few transcript lines (“Listening…” when there
+            are none yet) and a “Stop Recording” button.
+          </p>
+        </section>
+
+        <section id="your-notes">
+          <h2>Your notes</h2>
+          <p>
+            Write notes in the live view’s “Your notes” column while you record, or on the meeting’s
+            Summary tab afterwards. Each line is one note. The empty last line shows “Write a
+            note…”.
+          </p>
+          <ul>
+            <li><kbd>Enter</kbd> starts a new line.</li>
+            <li><kbd>Backspace</kbd> at the start of a line merges it into the line above.</li>
+            <li><kbd>↑</kbd> and <kbd>↓</kbd> move between lines.</li>
+            <li>Pasting several lines makes several notes.</li>
+          </ul>
+          <p>
+            Notes save as you type. If saving fails, MINT says “Couldn’t save your notes. They’ll be
+            retried when you keep typing.” Your lines are stored as plain text, one per line, in
+            <code>my-notes.md</code> in the meeting’s folder.
+          </p>
+        </section>
+
+        <section id="generating-notes">
+          <h2>Generating notes</h2>
+          <p>
+            Notes are generated on request, after the meeting. Open the meeting, choose a template
+            in the toolbar, and press “Generate Notes”. If the meeting already has notes, the button
+            reads “Regenerate Notes”. This needs an AI provider. See
+            <a href="#ai-providers">AI providers</a>.
+          </p>
+          <h3>What you get</h3>
+          <p>
+            The Summary tab shows “Your notes”, then the AI notes. If you wrote lines, MINT keeps
+            each one exactly as written, in your order. Under each it adds one to three detail
+            bullets from the transcript, or exactly “Not discussed in the meeting”. After your lines
+            come the template’s sections, which do not repeat those details.
+          </p>
+          <p>
+            Your lines show in the normal text colour. The AI’s details are indented bullets in the
+            secondary colour. At most 100 lines are used, and each line is cut at 300 characters.
+          </p>
+          <ul>
+            <li>
+              If you edit a line after generating, its details turn grey with “Out of date —
+              regenerate to update”.
+            </li>
+            <li>Regenerating overwrites <code>notes.md</code>.</li>
+            <li>You cannot edit the AI’s text in the app.</li>
+            <li>Task items appear as checkboxes, but whether you tick one is not saved.</li>
+          </ul>
+          <p>
+            The prompt tells the model to state only what is in the transcript and never to guess
+            who owns a task or when it is due. Read the notes before you share them anyway. A model
+            can still get things wrong.
+          </p>
+          <p>
+            Each meeting remembers the template it was generated with. Generating again with a
+            different template in the toolbar replaces the notes.
+          </p>
+        </section>
+
+        <section id="templates">
+          <h2>Templates</h2>
+          <p>
+            A template sets the sections of your AI notes. The default is General. Pick another in
+            the meeting toolbar before you generate, or change the default in Settings → Note
+            Templates.
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Template</th>
+                  <th scope="col">Sections</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>General</td>
+                  <td>Summary, Decisions, Action Items</td>
+                </tr>
+                <tr>
+                  <td>1:1</td>
+                  <td>Wins, Blockers, Feedback, Action Items</td>
+                </tr>
+                <tr>
+                  <td>Standup</td>
+                  <td>Yesterday, Today, Blockers</td>
+                </tr>
+                <tr>
+                  <td>Sales call</td>
+                  <td>Customer Needs, Objections, Pricing Discussed, Next Steps</td>
+                </tr>
+                <tr>
+                  <td>Interview</td>
+                  <td>Candidate Background, Strengths, Concerns, Recommendation</td>
+                </tr>
+                <tr>
+                  <td>Lecture</td>
+                  <td>Key Concepts, Details, Questions to Review</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Custom templates</h3>
+          <p>
+            Built-in templates carry a “Built-in” pill and cannot be changed, only duplicated. A
+            duplicate is named “&lt;name&gt; copy”. Custom templates can be edited and deleted.
+          </p>
+          <p>The editor has these fields:</p>
+          <ul>
+            <li>Template name and Instructions.</li>
+            <li>
+              For each section, a title, a Format (Paragraph, Bullets or Tasks) and a Description.
+            </li>
+            <li>“Add Section” and “Save Template”.</li>
+          </ul>
+          <p>
+            Custom templates are saved in <code>templates.json</code> at the root of your storage
+            folder.
+          </p>
+        </section>
+
+        <section id="ask">
+          <h2>Ask</h2>
+          <p>
+            Ask answers questions from your own meetings. Answers come from your transcripts and
+            notes, with links to the source. It needs an AI provider.
+          </p>
+          <h3>The Ask page</h3>
+          <p>
+            Open Ask from the sidebar or with <kbd>⌘</kbd> <kbd>2</kbd>. Type a question in the box
+            that reads “Ask across your meetings…”. <kbd>↵</kbd> sends it and <kbd>⇧</kbd>
+            <kbd>↵</kbd> starts a new line. While it works, the page shows “Thinking”. Each answer
+            has a “Copy” button.
+          </p>
+          <p>
+            Chats are listed on the left under “Chats”, grouped by date. Use “New chat” to start
+            one. Rename a chat by double-clicking it or from its ⋯ menu or right-click menu, which
+            also has “Delete Chat…”. Chats are saved in <code>chats.json</code>.
+          </p>
+          <h3>Quick ask</h3>
+          <p>
+            Type in the meetings search field, “Search or ask AI…”, and an “Ask AI” button appears.
+            Press it, or press <kbd>⌘</kbd> <kbd>↵</kbd>. The answer opens in the detail pane under
+            “Answer”, with “Close” and “Continue in Ask”. It is saved as a chat.
+          </p>
+          <h3>Sources</h3>
+          <p>
+            The model cites meetings as numbered buttons in the answer. Select one to open that
+            meeting. A “Sources” list shows the title and date of each meeting cited.
+          </p>
+          <h3>How it finds meetings</h3>
+          <p>
+            MINT ranks every meeting by how well its AI notes, your notes and transcript match the
+            words in your question, and sends the top 15 to the model. If nothing matches, it sends
+            the 10 most recent. This is keyword matching, not semantic search, so a question that
+            shares no words with the meeting may miss it. Local models get a much smaller context
+            budget than cloud models, so they see less of each meeting.
+          </p>
+          <p>
+            The model picker under the input shares the model setting with note generation. Changing
+            it in Ask changes it there too.
+          </p>
+        </section>
+
+        <section id="organising">
+          <h2>Organising</h2>
+          <p>
+            MINT has three panes: the sidebar, the meeting list and the detail view. Drag the
+            dividers to resize them, or double-click a divider to reset it. The dividers also work
+            with the arrow keys.
+          </p>
+          <h3>The meeting list</h3>
+          <p>
+            Meetings are grouped as Today, Yesterday, Previous 7 days, then by month. A row shows
+            the title, the time, a status label if the meeting is not completed, its tags and a ⋯
+            button. Right-click a row or use ⋯ for Open, Rename, Tags, Move to Folder, Export and
+            Delete…. Deleting asks first.
+          </p>
+          <h3>Folders</h3>
+          <p>
+            Press + next to “Folders” in the sidebar to add one. Rename a folder by double-clicking
+            it, pressing <kbd>F2</kbd>, or from its ⋯ or right-click menu. Drag a meeting onto a
+            folder to put it there, or use Move to Folder. A meeting is in at most one folder, and
+            selecting a folder filters the list.
+          </p>
+          <p>
+            Deleting a folder removes only the folder. Its meetings stay in your library. Folders
+            are saved in the app’s settings, not in your storage folder, so they are lost if you use
+            “Reset All Settings”. The meetings themselves are not.
+          </p>
+          <h3>Tags</h3>
+          <p>
+            There are four tags, in red, blue, green and yellow. You can rename them in Settings →
+            Tags. You cannot add, delete or recolour them. Toggle a tag on a meeting from the
+            toolbar or the meeting menu.
+          </p>
+          <h3>Search</h3>
+          <p>
+            Press <kbd>⌘</kbd> <kbd>F</kbd> to focus the search field. It matches titles,
+            transcripts, AI notes and your notes, ignoring case. Opening a result highlights the
+            matches.
+          </p>
+        </section>
+
+        <section id="export">
+          <h2>Export</h2>
+          <p>
+            Use the “Export” button in a meeting’s toolbar. Its popover has an “Include transcript”
+            checkbox and three options:
+          </p>
+          <ul>
+            <li>“Copy to Clipboard”, as Markdown and as formatted text.</li>
+            <li>“Save as Markdown…”.</li>
+            <li>“Save as PDF…”.</li>
+          </ul>
+          <p>
+            The export holds the title and date, your notes with the AI’s details under each line,
+            the AI sections, and the transcript if you asked for it. The Export item in the meeting
+            menu always includes the transcript.
+          </p>
+        </section>
+
+        <section id="shortcuts">
+          <h2>Keyboard shortcuts</h2>
           <div class="table-scroll">
             <table>
               <thead>
@@ -155,13 +595,181 @@ npm run build:mac</code></pre>
                   <td><kbd>⌘</kbd> <kbd>F</kbd></td>
                   <td>Search</td>
                 </tr>
+                <tr>
+                  <td><kbd>⌘</kbd> <kbd>1</kbd></td>
+                  <td>Meetings</td>
+                </tr>
+                <tr>
+                  <td><kbd>⌘</kbd> <kbd>2</kbd></td>
+                  <td>Ask</td>
+                </tr>
+                <tr>
+                  <td><kbd>⌘</kbd> <kbd>3</kbd></td>
+                  <td>Settings</td>
+                </tr>
+                <tr>
+                  <td><kbd>↑</kbd> / <kbd>↓</kbd></td>
+                  <td>Previous or next meeting in the list</td>
+                </tr>
+                <tr>
+                  <td><kbd>Delete</kbd></td>
+                  <td>Delete the selected meeting (asks first)</td>
+                </tr>
+                <tr>
+                  <td><kbd>Esc</kbd></td>
+                  <td>
+                    Close a quick answer, then clear the search. Also closes Settings and menus.
+                  </td>
+                </tr>
+                <tr>
+                  <td><kbd>⌘</kbd> <kbd>↵</kbd></td>
+                  <td>In the search field: ask AI</td>
+                </tr>
+                <tr>
+                  <td><kbd>↵</kbd> / <kbd>⇧</kbd> <kbd>↵</kbd></td>
+                  <td>In Ask: send / new line</td>
+                </tr>
+                <tr>
+                  <td><kbd>F2</kbd></td>
+                  <td>Rename the focused folder</td>
+                </tr>
               </tbody>
             </table>
           </div>
+        </section>
 
-          <h3>Where meetings are saved</h3>
+        <section id="transcription">
+          <h2>Transcription providers</h2>
           <p>
-            Each meeting is a folder under <code>~/Documents/MINT</code> unless you choose another.
+            Choose one in Settings → Transcription. Both transcribe English only. Neither separates
+            speakers on the far side of a call.
+          </p>
+          <h3>Local Whisper (default)</h3>
+          <p>
+            “Local — Private, runs on this Mac with Whisper.” Audio never leaves your Mac. You pick
+            a model and press “Download” once. Models come from Hugging Face and are stored in the
+            app’s own data folder, not your storage folder.
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Model</th>
+                  <th scope="col">Download size</th>
+                  <th scope="col">Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>tiny.en</code></td>
+                  <td>75 MB</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td><code>base.en</code></td>
+                  <td>142 MB</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td><code>small.en</code></td>
+                  <td>466 MB</td>
+                  <td>Recommended, and the default</td>
+                </tr>
+                <tr>
+                  <td><code>medium.en</code></td>
+                  <td>1.5 GB</td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>MINT never sends pure silence to Whisper, so pauses do not produce invented text.</p>
+          <h3>Deepgram</h3>
+          <p>
+            “Deepgram — Cloud, fast and accurate.” MINT streams your microphone and the system audio
+            to Deepgram while you record and shows interim results as it goes. It uses the
+            <code>nova-2</code> model. You need a Deepgram API key, entered in Settings →
+            Transcription as “Deepgram API Key”. Without one, the record pill says “To record, add a
+            Deepgram API key in Settings or switch to the Local provider.”
+          </p>
+          <h3>Microphone echo</h3>
+          <p>
+            MINT opens the microphone with echo cancellation, so speaker playback is not transcribed
+            as you. Headphones still give the cleanest result.
+          </p>
+        </section>
+
+        <section id="ai-providers">
+          <h2>AI providers</h2>
+          <p>
+            Settings → AI Provider chooses the model used for generating notes and for Ask. The
+            default provider is OpenAI.
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Label in the app</th>
+                  <th scope="col">Default model</th>
+                  <th scope="col">Key</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>OpenAI</td>
+                  <td><code>gpt-4o</code></td>
+                  <td>Required</td>
+                </tr>
+                <tr>
+                  <td>Anthropic</td>
+                  <td><code>claude-opus-5-5</code></td>
+                  <td>Required</td>
+                </tr>
+                <tr>
+                  <td>Google Gemini</td>
+                  <td><code>gemini-3.8-flash</code></td>
+                  <td>Required</td>
+                </tr>
+                <tr>
+                  <td>Ollama (Local)</td>
+                  <td><code>llama3.2:latest</code></td>
+                  <td>None. The URL defaults to <code>http://localhost:11434</code>.</td>
+                </tr>
+                <tr>
+                  <td>Custom (OpenAI-compatible)</td>
+                  <td>You pick or type one</td>
+                  <td>Optional</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>
+              Once you set a key or URL, MINT lists the provider’s models. If the list cannot load,
+              type a model name instead.
+            </li>
+            <li>The Ollama URL must point to localhost.</li>
+            <li>
+              A custom Base URL must be https, or http on localhost, for example for LM Studio.
+            </li>
+            <li>
+              For long meetings, raise Ollama’s context length in its own settings. MINT says so in
+              the Ollama section.
+            </li>
+          </ul>
+          <h3>Where your keys are kept</h3>
+          <p>
+            API keys are saved in plain text in MINT’s own settings, inside the app’s data folder.
+            They are not in the macOS Keychain. Each key is sent only to the provider it belongs to.
+            Settings → Reset → “Reset All Settings” clears them. Your meetings stay in your folder.
+          </p>
+        </section>
+
+        <section id="storage">
+          <h2>Storage</h2>
+          <p>
+            Meetings are plain files in a folder you choose. The default is
+            <code>~/Documents/MINT</code>. Change it in Settings → Storage → “Meetings Folder”.
           </p>
           <pre class="file-tree"><code>~/Documents/MINT/
 ├── 2026-11-12T10-00-03_weekly-product-sync/
@@ -174,34 +782,362 @@ npm run build:mac</code></pre>
 └── chats.json</code></pre>
           <ul>
             <li>
-              <strong>Local first.</strong> Recording and transcription can run without a network.
+              <code>metadata.json</code> holds the meeting’s id, title, status, start and end time,
+              tags and template. The status is <code>recording</code>, <code>processing</code> or
+              <code>completed</code>.
             </li>
-            <li><em>English only</em> for transcription, with either provider.</li>
+            <li>
+              <code>transcript.md</code> starts with the title, then one line per utterance as
+              <code>[MM:SS] **Speaker**: text</code>.
+            </li>
+            <li>
+              <code>my-notes.md</code> holds your note lines. It appears when you type a note.
+            </li>
+            <li>
+              <code>notes.md</code> holds the generated notes. It appears when you generate. Your
+              lines come first, with the AI’s details under them, then the template’s sections.
+            </li>
+            <li><code>tags.json</code> holds the four tag names and colours.</li>
+            <li><code>templates.json</code> holds your custom templates.</li>
+            <li><code>chats.json</code> holds your Ask conversations.</li>
           </ul>
+          <p>
+            The meeting folder is named <code>&lt;YYYY-MM-DDTHH-MM-SS&gt;_&lt;title-slug&gt;</code>.
+            If MINT finds a JSON file it cannot read, it sets it aside as
+            <code>&lt;file&gt;.corrupt-&lt;timestamp&gt;</code> and does not overwrite it.
+          </p>
+          <h3>What is not in the folder</h3>
+          <p>
+            Downloaded Whisper models and MINT’s settings live in the app’s own data folder. The
+            settings hold your API keys, your folders and your pane widths. If you move to another
+            Mac, copy your storage folder and expect to enter keys and recreate folders.
+          </p>
         </section>
 
-        <section id="requirements"><h2>Requirements</h2></section>
-        <section id="install"><h2>Install</h2></section>
-        <section id="updating"><h2>Updating</h2></section>
-        <section id="first-launch"><h2>First launch</h2></section>
-        <section id="recording"><h2>Recording</h2></section>
-        <section id="live-view"><h2>Live view and mini recorder</h2></section>
-        <section id="your-notes"><h2>Your notes</h2></section>
-        <section id="generating-notes"><h2>Generating notes</h2></section>
-        <section id="templates"><h2>Templates</h2></section>
-        <section id="ask"><h2>Ask</h2></section>
-        <section id="organising"><h2>Organising</h2></section>
-        <section id="export"><h2>Export</h2></section>
-        <section id="shortcuts"><h2>Keyboard shortcuts</h2></section>
-        <section id="transcription"><h2>Transcription providers</h2></section>
-        <section id="ai-providers"><h2>AI providers</h2></section>
-        <section id="storage"><h2>Storage</h2></section>
-        <section id="privacy"><h2>Privacy</h2></section>
-        <section id="architecture"><h2>Architecture</h2></section>
-        <section id="development"><h2>Development</h2></section>
-        <section id="troubleshooting"><h2>Troubleshooting</h2></section>
-        <section id="contributing"><h2>Contributing</h2></section>
-        <section id="licence"><h2>Licence</h2></section>
+        <section id="privacy">
+          <h2>Privacy</h2>
+          <p>
+            There is no MINT account, no MINT server, no telemetry and no analytics. The table lists
+            everything MINT can talk to and when.
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Destination</th>
+                  <th scope="col">When</th>
+                  <th scope="col">What is sent</th>
+                  <th scope="col">How to avoid it</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Deepgram</td>
+                  <td>Only with the Deepgram provider, while recording</td>
+                  <td>Microphone and system audio</td>
+                  <td>Use Local, the default</td>
+                </tr>
+                <tr>
+                  <td>Hugging Face</td>
+                  <td>When you press “Download” for a Whisper model</td>
+                  <td>A file download request. Nothing about your meetings.</td>
+                  <td>It happens once per model</td>
+                </tr>
+                <tr>
+                  <td>OpenAI, Anthropic or Google Gemini</td>
+                  <td>Only if selected: generating notes, Ask, listing models</td>
+                  <td>Transcript, your notes, AI notes, your question</td>
+                  <td>Use Ollama or a local custom endpoint</td>
+                </tr>
+                <tr>
+                  <td>Ollama on localhost</td>
+                  <td>If selected</td>
+                  <td>The same, but it stays on your Mac</td>
+                  <td>Not needed</td>
+                </tr>
+                <tr>
+                  <td>Your custom endpoint</td>
+                  <td>If selected</td>
+                  <td>The same</td>
+                  <td>Point it at localhost</td>
+                </tr>
+                <tr>
+                  <td>GitHub</td>
+                  <td>Packaged app: shortly after launch, then every 6 hours</td>
+                  <td>The repository’s tag list. The request carries the app version.</td>
+                  <td>Turn off “Automatically check for updates”</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            With local Whisper and Ollama, and the Whisper model already downloaded, MINT makes no
+            network request while you record or generate notes. The only request left is the update
+            check, and you can turn that off.
+          </p>
+          <p>
+            The app’s interface cannot make network requests itself. Everything above goes through
+            the main process.
+          </p>
+          <div class="callout">
+            <strong>API keys are stored in plain text</strong> in MINT’s settings, not in the
+            Keychain. Anyone who can read your user account’s files can read them.
+          </div>
+        </section>
+
+        <section id="architecture">
+          <h2>Architecture</h2>
+          <p>
+            MINT is an Electron app written in TypeScript. The interface is React 19, built with
+            electron-vite. It has no backend. Everything the app does runs on your Mac, apart from
+            the requests listed under <a href="#privacy">Privacy</a>.
+          </p>
+          <pre class="file-tree"><code>src/
+├── main/            main process
+│   ├── index.ts         windows, app menu, mini recorder
+│   ├── ipc-handlers.ts  every ipcMain handler
+│   ├── ipc-schemas.ts   Zod schemas for IPC payloads
+│   └── services/        storage, transcription, AI, export, updates
+├── preload/         contextBridge API for the renderer
+├── renderer/        React interface
+└── shared/          types and logic used by both sides</code></pre>
+          <h3>Processes</h3>
+          <p>
+            The main process owns files, network access and audio from the system. The renderer is
+            treated as untrusted. It reaches the main process only through the preload script, which
+            exposes a <code>mintAPI</code> object with <code>contextBridge</code>. Each call becomes
+            an <code>ipcMain.handle</code> in <code>ipc-handlers.ts</code>, and every payload is
+            checked against a Zod schema in <code>ipc-schemas.ts</code> before service code sees it.
+          </p>
+          <p>
+            The mini recorder is a second window that loads the same renderer with an overlay flag.
+          </p>
+          <h3>Audio pipeline</h3>
+          <ul>
+            <li>
+              The microphone is captured in the preload script with Web Audio, downsampled to 16 kHz
+              linear16 PCM and sent to the main process over the <code>audio:chunk:mic</code>
+              channel.
+            </li>
+            <li>
+              System audio is captured by AudioTee, a Core Audio helper that the main process
+              spawns. Its output goes straight to transcription in the main process and never
+              crosses to the renderer.
+            </li>
+            <li>
+              Each source has its own transcription stream, either Deepgram over a WebSocket or
+              local Whisper through <code>smart-whisper</code>.
+            </li>
+            <li>
+              Final transcript lines are appended to <code>transcript.md</code> as they arrive and
+              are also pushed to the interface.
+            </li>
+          </ul>
+          <h3>Recording lifecycle</h3>
+          <p>
+            <code>recording:start</code> creates the meeting folder, opens the two transcription
+            streams, starts AudioTee and then asks the renderer to start capturing the microphone.
+            <code>recording:stop</code> stops capture, closes the streams and marks the meeting
+            completed. Note generation is a separate action that you start from a meeting.
+          </p>
+          <h3>Services</h3>
+          <p>The files in <code>src/main/services/</code> include:</p>
+          <ul>
+            <li>
+              <code>local-storage.ts</code>: meetings, notes, tags, templates and chats on disk.
+            </li>
+            <li>
+              <code>deepgram.ts</code>, <code>local-whisper.ts</code>,
+              <code>whisper-engine.ts</code> and <code>whisper-model-manager.ts</code>:
+              transcription.
+            </li>
+            <li><code>audiotee.ts</code>: system audio capture.</li>
+            <li>
+              <code>notes-generator.ts</code>, <code>ai-client.ts</code> and
+              <code>ask-meetings.ts</code>: note generation and Ask.
+            </li>
+            <li><code>export.ts</code>: builds the Markdown and formatted text for export.</li>
+            <li><code>meeting-detector.ts</code>: Zoom detection.</li>
+            <li><code>update-checker.ts</code>: the GitHub version check.</li>
+          </ul>
+          <p>
+            The main dependencies are <code>electron</code>, <code>react</code>, <code>zod</code>,
+            <code>smart-whisper</code>, <code>audiotee</code>, <code>@deepgram/sdk</code>,
+            <code>openai</code> and <code>@anthropic-ai/sdk</code>. Tests run on Vitest.
+          </p>
+        </section>
+
+        <section id="development">
+          <h2>Development</h2>
+          <p>
+            Clone the repository, install dependencies and start the app in development mode. You
+            need the same tools as in <a href="#requirements">Requirements</a>. There is no
+            <code>.env</code> file. You enter keys in the app’s Settings, same as a built copy.
+          </p>
+          <div class="code-block">
+            <pre><code>git clone https://github.com/ChrisWoo0443/MINT.git
+cd MINT
+npm install
+npm run dev</code></pre>
+            <button
+              type="button"
+              class="copy"
+              data-copy="git clone https://github.com/ChrisWoo0443/MINT.git&#10;cd MINT&#10;npm install&#10;npm run dev"
+            >
+              Copy
+            </button>
+          </div>
+          <h3>Scripts</h3>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Command</th>
+                  <th scope="col">What it does</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>npm run dev</code></td>
+                  <td>Runs the app with hot reload.</td>
+                </tr>
+                <tr>
+                  <td><code>npm test</code></td>
+                  <td>Runs the Vitest suite once.</td>
+                </tr>
+                <tr>
+                  <td><code>npm run typecheck</code></td>
+                  <td>Type-checks the main and renderer code.</td>
+                </tr>
+                <tr>
+                  <td><code>npm run lint</code></td>
+                  <td>Runs ESLint.</td>
+                </tr>
+                <tr>
+                  <td><code>npm run format</code></td>
+                  <td>Formats the repository with Prettier.</td>
+                </tr>
+                <tr>
+                  <td><code>npm run build</code></td>
+                  <td>Type-checks, then builds the app code.</td>
+                </tr>
+                <tr>
+                  <td><code>npm run build:mac</code></td>
+                  <td>Builds the app and packages a <code>.dmg</code> in <code>dist/</code>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Tests live in <code>tests/</code>. A development run does not check for updates, and
+            Settings → Updates says so.
+          </p>
+          <p>
+            The renderer is React 19, so type component return values as
+            <code>React.JSX.Element</code>, not <code>JSX.Element</code>.
+          </p>
+        </section>
+
+        <section id="troubleshooting">
+          <h2>Troubleshooting</h2>
+          <h3>Recording fails with “Whisper model … is not downloaded”</h3>
+          <p>
+            Local Whisper is the default provider and the model is not downloaded with the app. Open
+            Settings → Transcription and press “Download” next to the model you selected, or switch
+            to a model you already have. Try again when it shows “Ready”.
+          </p>
+          <h3>“To record, add a Deepgram API key in Settings”</h3>
+          <p>
+            You chose Deepgram without a key. Enter one under Settings → Transcription → “Deepgram
+            API Key”, or switch to the Local provider.
+          </p>
+          <h3>The far side of the call is missing from the transcript</h3>
+          <p>
+            System audio may not have started. If it fails at the start, MINT records your
+            microphone only. If it stops mid-meeting, MINT restarts it once, then the live view
+            shows “System audio: transcription stopped” with a reason. Your microphone keeps
+            recording. Stop and start a new recording to try system audio again. Also check that
+            macOS has given MINT microphone and system audio access, and that your Mac is on macOS
+            14.2 or later.
+          </p>
+          <h3>A “No audio” note appears in the live view</h3>
+          <p>
+            One source has been silent for 10 seconds after the other was heard. Check the
+            microphone in Settings → Audio, and that the meeting’s sound is playing through your
+            Mac.
+          </p>
+          <h3>Your own words appear twice</h3>
+          <p>Your microphone is picking up the speakers. Use headphones.</p>
+          <h3>“Could not load models”</h3>
+          <p>
+            MINT could not list models from the provider. Check the key or URL and your connection.
+            You can also type a model name by hand.
+          </p>
+          <h3>Ollama struggles with a long meeting</h3>
+          <p>Long meetings need a larger context length. Raise it in Ollama’s settings.</p>
+          <h3>“Check failed” under Settings → Updates</h3>
+          <p>
+            MINT could not reach GitHub, so the update check failed. Try again later with “Check for
+            Updates”. Nothing else in the app is affected.
+          </p>
+          <h3>Notes or Ask cannot run</h3>
+          <p>
+            Notes need an AI provider. Check Settings → AI Provider for a key, or an Ollama URL that
+            points to localhost.
+          </p>
+          <p>
+            For anything else,
+            <a href="https://github.com/ChrisWoo0443/MINT/issues">open an issue on GitHub</a>
+            with your macOS version, the MINT version and the steps to reproduce.
+          </p>
+        </section>
+
+        <section id="contributing">
+          <h2>Contributing</h2>
+          <p>
+            Contributions are welcome. For anything beyond a small fix, open an issue first so you
+            can agree on scope before you write code.
+          </p>
+          <ul>
+            <li>
+              Fork, branch off <code>main</code> and open the pull request against
+              <code>main</code>.
+            </li>
+            <li>Keep each pull request to one change.</li>
+            <li>
+              Before you submit, run <code>npm run typecheck</code>, <code>npm run lint</code> and
+              <code>npm test</code>.
+            </li>
+            <li>
+              For interface changes, run <code>npm run dev</code> and try the feature in the app.
+            </li>
+            <li>
+              Write commit messages that say what changed, with no prefixes such as
+              <code>feat:</code>.
+            </li>
+            <li>Update the README if you change visible behaviour or add a setting.</li>
+          </ul>
+          <p>
+            New cloud integrations, backends and Windows or Linux support are out of scope without
+            discussion first. MINT is local-first and macOS-only by design.
+          </p>
+          <p>
+            Read the full
+            <a href="https://github.com/ChrisWoo0443/MINT/blob/main/CONTRIBUTING.md"
+              >contributing guide</a
+            >.
+          </p>
+        </section>
+
+        <section id="licence">
+          <h2>Licence</h2>
+          <p>
+            MINT is open source under the MIT licence. The full text is in the
+            <a href="https://github.com/ChrisWoo0443/MINT/blob/main/LICENSE">LICENSE</a> file in the
+            repository. By contributing, you agree that your contributions are licensed under the
+            same terms.
+          </p>
+        </section>
       </main>
     </div>
 
