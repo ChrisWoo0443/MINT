@@ -123,6 +123,13 @@ describe.each(pageNames)('website %s', (pageName) => {
     expect(text).not.toMatch(/audio:chunk:system/)
     expect(text).not.toMatch(/JSON mode|structured[- ]output/i)
     expect(text).not.toMatch(/\btray\b/i)
+    // The detector only sees a Zoom call once it has started.
+    expect(text).not.toMatch(/before the call/i)
+  })
+
+  it('shows the brand mark in the footer', () => {
+    const footerHtml = html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0] ?? ''
+    expect(footerHtml).toContain('brand-mark')
   })
 })
 
@@ -160,8 +167,22 @@ describe('website landing page', () => {
     const notificationBody = notificationSource.match(/body: '([^']+)'/)?.[1]
     expect(notificationTitle).toBeTruthy()
     expect(notificationBody).toBeTruthy()
-    expect(visibleText(landingHtml)).toContain(notificationTitle)
-    expect(visibleText(landingHtml)).toContain(notificationBody)
+    const landingText = visibleText(landingHtml).replace(/\s+/g, ' ')
+    expect(landingText).toContain(notificationTitle)
+    expect(landingText).toContain(notificationBody)
+  })
+
+  it('labels a speaker once while they keep talking, as the app does', () => {
+    const transcriptFeeds = landingHtml.split('class="transcript-feed"').slice(1)
+    const repeatedSpeakers = transcriptFeeds.flatMap((feedHtml) => {
+      const speakers = [...feedHtml.matchAll(/class="speaker-label"[^>]*>([^<]+)</g)].map(
+        (speakerMatch) => speakerMatch[1].trim()
+      )
+      return speakers.filter(
+        (speaker, speakerIndex) => speakerIndex > 0 && speaker === speakers[speakerIndex - 1]
+      )
+    })
+    expect(repeatedSpeakers).toEqual([])
   })
 
   it('puts the working app window after the last chapter', () => {
@@ -174,18 +195,17 @@ describe('website landing page', () => {
   it('lists every destination in the privacy section without a table', () => {
     const privacySection =
       landingHtml.match(/<section[^>]*id="privacy"[\s\S]*?<\/section>/)?.[0] ?? ''
-    const privacyText = visibleText(privacySection)
-    const missingDestinations = [
+    const destinationNames = [...privacySection.matchAll(/<dt>([\s\S]*?)<\/dt>/g)].map(
+      (destinationMatch) => visibleText(destinationMatch[1]).replace(/\s+/g, ' ').trim()
+    )
+    expect(destinationNames).toEqual([
       'Deepgram',
-      'Hugging Face',
-      'OpenAI',
-      'Anthropic',
-      'Google Gemini',
+      'OpenAI, Anthropic or Google Gemini',
+      'Your custom endpoint',
       'Ollama',
-      'custom endpoint',
-      'GitHub'
-    ].filter((destination) => !privacyText.includes(destination))
-    expect(missingDestinations).toEqual([])
+      'Hugging Face',
+      'GitHub api.github.com'
+    ])
     expect(landingHtml).not.toMatch(/<table\b/)
   })
 })

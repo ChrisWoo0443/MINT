@@ -393,6 +393,16 @@ html:not(.js) .copy {
   color: var(--color-text-secondary);
 }
 
+.site-footer p {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-footer .brand-mark {
+  color: inherit;
+}
+
 /* ----- Woven pattern (sizes follow the surrounding text) ----- */
 .note-lines {
   max-width: 68ch;
@@ -1397,7 +1407,7 @@ html:not(.js) .copy {
   color: var(--color-text-primary);
 }
 
-/* ----- Tables (privacy table and docs) ----- */
+/* ----- Tables (docs) ----- */
 .table-scroll {
   overflow-x: auto;
   border: 1px solid var(--color-border);
