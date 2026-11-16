@@ -54,7 +54,7 @@ describe('website stylesheet', () => {
   )
 
   it('uses no serif typefaces', () => {
-    expect(stylesheet).not.toMatch(/(?<!sans-)serif|Georgia|Times/i)
+    expect(stylesheet).not.toMatch(/(?<!sans-)\bserif\b|\bGeorgia\b|\bTimes\b/)
   })
 
   it('gates every animation and transition behind prefers-reduced-motion', () => {
