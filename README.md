@@ -87,7 +87,7 @@ MINT is distributed as source. You build it yourself. There is no prebuilt downl
 ### Prerequisites
 
 - **macOS 14.2 or later** on Apple Silicon (14.2 is needed for system audio capture)
-- **[Node.js](https://nodejs.org/)** 20.19+ or 22.12+ (the build tooling does not support 21 or 23)
+- **[Node.js](https://nodejs.org/)** 20.19+ or 22.12+
 - **Git**
 
 No API key is required. With local Whisper and Ollama (or a custom endpoint on localhost) MINT works with no keys. Keys are only needed for the cloud providers you choose to use; see [API Keys](#api-keys).

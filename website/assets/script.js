@@ -1,4 +1,4 @@
-// Shared by both pages: copy buttons and the docs contents highlight.
+// Shared by both pages: copy buttons, sideways-scroll cues and the docs contents highlight.
 ;(() => {
   // Lets the stylesheet show controls that only work with JavaScript.
   document.documentElement.classList.add('js')
@@ -19,6 +19,20 @@
       }, 1600)
     })
   })
+
+  // Wide tables and code scroll inside their own box. Mark the ones that do, so the
+  // stylesheet can say so, and make them reachable and scrollable from the keyboard.
+  const scrollBoxes = document.querySelectorAll('.table-scroll, pre')
+  const markSidewaysScroll = () => {
+    scrollBoxes.forEach((scrollBox) => {
+      const scrollsSideways = scrollBox.scrollWidth > scrollBox.clientWidth + 1
+      scrollBox.classList.toggle('scrolls-sideways', scrollsSideways)
+      if (scrollsSideways) scrollBox.tabIndex = 0
+      else if (!scrollBox.hasAttribute('role')) scrollBox.removeAttribute('tabindex')
+    })
+  }
+  markSidewaysScroll()
+  window.addEventListener('resize', markSidewaysScroll)
 
   const contentsLinks = document.querySelectorAll('.docs-sidebar a[href^="#"]')
   const docsSections = document.querySelectorAll('.docs-content section[id]')

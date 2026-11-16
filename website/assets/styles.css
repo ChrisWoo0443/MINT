@@ -57,6 +57,10 @@
   --color-border-strong: #8c8984;
 
   --color-accent: #2383e2;
+
+  /* Darker than the accent so link text passes 4.5:1 on every light surface. */
+
+  --color-link: #1a6bbd;
   --color-accent-ring: rgba(35, 131, 226, 0.45);
 
   --color-primary-fill: #2c2c2b;
@@ -117,6 +121,8 @@
     --color-border-strong: #6b6a67;
 
     --color-accent: #4a9cf0;
+
+    --color-link: #4a9cf0;
     --color-accent-ring: rgba(74, 156, 240, 0.5);
 
     --color-primary-fill: #ededec;
@@ -149,6 +155,8 @@
   --color-border-strong: #6b6a67;
 
   --color-accent: #4a9cf0;
+
+  --color-link: #4a9cf0;
   --color-accent-ring: rgba(74, 156, 240, 0.5);
 
   --color-primary-fill: #ededec;
@@ -221,7 +229,7 @@ li {
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-link);
   text-decoration-thickness: from-font;
   text-underline-offset: 0.18em;
 }
@@ -455,7 +463,7 @@ h1.page-line {
 }
 
 .page-details a {
-  color: var(--color-accent);
+  color: var(--color-link);
 }
 
 .page-details code {
@@ -791,7 +799,7 @@ h1.page-line {
   font-weight: 600;
   line-height: 1;
   vertical-align: 1px;
-  color: var(--color-accent);
+  color: var(--color-link);
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
 }
 
@@ -995,6 +1003,20 @@ h1.page-line {
   overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-popover);
+}
+
+/* Set by script.js when a table is wider than its box, so the hidden columns are announced. */
+.table-scroll.scrolls-sideways::after {
+  content: 'Scroll sideways for more columns';
+  display: block;
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+  color: var(--color-text-tertiary);
 }
 
 table {
