@@ -44,1321 +44,469 @@
         <nav class="site-nav" aria-label="Site">
           <a href="docs.html">Docs</a>
           <a href="https://github.com/ChrisWoo0443/MINT">GitHub</a>
+          <a class="nav-install" href="#install">Install</a>
         </nav>
       </div>
     </header>
 
     <main id="main">
-      <section class="opening page-wrap" aria-labelledby="opening-title">
-        <h1 class="page-line" id="opening-title">Meeting notes that stay on your Mac.</h1>
-        <ul class="page-details">
-          <li>
-            MINT transcribes your microphone and the other side of the call while you talk.
-            Afterwards it turns the short lines you jotted down into full notes, saved as plain
-            files on your Mac. A meeting only leaves your Mac if you set up a cloud provider.
-          </li>
-        </ul>
-        <div class="opening-actions">
-          <a class="button-primary" href="#install">Install from source</a>
-          <a href="docs.html">Read the docs</a>
-        </div>
-        <p class="opening-meta">macOS 14.2 or later · Apple Silicon · MIT license · v1.4</p>
-      </section>
-
-      <section class="replica page-wrap" id="try" aria-labelledby="try-title">
-        <h2 class="visually-hidden" id="try-title">Try the app</h2>
-        <div class="replica-caption">
-          <p>
-            A working copy of the app with made-up meetings. Open a meeting, switch to Ask, or press
-            Start recording.
-          </p>
-          <div class="theme-switch js-only" role="group" aria-label="Window theme">
-            <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
-            <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="page-wrap hero-grid">
+          <div>
+            <h1 id="hero-title">Meeting notes that stay on your Mac.</h1>
+            <p class="hero-lede">
+              MINT transcribes your microphone and the other side of the call while you talk.
+              Afterwards it turns the short lines you jotted down into full notes, saved as plain
+              files on your Mac. A meeting only leaves your Mac if you set up a cloud provider.
+            </p>
+            <div class="hero-actions">
+              <a class="button-primary" href="#install">Install from source</a>
+              <a href="docs.html">Read the docs</a>
+            </div>
+            <p class="hero-meta">macOS 14.2 or later · Apple Silicon · MIT license · v1.4</p>
           </div>
-        </div>
 
-        <div class="app-window" id="app-window">
-          <span class="traffic-lights" aria-hidden="true"><i></i><i></i><i></i></span>
-
-          <nav class="sidebar" aria-label="App" inert>
-            <div class="sidebar-brand">
-              <svg
-                class="brand-mark"
-                width="26"
-                height="26"
-                viewBox="0 0 32 32"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path
-                  d="M3 9.5a2 2 0 0 1 2-2h22a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H18.4a2.4 2.4 0 0 1-4.8 0H5a2 2 0 0 1-2-2z"
-                  fill="currentColor"
-                  opacity="0.35"
-                />
-                <path d="M5 6.6 15.3 8.4V25L5 23.2z" fill="currentColor" />
-                <path d="M27 6.6 16.7 8.4V25L27 23.2z" fill="currentColor" />
-              </svg>
-              <span class="sidebar-brand-name">MINT</span>
-            </div>
-            <div class="sidebar-nav">
-              <button
-                type="button"
-                class="nav-item nav-meetings active"
-                data-view="meetings"
-                aria-current="page"
-              >
-                Meetings
-              </button>
-              <button type="button" class="nav-item nav-ask" data-view="ask">Ask</button>
-            </div>
-            <button
-              type="button"
-              class="nav-recording"
-              aria-label="Recording, return to live view"
-              hidden
-            >
-              <span class="live-dot" aria-hidden="true"></span>
-              <span class="nav-recording-time" data-clock>00:00</span>
-            </button>
-            <div class="sidebar-sections-header">
-              <h4 class="sidebar-heading">Folders</h4>
-              <span class="sidebar-add-section" aria-hidden="true">+</span>
-            </div>
-            <ul class="sidebar-sections">
-              <li class="sidebar-section">Product</li>
-              <li class="sidebar-section">Hiring</li>
-            </ul>
-            <div class="sidebar-footer">
-              <span class="sidebar-avatar" aria-hidden="true">Y</span>
-              <span class="sidebar-user">You</span>
-              <span class="sidebar-settings" aria-hidden="true"></span>
-            </div>
-          </nav>
-
-          <div class="app-main">
-            <div class="meetings-view">
-              <div class="meeting-list-pane" inert>
-                <div class="meeting-search" aria-hidden="true">Search or ask AI…</div>
-                <div class="meeting-list-scroll">
-                  <h4 class="meeting-group-heading">Today</h4>
-                  <div class="meeting-card" data-meeting="recorded" hidden>
-                    <button type="button" class="meeting-card-title">
-                      <span class="meeting-card-title-text" data-recorded-title>Meeting</span>
-                    </button>
-                    <div class="meeting-card-meta" data-recorded-meta>
-                      <span class="live-dot" aria-hidden="true"></span><span>Recording</span>
-                    </div>
-                  </div>
-                  <div class="meeting-card selected" data-meeting="rollout">
-                    <button type="button" class="meeting-card-title" aria-current="true">
-                      <span class="meeting-card-title-text">Onboarding v2 rollout</span>
-                    </button>
-                    <div class="meeting-card-meta"><span>10:00 AM · 42 min</span></div>
-                    <span class="meeting-card-tags">
-                      <span class="tag-dot tag-blue"></span>
-                      <span class="visually-hidden">Tags: Product</span>
-                    </span>
-                  </div>
-                  <div class="meeting-card" data-meeting="interview">
-                    <button type="button" class="meeting-card-title">
-                      <span class="meeting-card-title-text">Interview: backend engineer</span>
-                    </button>
-                    <div class="meeting-card-meta"><span>1:30 PM · 45 min</span></div>
-                    <span class="meeting-card-tags">
-                      <span class="tag-dot tag-green"></span>
-                      <span class="visually-hidden">Tags: Hiring</span>
-                    </span>
-                  </div>
-                  <h4 class="meeting-group-heading">Yesterday</h4>
-                  <div class="meeting-card" data-meeting="theo">
-                    <button type="button" class="meeting-card-title">
-                      <span class="meeting-card-title-text">1:1 with Theo</span>
-                    </button>
-                    <div class="meeting-card-meta"><span>4:00 PM · 31 min</span></div>
-                  </div>
-                  <div class="meeting-card" data-meeting="acme">
-                    <button type="button" class="meeting-card-title">
-                      <span class="meeting-card-title-text">Acme renewal call</span>
-                    </button>
-                    <div class="meeting-card-meta"><span>11:00 AM · 38 min</span></div>
-                    <span class="meeting-card-tags">
-                      <span class="tag-dot tag-red"></span>
-                      <span class="tag-dot tag-yellow"></span>
-                      <span class="visually-hidden">Tags: Follow up, Customers</span>
-                    </span>
-                  </div>
-                  <h4 class="meeting-group-heading">Previous 7 days</h4>
-                  <div class="meeting-card" data-meeting="design">
-                    <button type="button" class="meeting-card-title">
-                      <span class="meeting-card-title-text">Design review: settings</span>
-                    </button>
-                    <div class="meeting-card-meta"><span>Monday · 50 min</span></div>
-                    <span class="meeting-card-tags">
-                      <span class="tag-dot tag-blue"></span>
-                      <span class="visually-hidden">Tags: Product</span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="detail-column">
-                <div class="detail-pane" data-tab="summary">
-                  <!-- Onboarding v2 rollout: the finished meeting shown without JavaScript -->
-                  <article
-                    class="meeting-detail"
-                    data-meeting="rollout"
-                    aria-labelledby="title-rollout"
-                  >
-                    <div class="detail-toolbar" inert>
-                      <button type="button" class="generate-notes-button">Regenerate Notes</button>
-                    </div>
-                    <header class="detail-hero">
-                      <h3 class="detail-title" id="title-rollout" tabindex="-1">
-                        Onboarding v2 rollout
-                      </h3>
-                      <div class="detail-tags-row">
-                        <span>11/15/2026, 10:00:04 AM</span>
-                        <span>Completed</span>
-                        <span class="detail-meta-divider" aria-hidden="true"></span>
-                        <span class="tag-label tag-blue"><span class="tag-dot"></span>Product</span>
-                      </div>
-                    </header>
-                    <div class="tabs" role="group" aria-label="View" inert>
-                      <button type="button" class="tab" data-tab="summary" aria-pressed="true">
-                        Summary
-                      </button>
-                      <button type="button" class="tab" data-tab="transcript" aria-pressed="false">
-                        Transcript
-                      </button>
-                    </div>
-                    <div class="detail-summary">
-                      <p class="generating" role="status"></p>
-                      <section class="your-notes" aria-labelledby="your-notes-rollout">
-                        <h4 class="notes-heading" id="your-notes-rollout">Your notes</h4>
-                        <ul class="note-lines">
-                          <li class="note-line">
-                            <span class="note-line-text">Ship v2 next Tue?</span>
-                            <ul class="note-line-details">
-                              <li>
-                                Confirmed for Tuesday, behind a feature flag, starting with 10% of
-                                new sign-ups.
-                              </li>
-                              <li>
-                                Lena owns the rollback plan and will have it written up by Monday.
-                              </li>
-                            </ul>
-                          </li>
-                          <li class="note-line">
-                            <span class="note-line-text">Pricing copy feels off</span>
-                            <ul class="note-line-details">
-                              <li>The team agreed the annual discount line is confusing.</li>
-                              <li>Omar will rewrite it this week, before launch.</li>
-                            </ul>
-                          </li>
-                          <li class="note-line">
-                            <span class="note-line-text">Ask about analytics events</span>
-                            <ul class="note-line-details">
-                              <li>Not discussed in the meeting</li>
-                            </ul>
-                          </li>
-                        </ul>
-                      </section>
-                      <section class="ai-notes" aria-labelledby="ai-notes-rollout">
-                        <h4 class="notes-heading" id="ai-notes-rollout">AI notes</h4>
-                        <section class="summary-section">
-                          <h5>Summary</h5>
-                          <p>
-                            Onboarding v2 ships on Tuesday behind a feature flag, starting with 10%
-                            of new sign-ups. The pricing page needs one more copy pass before
-                            launch.
-                          </p>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Decisions</h5>
-                          <ul>
-                            <li>
-                              Roll out to 10% of new sign-ups first and keep the old flow behind the
-                              same flag.
-                            </li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Action Items</h5>
-                          <ul class="action-items">
-                            <li>Write the rollback plan by Monday (Lena)</li>
-                            <li>Rewrite the annual discount line (Omar)</li>
-                          </ul>
-                        </section>
-                      </section>
-                    </div>
-                    <div class="detail-transcript">
-                      <div class="transcript-list">
-                        <div class="transcript-row">
-                          <span class="transcript-time">00:12</span
-                          ><span class="transcript-speaker">You</span
-                          ><span class="transcript-content"
-                            >Okay, onboarding v2. Are we still on for Tuesday?</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">00:18</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >Yes, Tuesday. Behind the flag, ten percent of new sign-ups first.</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">00:31</span
-                          ><span class="transcript-speaker">You</span
-                          ><span class="transcript-content">Who has the rollback plan?</span>
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">00:34</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >Lena does. She'll have it written up by Monday.</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">01:02</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >One more thing. The annual discount line on pricing is confusing
-                            people.</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">01:09</span
-                          ><span class="transcript-speaker">You</span
-                          ><span class="transcript-content"
-                            >Agreed. Omar, can you take another pass before launch?</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">01:15</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content">Sure, I'll rewrite it this week.</span>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-
-                  <article
-                    class="meeting-detail"
-                    data-meeting="interview"
-                    aria-labelledby="title-interview"
-                    hidden
-                  >
-                    <div class="detail-toolbar" inert>
-                      <button type="button" class="generate-notes-button">Regenerate Notes</button>
-                    </div>
-                    <header class="detail-hero">
-                      <h3 class="detail-title" id="title-interview" tabindex="-1">
-                        Interview: backend engineer
-                      </h3>
-                      <div class="detail-tags-row">
-                        <span>11/15/2026, 1:30:02 PM</span>
-                        <span>Completed</span>
-                        <span class="detail-meta-divider" aria-hidden="true"></span>
-                        <span class="tag-label tag-green"><span class="tag-dot"></span>Hiring</span>
-                      </div>
-                    </header>
-                    <div class="tabs" role="group" aria-label="View" inert>
-                      <button type="button" class="tab" data-tab="summary" aria-pressed="true">
-                        Summary
-                      </button>
-                      <button type="button" class="tab" data-tab="transcript" aria-pressed="false">
-                        Transcript
-                      </button>
-                    </div>
-                    <div class="detail-summary">
-                      <p class="generating" role="status"></p>
-                      <section class="your-notes" aria-labelledby="your-notes-interview">
-                        <h4 class="notes-heading" id="your-notes-interview">Your notes</h4>
-                        <ul class="note-lines">
-                          <li class="note-line">
-                            <span class="note-line-text">Strong on Postgres</span>
-                            <ul class="note-line-details">
-                              <li>
-                                Described moving a 2 TB database to partitioned tables without
-                                downtime.
-                              </li>
-                              <li>Explained index choices without being asked.</li>
-                            </ul>
-                          </li>
-                          <li class="note-line">
-                            <span class="note-line-text">On-call experience?</span>
-                            <ul class="note-line-details">
-                              <li>Has been on a weekly rotation for two years.</li>
-                              <li>Prefers written runbooks to knowledge held by one person.</li>
-                            </ul>
-                          </li>
-                        </ul>
-                      </section>
-                      <section class="ai-notes" aria-labelledby="ai-notes-interview">
-                        <h4 class="notes-heading" id="ai-notes-interview">AI notes</h4>
-                        <section class="summary-section">
-                          <h5>Candidate Background</h5>
-                          <p>
-                            Five years on backend teams, most recently on payments infrastructure.
-                          </p>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Strengths</h5>
-                          <ul>
-                            <li>Clear about trade-offs in database design</li>
-                            <li>Hands-on experience running production incidents</li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Concerns</h5>
-                          <ul>
-                            <li>Little experience with TypeScript on the server</li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Recommendation</h5>
-                          <p>
-                            The interviewers agreed to move the candidate to the system design
-                            round.
-                          </p>
-                        </section>
-                      </section>
-                    </div>
-                    <div class="detail-transcript">
-                      <div class="transcript-list">
-                        <div class="transcript-row">
-                          <span class="transcript-time">03:40</span
-                          ><span class="transcript-speaker">You</span
-                          ><span class="transcript-content"
-                            >Tell me about the biggest database change you've made.</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">03:46</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >We moved a two terabyte table to partitions, with no downtime.</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">18:02</span
-                          ><span class="transcript-speaker">You</span
-                          ><span class="transcript-content">Have you been on call?</span>
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">18:05</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >For two years, weekly rotation. I push hard for written runbooks.</span
-                          >
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-
-                  <article
-                    class="meeting-detail"
-                    data-meeting="theo"
-                    aria-labelledby="title-theo"
-                    hidden
-                  >
-                    <div class="detail-toolbar" inert>
-                      <button type="button" class="generate-notes-button">Regenerate Notes</button>
-                    </div>
-                    <header class="detail-hero">
-                      <h3 class="detail-title" id="title-theo" tabindex="-1">1:1 with Theo</h3>
-                      <div class="detail-tags-row">
-                        <span>11/14/2026, 4:00:11 PM</span>
-                        <span>Completed</span>
-                      </div>
-                    </header>
-                    <div class="tabs" role="group" aria-label="View" inert>
-                      <button type="button" class="tab" data-tab="summary" aria-pressed="true">
-                        Summary
-                      </button>
-                      <button type="button" class="tab" data-tab="transcript" aria-pressed="false">
-                        Transcript
-                      </button>
-                    </div>
-                    <div class="detail-summary">
-                      <p class="generating" role="status"></p>
-                      <section class="your-notes" aria-labelledby="your-notes-theo">
-                        <h4 class="notes-heading" id="your-notes-theo">Your notes</h4>
-                        <ul class="note-lines">
-                          <li class="note-line">
-                            <span class="note-line-text">Billing work?</span>
-                            <ul class="note-line-details">
-                              <li>Theo wants to own the billing migration next quarter.</li>
-                              <li>He needs API access from the payments vendor first.</li>
-                            </ul>
-                          </li>
-                          <li class="note-line">
-                            <span class="note-line-text">Time off in December</span>
-                            <ul class="note-line-details">
-                              <li>Out from December 15 to January 2.</li>
-                            </ul>
-                          </li>
-                        </ul>
-                      </section>
-                      <section class="ai-notes" aria-labelledby="ai-notes-theo">
-                        <h4 class="notes-heading" id="ai-notes-theo">AI notes</h4>
-                        <section class="summary-section">
-                          <h5>Wins</h5>
-                          <ul>
-                            <li>Shipped the export fix a week early</li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Blockers</h5>
-                          <ul>
-                            <li>Waiting on API access from the payments vendor</li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Feedback</h5>
-                          <ul>
-                            <li>Asked for earlier reviews on large pull requests</li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Action Items</h5>
-                          <ul class="action-items">
-                            <li>Request API access from the payments vendor</li>
-                          </ul>
-                        </section>
-                      </section>
-                    </div>
-                    <div class="detail-transcript">
-                      <div class="transcript-list">
-                        <div class="transcript-row">
-                          <span class="transcript-time">02:15</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >I'd like to take the billing migration next quarter.</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">02:21</span
-                          ><span class="transcript-speaker">You</span
-                          ><span class="transcript-content">Makes sense. What's in the way?</span>
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">02:24</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >We still don't have API access from the payments vendor.</span
-                          >
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-
-                  <article
-                    class="meeting-detail"
-                    data-meeting="acme"
-                    aria-labelledby="title-acme"
-                    hidden
-                  >
-                    <div class="detail-toolbar" inert>
-                      <button type="button" class="generate-notes-button">Regenerate Notes</button>
-                    </div>
-                    <header class="detail-hero">
-                      <h3 class="detail-title" id="title-acme" tabindex="-1">Acme renewal call</h3>
-                      <div class="detail-tags-row">
-                        <span>11/14/2026, 11:00:07 AM</span>
-                        <span>Completed</span>
-                        <span class="detail-meta-divider" aria-hidden="true"></span>
-                        <span class="tag-label tag-red"
-                          ><span class="tag-dot"></span>Follow up</span
-                        >
-                        <span class="tag-label tag-yellow"
-                          ><span class="tag-dot"></span>Customers</span
-                        >
-                      </div>
-                    </header>
-                    <div class="tabs" role="group" aria-label="View" inert>
-                      <button type="button" class="tab" data-tab="summary" aria-pressed="true">
-                        Summary
-                      </button>
-                      <button type="button" class="tab" data-tab="transcript" aria-pressed="false">
-                        Transcript
-                      </button>
-                    </div>
-                    <div class="detail-summary">
-                      <p class="generating" role="status"></p>
-                      <section class="your-notes" aria-labelledby="your-notes-acme">
-                        <h4 class="notes-heading" id="your-notes-acme">Your notes</h4>
-                        <ul class="note-lines">
-                          <li class="note-line">
-                            <span class="note-line-text">SSO a blocker?</span>
-                            <ul class="note-line-details">
-                              <li>Acme needs SAML single sign-on before they renew.</li>
-                              <li>Their security review closes at the end of the month.</li>
-                            </ul>
-                          </li>
-                          <li class="note-line">
-                            <span class="note-line-text">Seats</span>
-                            <ul class="note-line-details">
-                              <li>They plan to grow from 40 to 65 seats.</li>
-                            </ul>
-                          </li>
-                          <li class="note-line">
-                            <span class="note-line-text">Discount?</span>
-                            <ul class="note-line-details">
-                              <li>Not discussed in the meeting</li>
-                            </ul>
-                          </li>
-                        </ul>
-                      </section>
-                      <section class="ai-notes" aria-labelledby="ai-notes-acme">
-                        <h4 class="notes-heading" id="ai-notes-acme">AI notes</h4>
-                        <section class="summary-section">
-                          <h5>Customer Needs</h5>
-                          <ul>
-                            <li>SAML single sign-on for all 65 seats</li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Objections</h5>
-                          <ul>
-                            <li>The price per seat is higher than their current tool</li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Pricing Discussed</h5>
-                          <p>An annual plan at the current per-seat rate.</p>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Next Steps</h5>
-                          <ul class="action-items">
-                            <li>Send Acme a timeline for SSO</li>
-                            <li>Return their security questionnaire</li>
-                          </ul>
-                        </section>
-                      </section>
-                    </div>
-                    <div class="detail-transcript">
-                      <div class="transcript-list">
-                        <div class="transcript-row">
-                          <span class="transcript-time">05:10</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >Honestly, SSO is the thing. Security won't sign off without SAML.</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">05:18</span
-                          ><span class="transcript-speaker">You</span
-                          ><span class="transcript-content"
-                            >Understood. When does your review close?</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">05:21</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >End of the month. And we're going from forty seats to sixty-five.</span
-                          >
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-
-                  <article
-                    class="meeting-detail"
-                    data-meeting="design"
-                    aria-labelledby="title-design"
-                    hidden
-                  >
-                    <div class="detail-toolbar" inert>
-                      <button type="button" class="generate-notes-button">Regenerate Notes</button>
-                    </div>
-                    <header class="detail-hero">
-                      <h3 class="detail-title" id="title-design" tabindex="-1">
-                        Design review: settings
-                      </h3>
-                      <div class="detail-tags-row">
-                        <span>11/9/2026, 2:00:15 PM</span>
-                        <span>Completed</span>
-                        <span class="detail-meta-divider" aria-hidden="true"></span>
-                        <span class="tag-label tag-blue"><span class="tag-dot"></span>Product</span>
-                      </div>
-                    </header>
-                    <div class="tabs" role="group" aria-label="View" inert>
-                      <button type="button" class="tab" data-tab="summary" aria-pressed="true">
-                        Summary
-                      </button>
-                      <button type="button" class="tab" data-tab="transcript" aria-pressed="false">
-                        Transcript
-                      </button>
-                    </div>
-                    <div class="detail-summary">
-                      <p class="generating" role="status"></p>
-                      <section class="your-notes" aria-labelledby="your-notes-design">
-                        <h4 class="notes-heading" id="your-notes-design">Your notes</h4>
-                        <ul class="note-lines">
-                          <li class="note-line">
-                            <span class="note-line-text">Too many sections?</span>
-                            <ul class="note-line-details">
-                              <li>
-                                The group kept all ten sections but will rename three of them.
-                              </li>
-                            </ul>
-                          </li>
-                          <li class="note-line">
-                            <span class="note-line-text">Dark mode contrast</span>
-                            <ul class="note-line-details">
-                              <li>Secondary text needs a lighter gray in dark mode.</li>
-                              <li>Kai will check every label against the contrast minimum.</li>
-                            </ul>
-                          </li>
-                        </ul>
-                      </section>
-                      <section class="ai-notes" aria-labelledby="ai-notes-design">
-                        <h4 class="notes-heading" id="ai-notes-design">AI notes</h4>
-                        <section class="summary-section">
-                          <h5>Summary</h5>
-                          <p>
-                            A review of the settings window. The section list stays as it is with
-                            clearer names, and dark mode needs a contrast pass.
-                          </p>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Decisions</h5>
-                          <ul>
-                            <li>Keep ten sections and rename three</li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Action Items</h5>
-                          <ul class="action-items">
-                            <li>Check dark mode labels for contrast (Kai)</li>
-                          </ul>
-                        </section>
-                      </section>
-                    </div>
-                    <div class="detail-transcript">
-                      <div class="transcript-list">
-                        <div class="transcript-row">
-                          <span class="transcript-time">07:30</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >Ten sections is fine if the names say what's inside.</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">12:44</span
-                          ><span class="transcript-speaker">You</span
-                          ><span class="transcript-content"
-                            >The gray text is hard to read in dark mode.</span
-                          >
-                        </div>
-                        <div class="transcript-row">
-                          <span class="transcript-time">12:50</span
-                          ><span class="transcript-speaker">Meeting Users</span
-                          ><span class="transcript-content"
-                            >I'll check every label against the contrast minimum.</span
-                          >
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-
-                  <!-- Filled in by demo.js when you record -->
-                  <article
-                    class="meeting-detail"
-                    data-meeting="recorded"
-                    aria-labelledby="title-recorded"
-                    hidden
-                  >
-                    <div class="detail-toolbar">
-                      <button type="button" class="generate-notes-button" data-generate-recorded>
-                        Generate Notes
-                      </button>
-                    </div>
-                    <header class="detail-hero">
-                      <h3
-                        class="detail-title"
-                        id="title-recorded"
-                        tabindex="-1"
-                        data-recorded-title
-                      >
-                        Meeting
-                      </h3>
-                      <div class="detail-tags-row">
-                        <span data-recorded-date></span>
-                        <span>Completed</span>
-                      </div>
-                    </header>
-                    <div class="tabs" role="group" aria-label="View">
-                      <button type="button" class="tab" data-tab="summary" aria-pressed="true">
-                        Summary
-                      </button>
-                      <button type="button" class="tab" data-tab="transcript" aria-pressed="false">
-                        Transcript
-                      </button>
-                    </div>
-                    <div class="detail-summary">
-                      <p class="generating" role="status"></p>
-                      <section class="your-notes" aria-labelledby="your-notes-recorded">
-                        <h4 class="notes-heading" id="your-notes-recorded">Your notes</h4>
-                        <ul class="note-lines" data-recorded-notes></ul>
-                      </section>
-                      <section class="ai-notes" aria-labelledby="ai-notes-recorded" hidden>
-                        <h4 class="notes-heading" id="ai-notes-recorded">AI notes</h4>
-                        <section class="summary-section">
-                          <h5>Summary</h5>
-                          <p>
-                            A short check on the launch checklist. The help center articles are
-                            partly done, and the in-app announcement is waiting on a final design
-                            review.
-                          </p>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Decisions</h5>
-                          <ul>
-                            <li>The announcement copy is approved as written.</li>
-                          </ul>
-                        </section>
-                        <section class="summary-section">
-                          <h5>Action Items</h5>
-                          <ul class="action-items">
-                            <li>Finish the remaining help center articles by Thursday</li>
-                            <li>Review the announcement banner design</li>
-                          </ul>
-                        </section>
-                      </section>
-                    </div>
-                    <div class="detail-transcript">
-                      <div class="transcript-list" data-recorded-transcript></div>
-                    </div>
-                  </article>
-
-                  <section class="live-recording" aria-labelledby="live-title" hidden>
-                    <div class="live-toolbar">
-                      <div class="recording-status">
-                        <span class="live-dot" aria-hidden="true"></span>
-                        <span class="recording-label">Recording</span>
-                        <span class="recording-timer" data-clock>00:00</span>
-                      </div>
-                      <button type="button" class="stop-button" data-stop>Stop</button>
-                    </div>
-                    <h3 class="live-title" id="live-title" data-recorded-title>Meeting</h3>
-                    <div class="audio-meters">
-                      <div
-                        class="audio-meter"
-                        role="meter"
-                        aria-label="Microphone level"
-                        aria-valuemin="0"
-                        aria-valuemax="1"
-                        aria-valuenow="0.4"
-                      >
-                        <span class="audio-meter-label">You</span>
-                        <span class="audio-meter-track" aria-hidden="true"
-                          ><span class="audio-meter-fill" data-meter="mic"></span
-                        ></span>
-                      </div>
-                      <div
-                        class="audio-meter"
-                        role="meter"
-                        aria-label="Meeting audio level"
-                        aria-valuemin="0"
-                        aria-valuemax="1"
-                        aria-valuenow="0.3"
-                      >
-                        <span class="audio-meter-label">Meeting</span>
-                        <span class="audio-meter-track" aria-hidden="true"
-                          ><span class="audio-meter-fill" data-meter="system"></span
-                        ></span>
-                      </div>
-                    </div>
-                    <div class="live-columns">
-                      <section aria-labelledby="live-transcript-title">
-                        <h4 class="panel-title" id="live-transcript-title">Live transcript</h4>
-                        <div
-                          class="transcript-feed"
-                          aria-live="polite"
-                          aria-relevant="additions"
-                          data-live-feed
-                        >
-                          <p class="listening" data-listening>
-                            Listening — speech will appear here as it’s transcribed.
-                          </p>
-                        </div>
-                      </section>
-                      <section aria-labelledby="live-notes-title">
-                        <h4 class="panel-title" id="live-notes-title">Your notes</h4>
-                        <ul class="note-lines" data-live-notes></ul>
-                      </section>
-                    </div>
-                  </section>
-                </div>
-
-                <div class="record-pill-dock" inert>
-                  <button
-                    type="button"
-                    class="record-pill record-pill-start"
-                    title="Record (⌘R)"
-                    data-start
-                  >
-                    Start recording <kbd aria-hidden="true">⌘R</kbd>
-                  </button>
-                  <div class="record-pill record-pill-recording" hidden>
-                    <button
-                      type="button"
-                      class="record-pill-live"
-                      aria-label="Recording 00:00, return to live view"
-                      data-show-live
-                    >
-                      <span class="live-dot" aria-hidden="true"></span>
-                      Recording
-                      <span class="record-pill-time" data-clock>00:00</span>
-                    </button>
-                    <button type="button" class="record-pill-stop" data-stop>Stop</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="ask-page" hidden>
-              <aside class="ask-chat-list" aria-label="Chats">
-                <h4 class="ask-chat-list-heading">Chats</h4>
-                <h5 class="ask-chat-group-heading">Today</h5>
-                <ul>
-                  <li>
-                    <button
-                      type="button"
-                      class="ask-chat-title"
-                      data-chat="actions"
-                      aria-current="true"
-                    >
-                      <span class="ask-chat-title-text">List my open action items</span>
-                      <span class="ask-chat-when">9:12 AM</span>
-                    </button>
-                  </li>
-                </ul>
-                <h5 class="ask-chat-group-heading">Yesterday</h5>
-                <ul>
-                  <li>
-                    <button type="button" class="ask-chat-title" data-chat="billing">
-                      <span class="ask-chat-title-text">What did Theo say about billing?</span>
-                      <span class="ask-chat-when">5:40 PM</span>
-                    </button>
-                  </li>
-                </ul>
-              </aside>
-              <section class="ask-conversation" aria-label="Conversation">
-                <div class="ask-messages" data-conversation="actions">
-                  <div class="ask-message-user"><p>List my open action items</p></div>
-                  <div class="ask-answer">
-                    <p>You have four open action items from your recent meetings:</p>
-                    <ul class="ask-answer-list">
-                      <li>
-                        Write the onboarding v2 rollback plan by Monday<button
-                          type="button"
-                          class="ask-cite"
-                          data-open-meeting="rollout"
-                          aria-label="Source 1: Onboarding v2 rollout"
-                        >
-                          1
-                        </button>
-                      </li>
-                      <li>
-                        Rewrite the annual discount line on the pricing page<button
-                          type="button"
-                          class="ask-cite"
-                          data-open-meeting="rollout"
-                          aria-label="Source 1: Onboarding v2 rollout"
-                        >
-                          1
-                        </button>
-                      </li>
-                      <li>
-                        Send Acme a timeline for SSO<button
-                          type="button"
-                          class="ask-cite"
-                          data-open-meeting="acme"
-                          aria-label="Source 2: Acme renewal call"
-                        >
-                          2
-                        </button>
-                      </li>
-                      <li>
-                        Request API access from the payments vendor<button
-                          type="button"
-                          class="ask-cite"
-                          data-open-meeting="theo"
-                          aria-label="Source 3: 1:1 with Theo"
-                        >
-                          3
-                        </button>
-                      </li>
-                    </ul>
-                    <div class="ask-sources">
-                      <h5 class="ask-sources-label">Sources</h5>
-                      <ul>
-                        <li>
-                          <button type="button" class="ask-source" data-open-meeting="rollout">
-                            <span class="ask-cite" aria-hidden="true">1</span
-                            ><span class="ask-source-title">Onboarding v2 rollout</span
-                            ><span class="ask-source-date">Nov 15</span>
-                          </button>
-                        </li>
-                        <li>
-                          <button type="button" class="ask-source" data-open-meeting="acme">
-                            <span class="ask-cite" aria-hidden="true">2</span
-                            ><span class="ask-source-title">Acme renewal call</span
-                            ><span class="ask-source-date">Nov 14</span>
-                          </button>
-                        </li>
-                        <li>
-                          <button type="button" class="ask-source" data-open-meeting="theo">
-                            <span class="ask-cite" aria-hidden="true">3</span
-                            ><span class="ask-source-title">1:1 with Theo</span
-                            ><span class="ask-source-date">Nov 14</span>
-                          </button>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-                <div class="ask-messages" data-conversation="billing" hidden>
-                  <div class="ask-message-user"><p>What did Theo say about billing?</p></div>
-                  <div class="ask-answer">
-                    <h5 class="ask-answer-heading">Billing migration</h5>
-                    <p>
-                      Theo wants to own the billing migration next quarter<button
-                        type="button"
-                        class="ask-cite"
-                        data-open-meeting="theo"
-                        aria-label="Source 1: 1:1 with Theo"
-                      >
-                        1</button
-                      >. Before he can start, he needs API access from the payments vendor<button
-                        type="button"
-                        class="ask-cite"
-                        data-open-meeting="theo"
-                        aria-label="Source 1: 1:1 with Theo"
-                      >
-                        1</button
-                      >.
-                    </p>
-                    <div class="ask-sources">
-                      <h5 class="ask-sources-label">Sources</h5>
-                      <ul>
-                        <li>
-                          <button type="button" class="ask-source" data-open-meeting="theo">
-                            <span class="ask-cite" aria-hidden="true">1</span
-                            ><span class="ask-source-title">1:1 with Theo</span
-                            ><span class="ask-source-date">Nov 14</span>
-                          </button>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-                <div class="ask-composer-dock" aria-hidden="true">
-                  <div class="ask-composer">
-                    <span class="ask-composer-placeholder">Ask a follow-up…</span>
-                    <span class="ask-send"></span>
-                  </div>
-                  <p class="ask-composer-meta">llama3.2:latest</p>
-                </div>
-              </section>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div class="page-wrap">
-        <section class="note-section" id="notes" aria-labelledby="notes-title">
-          <div class="section-body">
-            <h2 class="page-line" id="notes-title">You write the lines. It fills in the rest.</h2>
-            <ul class="page-details">
-              <li>
-                Jot a few words per point, during the meeting or after it. One line is one note.
-              </li>
-              <li>
-                When you generate notes, every line stays in your words. Under each one, MINT asks
-                the model for one to three details from the transcript, or “Not discussed in the
-                meeting.”
-              </li>
-              <li>
-                Then come the sections of your template. Six are built in, from General to Lecture,
-                and you can write your own.
-              </li>
-            </ul>
-          </div>
-          <figure>
-            <div class="specimen">
-              <h3 class="specimen-title">Acme renewal call</h3>
-              <p class="specimen-meta">
-                <span>Sales call template</span>
-                <span class="tag-label tag-yellow"><span class="tag-dot"></span>Customers</span>
-              </p>
-              <p class="woven-legend" aria-hidden="true">
-                <span>Your words</span><span class="legend-ai">Added by AI</span>
-              </p>
-              <h4 class="specimen-label">Your notes</h4>
-              <ul class="note-lines">
-                <li class="note-line">
-                  SSO a blocker?
-                  <ul class="note-line-details">
-                    <li>Acme needs SAML single sign-on before they renew.</li>
-                    <li>Their security review closes at the end of the month.</li>
-                  </ul>
-                </li>
-                <li class="note-line">
-                  Seats
-                  <ul class="note-line-details">
-                    <li>They plan to grow from 40 to 65 seats.</li>
-                  </ul>
-                </li>
-                <li class="note-line">
-                  Discount?
-                  <ul class="note-line-details">
-                    <li>Not discussed in the meeting</li>
-                  </ul>
-                </li>
-              </ul>
-              <div class="specimen-section">
-                <h4>Next Steps</h4>
-                <ul>
-                  <li>Send Acme a timeline for SSO</li>
-                  <li>Return their security questionnaire</li>
-                </ul>
-              </div>
-            </div>
-            <figcaption class="specimen-caption">
-              Your lines keep the main text color. What the AI adds is lighter and indented, with no
-              badge.
-            </figcaption>
-          </figure>
-        </section>
-
-        <section class="note-section" id="capture" aria-labelledby="capture-title">
-          <div class="section-body">
-            <h2 class="page-line" id="capture-title">It hears both sides.</h2>
-            <ul class="page-details">
-              <li>
-                Your microphone and the call’s audio are recorded as two separate streams. Your side
-                is labeled with your name. Everyone else is “Meeting Users,” because MINT doesn’t
-                tell their voices apart.
-              </li>
-              <li>
-                Transcription runs on your Mac with Whisper by default, once you’ve downloaded a
-                model. Deepgram is there if you’d rather use the cloud. Both are English only.
-              </li>
-              <li>
-                When MINT spots a Zoom call, it can send a notification offering to record. Nothing
-                records until you click it. It can miss a call, and other meeting apps aren’t
-                detected.
-              </li>
-            </ul>
-          </div>
-          <figure>
-            <div class="specimen">
+          <figure class="live-card">
+            <div class="live-card-bar">
               <div class="recording-status">
                 <span class="live-dot" aria-hidden="true"></span>
                 <span class="recording-label">Recording</span>
-                <span class="recording-timer">12:41</span>
+                <span class="recording-timer">01:12</span>
               </div>
+              <span class="live-card-stop">Stop</span>
+            </div>
+            <div class="live-card-body">
+              <p class="live-card-title">Onboarding v2 rollout</p>
               <div class="audio-meters specimen-section">
                 <div class="audio-meter">
                   <span class="audio-meter-label">You</span>
                   <span class="audio-meter-track" aria-hidden="true"
-                    ><span class="audio-meter-fill" style="width: 22%"></span
+                    ><span class="audio-meter-fill" style="width: 64%"></span
                   ></span>
                 </div>
                 <div class="audio-meter">
                   <span class="audio-meter-label">Meeting</span>
                   <span class="audio-meter-track" aria-hidden="true"
-                    ><span class="audio-meter-fill" style="width: 58%"></span
+                    ><span class="audio-meter-fill" style="width: 18%"></span
                   ></span>
                 </div>
               </div>
-              <div class="specimen-section">
-                <h3 class="panel-title">Live transcript</h3>
-                <div class="transcript-feed">
-                  <div class="transcript-entry">
-                    <span class="speaker-label">Meeting Users</span>
-                    <span class="transcript-text"
-                      >So the export runs overnight and lands in the shared drive.</span
-                    >
-                  </div>
-                  <div class="transcript-entry">
-                    <span class="speaker-label">You</span>
-                    <span class="transcript-text">Can we get it by eight instead of ten?</span>
-                  </div>
-                  <div class="transcript-entry interim">
-                    <span class="speaker-label">Meeting Users</span>
-                    <span class="transcript-text">I think eight works if we move the</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <figcaption class="specimen-caption">
-              Two meters, one per stream. The last line is lighter until the transcriber is sure of
-              it.
-            </figcaption>
-          </figure>
-        </section>
-
-        <section class="note-section" id="ask" aria-labelledby="ask-title">
-          <div class="section-body">
-            <h2 class="page-line" id="ask-title">Ask it afterwards.</h2>
-            <ul class="page-details">
-              <li>
-                Ask a question across every meeting you’ve recorded. The answer cites the meetings
-                it used, and each number opens the source.
-              </li>
-              <li>
-                For a quick answer, type in the search field and press Ask AI, or <kbd>⌘</kbd>
-                <kbd>↵</kbd>. The answer opens beside your list and is saved as a chat.
-              </li>
-              <li>
-                MINT picks meetings by matching keywords from your question, then sends the best
-                matches to your AI provider. With Ollama, they stay on your Mac.
-              </li>
-            </ul>
-          </div>
-          <figure>
-            <div class="specimen">
-              <div class="quick-ask-field">
-                <span class="quick-ask-query">what did acme need before renewing</span>
-                <span class="quick-ask-chip">Ask AI</span>
-              </div>
-              <div class="quick-ask-answer">
-                <h3 class="specimen-label">Answer</h3>
-                <div class="ask-answer">
-                  <p>
-                    Acme needs SAML single sign-on before they renew<span class="ask-cite">1</span>.
-                    Their security review closes at the end of the month, and they plan to grow from
-                    40 to 65 seats<span class="ask-cite">1</span>.
-                  </p>
-                  <div class="ask-sources">
-                    <h4 class="ask-sources-label">Sources</h4>
-                    <p class="ask-source">
-                      <span class="ask-cite">1</span>
-                      <span class="ask-source-title">Acme renewal call</span>
-                      <span class="ask-source-date">Nov 14</span>
-                    </p>
+              <div class="live-card-columns">
+                <div class="specimen-section">
+                  <p class="panel-title">Live transcript</p>
+                  <div class="transcript-feed">
+                    <div class="transcript-entry">
+                      <span class="speaker-label">Meeting Users</span>
+                      <span class="transcript-text"
+                        >Lena does. She’ll have it written up by Monday.</span
+                      >
+                    </div>
+                    <div class="transcript-entry">
+                      <span class="speaker-label">Meeting Users</span>
+                      <span class="transcript-text"
+                        >One more thing. The annual discount line on pricing is confusing
+                        people.</span
+                      >
+                    </div>
+                    <div class="transcript-entry interim">
+                      <span class="speaker-label">You</span>
+                      <span class="transcript-text">Agreed. Omar, can you take another</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
-            <figcaption class="specimen-caption">
-              A quick ask from the search field. Each number links to the meeting the answer came
-              from.
-            </figcaption>
-          </figure>
-        </section>
-
-        <section class="note-section" id="files" aria-labelledby="files-title">
-          <div class="section-body">
-            <h2 class="page-line" id="files-title">It’s just a folder.</h2>
-            <ul class="page-details">
-              <li>
-                Each meeting is a folder of Markdown and JSON in <code>~/Documents/MINT</code>. Open
-                the files in any editor and back them up however you like.
-              </li>
-              <li>There’s no MINT server and no account. The folder is the library.</li>
-              <li>
-                Your settings, API keys and folder list aren’t in there. They stay in the app’s own
-                data, and the keys are stored in plain text.
-              </li>
-            </ul>
-          </div>
-          <figure>
-            <div class="specimen folder-specimen">
-              <ul class="file-list" aria-label="Files in the storage folder" inert>
-                <li>
-                  <span class="file-list-folder">MINT</span>
-                  <ul>
-                    <li>
-                      <span class="file-list-folder"
-                        >2026-11-15T15-00-04_onboarding-v2-rollout</span
-                      >
-                      <ul>
-                        <li>
-                          <button
-                            type="button"
-                            class="file-button"
-                            data-file="metadata"
-                            aria-pressed="false"
-                          >
-                            metadata.json
-                          </button>
-                        </li>
-                        <li>
-                          <button
-                            type="button"
-                            class="file-button"
-                            data-file="transcript"
-                            aria-pressed="false"
-                          >
-                            transcript.md
-                          </button>
-                        </li>
-                        <li>
-                          <button
-                            type="button"
-                            class="file-button"
-                            data-file="my-notes"
-                            aria-pressed="false"
-                          >
-                            my-notes.md
-                          </button>
-                        </li>
-                        <li>
-                          <button
-                            type="button"
-                            class="file-button"
-                            data-file="notes"
-                            aria-pressed="true"
-                          >
-                            notes.md
-                          </button>
-                        </li>
-                      </ul>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        class="file-button"
-                        data-file="tags"
-                        aria-pressed="false"
-                      >
-                        tags.json
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        class="file-button"
-                        data-file="templates"
-                        aria-pressed="false"
-                      >
-                        templates.json
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        class="file-button"
-                        data-file="chats"
-                        aria-pressed="false"
-                      >
-                        chats.json
-                      </button>
+                <div class="specimen-section">
+                  <p class="panel-title">Your notes</p>
+                  <ul class="note-lines">
+                    <li class="note-line">Ship v2 next Tue?</li>
+                    <li class="note-line">
+                      Pricing copy feels off<span class="typing-caret" aria-hidden="true"></span>
                     </li>
                   </ul>
+                </div>
+              </div>
+            </div>
+            <figcaption class="visually-hidden">The live view while a meeting records.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="timeline page-wrap" aria-labelledby="timeline-intro">
+        <p class="timeline-intro" id="timeline-intro">
+          One made-up meeting, from the notification to the folder it ends up in.
+        </p>
+
+        <article class="chapter" id="detect" aria-labelledby="detect-title">
+          <p class="chapter-time"><strong>9:58 AM</strong> <span>Before the call</span></p>
+          <div class="chapter-body">
+            <div>
+              <h2 class="chapter-heading" id="detect-title">It offers to record.</h2>
+              <ul class="details">
+                <li>
+                  When MINT spots a Zoom call, it can send a notification offering to record.
+                  Nothing records until you click it. It can miss a call, and other meeting apps
+                  aren’t detected.
                 </li>
               </ul>
-              <div class="file-view">
-                <pre data-file-view="notes"><code># Notes — Onboarding v2 rollout
+            </div>
+            <figure>
+              <div class="notification">
+                <span class="notification-icon" aria-hidden="true">
+                  <svg
+                    class="brand-mark"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 32 32"
+                    focusable="false"
+                  >
+                    <path
+                      d="M3 9.5a2 2 0 0 1 2-2h22a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H18.4a2.4 2.4 0 0 1-4.8 0H5a2 2 0 0 1-2-2z"
+                      fill="currentColor"
+                      opacity="0.35"
+                    />
+                    <path d="M5 6.6 15.3 8.4V25L5 23.2z" fill="currentColor" />
+                    <path d="M27 6.6 16.7 8.4V25L27 23.2z" fill="currentColor" />
+                  </svg>
+                </span>
+                <p>
+                  <strong>Zoom meeting detected</strong>
+                  <span>Click to start recording with MINT.</span>
+                </p>
+                <span class="notification-time" aria-hidden="true">now</span>
+              </div>
+              <p class="notification-alternative">
+                or, in the app
+                <span class="record-pill-sample"
+                  ><span class="live-dot" aria-hidden="true"></span>Start recording
+                  <kbd aria-hidden="true">⌘R</kbd></span
+                >
+              </p>
+            </figure>
+          </div>
+        </article>
+
+        <article class="chapter is-live starts-live" id="capture" aria-labelledby="capture-title">
+          <p class="chapter-time"><strong>10:00 AM</strong> <span>Recording</span></p>
+          <div class="chapter-body">
+            <div>
+              <h2 class="chapter-heading" id="capture-title">It hears both sides.</h2>
+              <ul class="details">
+                <li>
+                  Your microphone and the call’s audio are recorded as two separate streams. Your
+                  side is labeled with your name. Everyone else is “Meeting Users,” because MINT
+                  doesn’t tell their voices apart.
+                </li>
+                <li>
+                  Transcription runs on your Mac with Whisper by default, once you’ve downloaded a
+                  model. Deepgram is there if you’d rather use the cloud. Both are English only.
+                </li>
+              </ul>
+            </div>
+            <figure>
+              <div class="specimen">
+                <div class="recording-status">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <span class="recording-label">Recording</span>
+                  <span class="recording-timer">00:34</span>
+                </div>
+                <div class="audio-meters specimen-section">
+                  <div class="audio-meter">
+                    <span class="audio-meter-label">You</span>
+                    <span class="audio-meter-track" aria-hidden="true"
+                      ><span class="audio-meter-fill" style="width: 22%"></span
+                    ></span>
+                  </div>
+                  <div class="audio-meter">
+                    <span class="audio-meter-label">Meeting</span>
+                    <span class="audio-meter-track" aria-hidden="true"
+                      ><span class="audio-meter-fill" style="width: 58%"></span
+                    ></span>
+                  </div>
+                </div>
+                <div class="specimen-section">
+                  <h3 class="panel-title">Live transcript</h3>
+                  <div class="transcript-feed">
+                    <div class="transcript-entry">
+                      <span class="speaker-label">You</span>
+                      <span class="transcript-text"
+                        >Okay, onboarding v2. Are we still on for Tuesday?</span
+                      >
+                    </div>
+                    <div class="transcript-entry">
+                      <span class="speaker-label">Meeting Users</span>
+                      <span class="transcript-text"
+                        >Yes, Tuesday. Behind the flag, ten percent of new sign-ups first.</span
+                      >
+                    </div>
+                    <div class="transcript-entry interim">
+                      <span class="speaker-label">You</span>
+                      <span class="transcript-text">Who has the rollback</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <figcaption class="specimen-caption">
+                Two meters, one per stream. The last line is lighter until the transcriber is sure
+                of it.
+              </figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <article class="chapter is-live" id="notes" aria-labelledby="notes-title">
+          <p class="chapter-time"><strong>10:01 AM</strong> <span>Recording</span></p>
+          <div class="chapter-body">
+            <div>
+              <h2 class="chapter-heading" id="notes-title">You write the lines.</h2>
+              <ul class="details">
+                <li>
+                  Jot a few words per point, during the meeting or after it. One line is one note.
+                </li>
+              </ul>
+            </div>
+            <figure>
+              <div class="specimen">
+                <h3 class="specimen-label">Your notes</h3>
+                <ul class="note-lines">
+                  <li class="note-line">Ship v2 next Tue?</li>
+                  <li class="note-line">Pricing copy feels off</li>
+                  <li class="note-line">
+                    Ask about analytics ev<span class="typing-caret" aria-hidden="true"></span>
+                  </li>
+                </ul>
+              </div>
+              <figcaption class="specimen-caption">
+                Three lines, typed while the call goes on.
+              </figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <article class="chapter ends-live" id="woven" aria-labelledby="woven-title">
+          <p class="chapter-time"><strong>10:42 AM</strong> <span>Stopped</span></p>
+          <div class="chapter-body">
+            <div>
+              <h2 class="chapter-heading" id="woven-title">It fills in the rest.</h2>
+              <ul class="details">
+                <li>
+                  When you generate notes, every line stays in your words. Under each one, MINT asks
+                  the model for one to three details from the transcript, or “Not discussed in the
+                  meeting.”
+                </li>
+                <li>
+                  Then come the sections of your template. Six are built in, from General to
+                  Lecture, and you can write your own.
+                </li>
+              </ul>
+            </div>
+            <figure>
+              <div class="specimen">
+                <h3 class="specimen-title">Onboarding v2 rollout</h3>
+                <p class="specimen-meta">
+                  <span>General template</span>
+                  <span class="tag-label tag-blue"><span class="tag-dot"></span>Product</span>
+                </p>
+                <p class="woven-legend" aria-hidden="true">
+                  <span>Your words</span><span class="legend-ai">Added by AI</span>
+                </p>
+                <h4 class="specimen-label">Your notes</h4>
+                <ul class="note-lines">
+                  <li class="note-line">
+                    Ship v2 next Tue?
+                    <ul class="note-line-details">
+                      <li>
+                        Confirmed for Tuesday, behind a feature flag, starting with 10% of new
+                        sign-ups.
+                      </li>
+                      <li>Lena owns the rollback plan and will have it written up by Monday.</li>
+                    </ul>
+                  </li>
+                  <li class="note-line">
+                    Pricing copy feels off
+                    <ul class="note-line-details">
+                      <li>The team agreed the annual discount line is confusing.</li>
+                      <li>Omar will rewrite it this week, before launch.</li>
+                    </ul>
+                  </li>
+                  <li class="note-line">
+                    Ask about analytics events
+                    <ul class="note-line-details">
+                      <li>Not discussed in the meeting</li>
+                    </ul>
+                  </li>
+                </ul>
+                <div class="specimen-section">
+                  <h4>Action Items</h4>
+                  <ul>
+                    <li>Write the rollback plan by Monday (Lena)</li>
+                    <li>Rewrite the annual discount line (Omar)</li>
+                  </ul>
+                </div>
+              </div>
+              <figcaption class="specimen-caption">
+                Your lines keep the main text color. What the AI adds is lighter and indented, with
+                no badge.
+              </figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <article class="chapter" id="ask" aria-labelledby="ask-title">
+          <p class="chapter-time"><strong>A week later</strong> <span>Any meeting</span></p>
+          <div class="chapter-body">
+            <div>
+              <h2 class="chapter-heading" id="ask-title">Ask it afterwards.</h2>
+              <ul class="details">
+                <li>
+                  Ask a question across every meeting you’ve recorded. The answer cites the meetings
+                  it used, and each number opens the source.
+                </li>
+                <li>
+                  For a quick answer, type in the search field and press Ask AI, or <kbd>⌘</kbd>
+                  <kbd>↵</kbd>. The answer opens beside your list and is saved as a chat.
+                </li>
+                <li>
+                  MINT picks meetings by matching keywords from your question, then sends the best
+                  matches to your AI provider. With Ollama, they stay on your Mac.
+                </li>
+              </ul>
+            </div>
+            <figure>
+              <div class="specimen">
+                <div class="quick-ask-field">
+                  <span class="quick-ask-query">who owns the rollback plan</span>
+                  <span class="quick-ask-chip">Ask AI</span>
+                </div>
+                <div class="quick-ask-answer">
+                  <h3 class="specimen-label">Answer</h3>
+                  <div class="ask-answer">
+                    <p>
+                      Lena owns the rollback plan and will have it written up by
+                      <span class="cited-word">Monday<span class="ask-cite">1</span>.</span>
+                    </p>
+                    <div class="ask-sources">
+                      <h4 class="ask-sources-label">Sources</h4>
+                      <p class="ask-source">
+                        <span class="ask-cite">1</span>
+                        <span class="ask-source-title">Onboarding v2 rollout</span>
+                        <span class="ask-source-date">Nov 15</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <figcaption class="specimen-caption">
+                A quick ask from the search field. Each number links to the meeting the answer came
+                from.
+              </figcaption>
+            </figure>
+          </div>
+        </article>
+
+        <article class="chapter" id="files" aria-labelledby="files-title">
+          <p class="chapter-time"><strong>Any time</strong> <span>On disk</span></p>
+          <div class="chapter-body is-stacked">
+            <div class="chapter-head">
+              <h2 class="chapter-heading" id="files-title">It’s just a folder.</h2>
+              <ul class="details">
+                <li>
+                  Each meeting is a folder of Markdown and JSON in <code>~/Documents/MINT</code>.
+                  Open the files in any editor and back them up however you like.
+                </li>
+                <li>There’s no MINT server and no account. The folder is the library.</li>
+                <li>
+                  Your settings, API keys and folder list aren’t in there. They stay in the app’s
+                  own data, and the keys are stored in plain text.
+                </li>
+              </ul>
+            </div>
+            <figure>
+              <div class="specimen folder-specimen">
+                <ul class="file-list" aria-label="Files in the storage folder" inert>
+                  <li>
+                    <span class="file-list-folder">MINT</span>
+                    <ul>
+                      <li>
+                        <span class="file-list-folder"
+                          >2026-11-15T15-00-04_onboarding-v2-rollout</span
+                        >
+                        <ul>
+                          <li>
+                            <button
+                              type="button"
+                              class="file-button"
+                              data-file="metadata"
+                              aria-pressed="false"
+                            >
+                              metadata.json
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              type="button"
+                              class="file-button"
+                              data-file="transcript"
+                              aria-pressed="false"
+                            >
+                              transcript.md
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              type="button"
+                              class="file-button"
+                              data-file="my-notes"
+                              aria-pressed="false"
+                            >
+                              my-notes.md
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              type="button"
+                              class="file-button"
+                              data-file="notes"
+                              aria-pressed="true"
+                            >
+                              notes.md
+                            </button>
+                          </li>
+                        </ul>
+                      </li>
+                      <li>
+                        <button
+                          type="button"
+                          class="file-button"
+                          data-file="tags"
+                          aria-pressed="false"
+                        >
+                          tags.json
+                        </button>
+                      </li>
+                      <li>
+                        <button
+                          type="button"
+                          class="file-button"
+                          data-file="templates"
+                          aria-pressed="false"
+                        >
+                          templates.json
+                        </button>
+                      </li>
+                      <li>
+                        <button
+                          type="button"
+                          class="file-button"
+                          data-file="chats"
+                          aria-pressed="false"
+                        >
+                          chats.json
+                        </button>
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+                <div class="file-view">
+                  <pre data-file-view="notes"><code># Notes — Onboarding v2 rollout
 
 ## Your notes
 - Ship v2 next Tue?
@@ -1379,7 +527,7 @@ Onboarding v2 ships on Tuesday behind a feature flag, starting with 10% of new s
 ## Action Items
 - [ ] Write the rollback plan by Monday (Lena)
 - [ ] Rewrite the annual discount line (Omar)</code></pre>
-                <pre data-file-view="metadata" hidden><code>{
+                  <pre data-file-view="metadata" hidden><code>{
   "id": "2026-11-15T15-00-04_onboarding-v2-rollout",
   "title": "Onboarding v2 rollout",
   "status": "completed",
@@ -1390,7 +538,7 @@ Onboarding v2 ships on Tuesday behind a feature flag, starting with 10% of new s
   ],
   "templateId": "general"
 }</code></pre>
-                <pre data-file-view="transcript" hidden><code># Transcript — Onboarding v2 rollout
+                  <pre data-file-view="transcript" hidden><code># Transcript — Onboarding v2 rollout
 
 [00:12] **You**: Okay, onboarding v2. Are we still on for Tuesday?
 [00:18] **Meeting Users**: Yes, Tuesday. Behind the flag, ten percent of new sign-ups first.
@@ -1399,10 +547,10 @@ Onboarding v2 ships on Tuesday behind a feature flag, starting with 10% of new s
 [01:02] **Meeting Users**: One more thing. The annual discount line on pricing is confusing people.
 [01:09] **You**: Agreed. Omar, can you take another pass before launch?
 [01:15] **Meeting Users**: Sure, I'll rewrite it this week.</code></pre>
-                <pre data-file-view="my-notes" hidden><code>Ship v2 next Tue?
+                  <pre data-file-view="my-notes" hidden><code>Ship v2 next Tue?
 Pricing copy feels off
 Ask about analytics events</code></pre>
-                <pre data-file-view="tags" hidden><code>{
+                  <pre data-file-view="tags" hidden><code>{
   "tags": [
     {
       "id": "red",
@@ -1426,7 +574,7 @@ Ask about analytics events</code></pre>
     }
   ]
 }</code></pre>
-                <pre data-file-view="templates" hidden><code>{
+                  <pre data-file-view="templates" hidden><code>{
   "templates": [
     {
       "id": "custom-1762873200000",
@@ -1447,7 +595,7 @@ Ask about analytics events</code></pre>
     }
   ]
 }</code></pre>
-                <pre data-file-view="chats" hidden><code>{
+                  <pre data-file-view="chats" hidden><code>{
   "chats": [
     {
       "id": "chat-1763199120000",
@@ -1474,18 +622,1086 @@ Ask about analytics events</code></pre>
     }
   ]
 }</code></pre>
+                </div>
+              </div>
+              <figcaption class="specimen-caption">
+                One meeting on disk. Choose a file to see what’s in it.
+              </figcaption>
+            </figure>
+          </div>
+        </article>
+      </section>
+
+      <section class="replica-band" id="try" aria-labelledby="try-title">
+        <div class="page-wrap">
+          <div class="replica-head">
+            <div>
+              <h2 class="section-heading" id="try-title">Try it here.</h2>
+              <p>
+                A working copy of the app with made-up meetings. Open a meeting, switch to Ask, or
+                press Start recording.
+              </p>
+            </div>
+            <div class="theme-switch js-only" role="group" aria-label="Window theme">
+              <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+              <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+
+          <div class="app-window" id="app-window">
+            <span class="traffic-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+
+            <nav class="sidebar" aria-label="App" inert>
+              <div class="sidebar-brand">
+                <svg
+                  class="brand-mark"
+                  width="26"
+                  height="26"
+                  viewBox="0 0 32 32"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path
+                    d="M3 9.5a2 2 0 0 1 2-2h22a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H18.4a2.4 2.4 0 0 1-4.8 0H5a2 2 0 0 1-2-2z"
+                    fill="currentColor"
+                    opacity="0.35"
+                  />
+                  <path d="M5 6.6 15.3 8.4V25L5 23.2z" fill="currentColor" />
+                  <path d="M27 6.6 16.7 8.4V25L27 23.2z" fill="currentColor" />
+                </svg>
+                <span class="sidebar-brand-name">MINT</span>
+              </div>
+              <div class="sidebar-nav">
+                <button
+                  type="button"
+                  class="nav-item nav-meetings active"
+                  data-view="meetings"
+                  aria-current="page"
+                >
+                  Meetings
+                </button>
+                <button type="button" class="nav-item nav-ask" data-view="ask">Ask</button>
+              </div>
+              <button
+                type="button"
+                class="nav-recording"
+                aria-label="Recording, return to live view"
+                hidden
+              >
+                <span class="live-dot" aria-hidden="true"></span>
+                <span class="nav-recording-time" data-clock>00:00</span>
+              </button>
+              <div class="sidebar-sections-header">
+                <h4 class="sidebar-heading">Folders</h4>
+                <span class="sidebar-add-section" aria-hidden="true">+</span>
+              </div>
+              <ul class="sidebar-sections">
+                <li class="sidebar-section">Product</li>
+                <li class="sidebar-section">Hiring</li>
+              </ul>
+              <div class="sidebar-footer">
+                <span class="sidebar-avatar" aria-hidden="true">Y</span>
+                <span class="sidebar-user">You</span>
+                <span class="sidebar-settings" aria-hidden="true"></span>
+              </div>
+            </nav>
+
+            <div class="app-main">
+              <div class="meetings-view">
+                <div class="meeting-list-pane" inert>
+                  <div class="meeting-search" aria-hidden="true">Search or ask AI…</div>
+                  <div class="meeting-list-scroll">
+                    <h4 class="meeting-group-heading">Today</h4>
+                    <div class="meeting-card" data-meeting="recorded" hidden>
+                      <button type="button" class="meeting-card-title">
+                        <span class="meeting-card-title-text" data-recorded-title>Meeting</span>
+                      </button>
+                      <div class="meeting-card-meta" data-recorded-meta>
+                        <span class="live-dot" aria-hidden="true"></span><span>Recording</span>
+                      </div>
+                    </div>
+                    <div class="meeting-card selected" data-meeting="rollout">
+                      <button type="button" class="meeting-card-title" aria-current="true">
+                        <span class="meeting-card-title-text">Onboarding v2 rollout</span>
+                      </button>
+                      <div class="meeting-card-meta"><span>10:00 AM · 42 min</span></div>
+                      <span class="meeting-card-tags">
+                        <span class="tag-dot tag-blue"></span>
+                        <span class="visually-hidden">Tags: Product</span>
+                      </span>
+                    </div>
+                    <div class="meeting-card" data-meeting="interview">
+                      <button type="button" class="meeting-card-title">
+                        <span class="meeting-card-title-text">Interview: backend engineer</span>
+                      </button>
+                      <div class="meeting-card-meta"><span>1:30 PM · 45 min</span></div>
+                      <span class="meeting-card-tags">
+                        <span class="tag-dot tag-green"></span>
+                        <span class="visually-hidden">Tags: Hiring</span>
+                      </span>
+                    </div>
+                    <h4 class="meeting-group-heading">Yesterday</h4>
+                    <div class="meeting-card" data-meeting="theo">
+                      <button type="button" class="meeting-card-title">
+                        <span class="meeting-card-title-text">1:1 with Theo</span>
+                      </button>
+                      <div class="meeting-card-meta"><span>4:00 PM · 31 min</span></div>
+                    </div>
+                    <div class="meeting-card" data-meeting="acme">
+                      <button type="button" class="meeting-card-title">
+                        <span class="meeting-card-title-text">Acme renewal call</span>
+                      </button>
+                      <div class="meeting-card-meta"><span>11:00 AM · 38 min</span></div>
+                      <span class="meeting-card-tags">
+                        <span class="tag-dot tag-red"></span>
+                        <span class="tag-dot tag-yellow"></span>
+                        <span class="visually-hidden">Tags: Follow up, Customers</span>
+                      </span>
+                    </div>
+                    <h4 class="meeting-group-heading">Previous 7 days</h4>
+                    <div class="meeting-card" data-meeting="design">
+                      <button type="button" class="meeting-card-title">
+                        <span class="meeting-card-title-text">Design review: settings</span>
+                      </button>
+                      <div class="meeting-card-meta"><span>Monday · 50 min</span></div>
+                      <span class="meeting-card-tags">
+                        <span class="tag-dot tag-blue"></span>
+                        <span class="visually-hidden">Tags: Product</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="detail-column">
+                  <div class="detail-pane" data-tab="summary">
+                    <!-- Onboarding v2 rollout: the finished meeting shown without JavaScript -->
+                    <article
+                      class="meeting-detail"
+                      data-meeting="rollout"
+                      aria-labelledby="title-rollout"
+                    >
+                      <div class="detail-toolbar" inert>
+                        <button type="button" class="generate-notes-button">
+                          Regenerate Notes
+                        </button>
+                      </div>
+                      <header class="detail-hero">
+                        <h3 class="detail-title" id="title-rollout" tabindex="-1">
+                          Onboarding v2 rollout
+                        </h3>
+                        <div class="detail-tags-row">
+                          <span>11/15/2026, 10:00:04 AM</span>
+                          <span>Completed</span>
+                          <span class="detail-meta-divider" aria-hidden="true"></span>
+                          <span class="tag-label tag-blue"
+                            ><span class="tag-dot"></span>Product</span
+                          >
+                        </div>
+                      </header>
+                      <div class="tabs" role="group" aria-label="View" inert>
+                        <button type="button" class="tab" data-tab="summary" aria-pressed="true">
+                          Summary
+                        </button>
+                        <button
+                          type="button"
+                          class="tab"
+                          data-tab="transcript"
+                          aria-pressed="false"
+                        >
+                          Transcript
+                        </button>
+                      </div>
+                      <div class="detail-summary">
+                        <p class="generating" role="status"></p>
+                        <section class="your-notes" aria-labelledby="your-notes-rollout">
+                          <h4 class="notes-heading" id="your-notes-rollout">Your notes</h4>
+                          <ul class="note-lines">
+                            <li class="note-line">
+                              <span class="note-line-text">Ship v2 next Tue?</span>
+                              <ul class="note-line-details">
+                                <li>
+                                  Confirmed for Tuesday, behind a feature flag, starting with 10% of
+                                  new sign-ups.
+                                </li>
+                                <li>
+                                  Lena owns the rollback plan and will have it written up by Monday.
+                                </li>
+                              </ul>
+                            </li>
+                            <li class="note-line">
+                              <span class="note-line-text">Pricing copy feels off</span>
+                              <ul class="note-line-details">
+                                <li>The team agreed the annual discount line is confusing.</li>
+                                <li>Omar will rewrite it this week, before launch.</li>
+                              </ul>
+                            </li>
+                            <li class="note-line">
+                              <span class="note-line-text">Ask about analytics events</span>
+                              <ul class="note-line-details">
+                                <li>Not discussed in the meeting</li>
+                              </ul>
+                            </li>
+                          </ul>
+                        </section>
+                        <section class="ai-notes" aria-labelledby="ai-notes-rollout">
+                          <h4 class="notes-heading" id="ai-notes-rollout">AI notes</h4>
+                          <section class="summary-section">
+                            <h5>Summary</h5>
+                            <p>
+                              Onboarding v2 ships on Tuesday behind a feature flag, starting with
+                              10% of new sign-ups. The pricing page needs one more copy pass before
+                              launch.
+                            </p>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Decisions</h5>
+                            <ul>
+                              <li>
+                                Roll out to 10% of new sign-ups first and keep the old flow behind
+                                the same flag.
+                              </li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Action Items</h5>
+                            <ul class="action-items">
+                              <li>Write the rollback plan by Monday (Lena)</li>
+                              <li>Rewrite the annual discount line (Omar)</li>
+                            </ul>
+                          </section>
+                        </section>
+                      </div>
+                      <div class="detail-transcript">
+                        <div class="transcript-list">
+                          <div class="transcript-row">
+                            <span class="transcript-time">00:12</span
+                            ><span class="transcript-speaker">You</span
+                            ><span class="transcript-content"
+                              >Okay, onboarding v2. Are we still on for Tuesday?</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">00:18</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >Yes, Tuesday. Behind the flag, ten percent of new sign-ups
+                              first.</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">00:31</span
+                            ><span class="transcript-speaker">You</span
+                            ><span class="transcript-content">Who has the rollback plan?</span>
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">00:34</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >Lena does. She'll have it written up by Monday.</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">01:02</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >One more thing. The annual discount line on pricing is confusing
+                              people.</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">01:09</span
+                            ><span class="transcript-speaker">You</span
+                            ><span class="transcript-content"
+                              >Agreed. Omar, can you take another pass before launch?</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">01:15</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >Sure, I'll rewrite it this week.</span
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+
+                    <article
+                      class="meeting-detail"
+                      data-meeting="interview"
+                      aria-labelledby="title-interview"
+                      hidden
+                    >
+                      <div class="detail-toolbar" inert>
+                        <button type="button" class="generate-notes-button">
+                          Regenerate Notes
+                        </button>
+                      </div>
+                      <header class="detail-hero">
+                        <h3 class="detail-title" id="title-interview" tabindex="-1">
+                          Interview: backend engineer
+                        </h3>
+                        <div class="detail-tags-row">
+                          <span>11/15/2026, 1:30:02 PM</span>
+                          <span>Completed</span>
+                          <span class="detail-meta-divider" aria-hidden="true"></span>
+                          <span class="tag-label tag-green"
+                            ><span class="tag-dot"></span>Hiring</span
+                          >
+                        </div>
+                      </header>
+                      <div class="tabs" role="group" aria-label="View" inert>
+                        <button type="button" class="tab" data-tab="summary" aria-pressed="true">
+                          Summary
+                        </button>
+                        <button
+                          type="button"
+                          class="tab"
+                          data-tab="transcript"
+                          aria-pressed="false"
+                        >
+                          Transcript
+                        </button>
+                      </div>
+                      <div class="detail-summary">
+                        <p class="generating" role="status"></p>
+                        <section class="your-notes" aria-labelledby="your-notes-interview">
+                          <h4 class="notes-heading" id="your-notes-interview">Your notes</h4>
+                          <ul class="note-lines">
+                            <li class="note-line">
+                              <span class="note-line-text">Strong on Postgres</span>
+                              <ul class="note-line-details">
+                                <li>
+                                  Described moving a 2 TB database to partitioned tables without
+                                  downtime.
+                                </li>
+                                <li>Explained index choices without being asked.</li>
+                              </ul>
+                            </li>
+                            <li class="note-line">
+                              <span class="note-line-text">On-call experience?</span>
+                              <ul class="note-line-details">
+                                <li>Has been on a weekly rotation for two years.</li>
+                                <li>Prefers written runbooks to knowledge held by one person.</li>
+                              </ul>
+                            </li>
+                          </ul>
+                        </section>
+                        <section class="ai-notes" aria-labelledby="ai-notes-interview">
+                          <h4 class="notes-heading" id="ai-notes-interview">AI notes</h4>
+                          <section class="summary-section">
+                            <h5>Candidate Background</h5>
+                            <p>
+                              Five years on backend teams, most recently on payments infrastructure.
+                            </p>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Strengths</h5>
+                            <ul>
+                              <li>Clear about trade-offs in database design</li>
+                              <li>Hands-on experience running production incidents</li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Concerns</h5>
+                            <ul>
+                              <li>Little experience with TypeScript on the server</li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Recommendation</h5>
+                            <p>
+                              The interviewers agreed to move the candidate to the system design
+                              round.
+                            </p>
+                          </section>
+                        </section>
+                      </div>
+                      <div class="detail-transcript">
+                        <div class="transcript-list">
+                          <div class="transcript-row">
+                            <span class="transcript-time">03:40</span
+                            ><span class="transcript-speaker">You</span
+                            ><span class="transcript-content"
+                              >Tell me about the biggest database change you've made.</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">03:46</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >We moved a two terabyte table to partitions, with no downtime.</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">18:02</span
+                            ><span class="transcript-speaker">You</span
+                            ><span class="transcript-content">Have you been on call?</span>
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">18:05</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >For two years, weekly rotation. I push hard for written
+                              runbooks.</span
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+
+                    <article
+                      class="meeting-detail"
+                      data-meeting="theo"
+                      aria-labelledby="title-theo"
+                      hidden
+                    >
+                      <div class="detail-toolbar" inert>
+                        <button type="button" class="generate-notes-button">
+                          Regenerate Notes
+                        </button>
+                      </div>
+                      <header class="detail-hero">
+                        <h3 class="detail-title" id="title-theo" tabindex="-1">1:1 with Theo</h3>
+                        <div class="detail-tags-row">
+                          <span>11/14/2026, 4:00:11 PM</span>
+                          <span>Completed</span>
+                        </div>
+                      </header>
+                      <div class="tabs" role="group" aria-label="View" inert>
+                        <button type="button" class="tab" data-tab="summary" aria-pressed="true">
+                          Summary
+                        </button>
+                        <button
+                          type="button"
+                          class="tab"
+                          data-tab="transcript"
+                          aria-pressed="false"
+                        >
+                          Transcript
+                        </button>
+                      </div>
+                      <div class="detail-summary">
+                        <p class="generating" role="status"></p>
+                        <section class="your-notes" aria-labelledby="your-notes-theo">
+                          <h4 class="notes-heading" id="your-notes-theo">Your notes</h4>
+                          <ul class="note-lines">
+                            <li class="note-line">
+                              <span class="note-line-text">Billing work?</span>
+                              <ul class="note-line-details">
+                                <li>Theo wants to own the billing migration next quarter.</li>
+                                <li>He needs API access from the payments vendor first.</li>
+                              </ul>
+                            </li>
+                            <li class="note-line">
+                              <span class="note-line-text">Time off in December</span>
+                              <ul class="note-line-details">
+                                <li>Out from December 15 to January 2.</li>
+                              </ul>
+                            </li>
+                          </ul>
+                        </section>
+                        <section class="ai-notes" aria-labelledby="ai-notes-theo">
+                          <h4 class="notes-heading" id="ai-notes-theo">AI notes</h4>
+                          <section class="summary-section">
+                            <h5>Wins</h5>
+                            <ul>
+                              <li>Shipped the export fix a week early</li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Blockers</h5>
+                            <ul>
+                              <li>Waiting on API access from the payments vendor</li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Feedback</h5>
+                            <ul>
+                              <li>Asked for earlier reviews on large pull requests</li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Action Items</h5>
+                            <ul class="action-items">
+                              <li>Request API access from the payments vendor</li>
+                            </ul>
+                          </section>
+                        </section>
+                      </div>
+                      <div class="detail-transcript">
+                        <div class="transcript-list">
+                          <div class="transcript-row">
+                            <span class="transcript-time">02:15</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >I'd like to take the billing migration next quarter.</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">02:21</span
+                            ><span class="transcript-speaker">You</span
+                            ><span class="transcript-content">Makes sense. What's in the way?</span>
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">02:24</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >We still don't have API access from the payments vendor.</span
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+
+                    <article
+                      class="meeting-detail"
+                      data-meeting="acme"
+                      aria-labelledby="title-acme"
+                      hidden
+                    >
+                      <div class="detail-toolbar" inert>
+                        <button type="button" class="generate-notes-button">
+                          Regenerate Notes
+                        </button>
+                      </div>
+                      <header class="detail-hero">
+                        <h3 class="detail-title" id="title-acme" tabindex="-1">
+                          Acme renewal call
+                        </h3>
+                        <div class="detail-tags-row">
+                          <span>11/14/2026, 11:00:07 AM</span>
+                          <span>Completed</span>
+                          <span class="detail-meta-divider" aria-hidden="true"></span>
+                          <span class="tag-label tag-red"
+                            ><span class="tag-dot"></span>Follow up</span
+                          >
+                          <span class="tag-label tag-yellow"
+                            ><span class="tag-dot"></span>Customers</span
+                          >
+                        </div>
+                      </header>
+                      <div class="tabs" role="group" aria-label="View" inert>
+                        <button type="button" class="tab" data-tab="summary" aria-pressed="true">
+                          Summary
+                        </button>
+                        <button
+                          type="button"
+                          class="tab"
+                          data-tab="transcript"
+                          aria-pressed="false"
+                        >
+                          Transcript
+                        </button>
+                      </div>
+                      <div class="detail-summary">
+                        <p class="generating" role="status"></p>
+                        <section class="your-notes" aria-labelledby="your-notes-acme">
+                          <h4 class="notes-heading" id="your-notes-acme">Your notes</h4>
+                          <ul class="note-lines">
+                            <li class="note-line">
+                              <span class="note-line-text">SSO a blocker?</span>
+                              <ul class="note-line-details">
+                                <li>Acme needs SAML single sign-on before they renew.</li>
+                                <li>Their security review closes at the end of the month.</li>
+                              </ul>
+                            </li>
+                            <li class="note-line">
+                              <span class="note-line-text">Seats</span>
+                              <ul class="note-line-details">
+                                <li>They plan to grow from 40 to 65 seats.</li>
+                              </ul>
+                            </li>
+                            <li class="note-line">
+                              <span class="note-line-text">Discount?</span>
+                              <ul class="note-line-details">
+                                <li>Not discussed in the meeting</li>
+                              </ul>
+                            </li>
+                          </ul>
+                        </section>
+                        <section class="ai-notes" aria-labelledby="ai-notes-acme">
+                          <h4 class="notes-heading" id="ai-notes-acme">AI notes</h4>
+                          <section class="summary-section">
+                            <h5>Customer Needs</h5>
+                            <ul>
+                              <li>SAML single sign-on for all 65 seats</li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Objections</h5>
+                            <ul>
+                              <li>The price per seat is higher than their current tool</li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Pricing Discussed</h5>
+                            <p>An annual plan at the current per-seat rate.</p>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Next Steps</h5>
+                            <ul class="action-items">
+                              <li>Send Acme a timeline for SSO</li>
+                              <li>Return their security questionnaire</li>
+                            </ul>
+                          </section>
+                        </section>
+                      </div>
+                      <div class="detail-transcript">
+                        <div class="transcript-list">
+                          <div class="transcript-row">
+                            <span class="transcript-time">05:10</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >Honestly, SSO is the thing. Security won't sign off without
+                              SAML.</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">05:18</span
+                            ><span class="transcript-speaker">You</span
+                            ><span class="transcript-content"
+                              >Understood. When does your review close?</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">05:21</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >End of the month. And we're going from forty seats to
+                              sixty-five.</span
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+
+                    <article
+                      class="meeting-detail"
+                      data-meeting="design"
+                      aria-labelledby="title-design"
+                      hidden
+                    >
+                      <div class="detail-toolbar" inert>
+                        <button type="button" class="generate-notes-button">
+                          Regenerate Notes
+                        </button>
+                      </div>
+                      <header class="detail-hero">
+                        <h3 class="detail-title" id="title-design" tabindex="-1">
+                          Design review: settings
+                        </h3>
+                        <div class="detail-tags-row">
+                          <span>11/9/2026, 2:00:15 PM</span>
+                          <span>Completed</span>
+                          <span class="detail-meta-divider" aria-hidden="true"></span>
+                          <span class="tag-label tag-blue"
+                            ><span class="tag-dot"></span>Product</span
+                          >
+                        </div>
+                      </header>
+                      <div class="tabs" role="group" aria-label="View" inert>
+                        <button type="button" class="tab" data-tab="summary" aria-pressed="true">
+                          Summary
+                        </button>
+                        <button
+                          type="button"
+                          class="tab"
+                          data-tab="transcript"
+                          aria-pressed="false"
+                        >
+                          Transcript
+                        </button>
+                      </div>
+                      <div class="detail-summary">
+                        <p class="generating" role="status"></p>
+                        <section class="your-notes" aria-labelledby="your-notes-design">
+                          <h4 class="notes-heading" id="your-notes-design">Your notes</h4>
+                          <ul class="note-lines">
+                            <li class="note-line">
+                              <span class="note-line-text">Too many sections?</span>
+                              <ul class="note-line-details">
+                                <li>
+                                  The group kept all ten sections but will rename three of them.
+                                </li>
+                              </ul>
+                            </li>
+                            <li class="note-line">
+                              <span class="note-line-text">Dark mode contrast</span>
+                              <ul class="note-line-details">
+                                <li>Secondary text needs a lighter gray in dark mode.</li>
+                                <li>Kai will check every label against the contrast minimum.</li>
+                              </ul>
+                            </li>
+                          </ul>
+                        </section>
+                        <section class="ai-notes" aria-labelledby="ai-notes-design">
+                          <h4 class="notes-heading" id="ai-notes-design">AI notes</h4>
+                          <section class="summary-section">
+                            <h5>Summary</h5>
+                            <p>
+                              A review of the settings window. The section list stays as it is with
+                              clearer names, and dark mode needs a contrast pass.
+                            </p>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Decisions</h5>
+                            <ul>
+                              <li>Keep ten sections and rename three</li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Action Items</h5>
+                            <ul class="action-items">
+                              <li>Check dark mode labels for contrast (Kai)</li>
+                            </ul>
+                          </section>
+                        </section>
+                      </div>
+                      <div class="detail-transcript">
+                        <div class="transcript-list">
+                          <div class="transcript-row">
+                            <span class="transcript-time">07:30</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >Ten sections is fine if the names say what's inside.</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">12:44</span
+                            ><span class="transcript-speaker">You</span
+                            ><span class="transcript-content"
+                              >The gray text is hard to read in dark mode.</span
+                            >
+                          </div>
+                          <div class="transcript-row">
+                            <span class="transcript-time">12:50</span
+                            ><span class="transcript-speaker">Meeting Users</span
+                            ><span class="transcript-content"
+                              >I'll check every label against the contrast minimum.</span
+                            >
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+
+                    <!-- Filled in by demo.js when you record -->
+                    <article
+                      class="meeting-detail"
+                      data-meeting="recorded"
+                      aria-labelledby="title-recorded"
+                      hidden
+                    >
+                      <div class="detail-toolbar">
+                        <button type="button" class="generate-notes-button" data-generate-recorded>
+                          Generate Notes
+                        </button>
+                      </div>
+                      <header class="detail-hero">
+                        <h3
+                          class="detail-title"
+                          id="title-recorded"
+                          tabindex="-1"
+                          data-recorded-title
+                        >
+                          Meeting
+                        </h3>
+                        <div class="detail-tags-row">
+                          <span data-recorded-date></span>
+                          <span>Completed</span>
+                        </div>
+                      </header>
+                      <div class="tabs" role="group" aria-label="View">
+                        <button type="button" class="tab" data-tab="summary" aria-pressed="true">
+                          Summary
+                        </button>
+                        <button
+                          type="button"
+                          class="tab"
+                          data-tab="transcript"
+                          aria-pressed="false"
+                        >
+                          Transcript
+                        </button>
+                      </div>
+                      <div class="detail-summary">
+                        <p class="generating" role="status"></p>
+                        <section class="your-notes" aria-labelledby="your-notes-recorded">
+                          <h4 class="notes-heading" id="your-notes-recorded">Your notes</h4>
+                          <ul class="note-lines" data-recorded-notes></ul>
+                        </section>
+                        <section class="ai-notes" aria-labelledby="ai-notes-recorded" hidden>
+                          <h4 class="notes-heading" id="ai-notes-recorded">AI notes</h4>
+                          <section class="summary-section">
+                            <h5>Summary</h5>
+                            <p>
+                              A short check on the launch checklist. The help center articles are
+                              partly done, and the in-app announcement is waiting on a final design
+                              review.
+                            </p>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Decisions</h5>
+                            <ul>
+                              <li>The announcement copy is approved as written.</li>
+                            </ul>
+                          </section>
+                          <section class="summary-section">
+                            <h5>Action Items</h5>
+                            <ul class="action-items">
+                              <li>Finish the remaining help center articles by Thursday</li>
+                              <li>Review the announcement banner design</li>
+                            </ul>
+                          </section>
+                        </section>
+                      </div>
+                      <div class="detail-transcript">
+                        <div class="transcript-list" data-recorded-transcript></div>
+                      </div>
+                    </article>
+
+                    <section class="live-recording" aria-labelledby="live-title" hidden>
+                      <div class="live-toolbar">
+                        <div class="recording-status">
+                          <span class="live-dot" aria-hidden="true"></span>
+                          <span class="recording-label">Recording</span>
+                          <span class="recording-timer" data-clock>00:00</span>
+                        </div>
+                        <button type="button" class="stop-button" data-stop>Stop</button>
+                      </div>
+                      <h3 class="live-title" id="live-title" data-recorded-title>Meeting</h3>
+                      <div class="audio-meters">
+                        <div
+                          class="audio-meter"
+                          role="meter"
+                          aria-label="Microphone level"
+                          aria-valuemin="0"
+                          aria-valuemax="1"
+                          aria-valuenow="0.4"
+                        >
+                          <span class="audio-meter-label">You</span>
+                          <span class="audio-meter-track" aria-hidden="true"
+                            ><span class="audio-meter-fill" data-meter="mic"></span
+                          ></span>
+                        </div>
+                        <div
+                          class="audio-meter"
+                          role="meter"
+                          aria-label="Meeting audio level"
+                          aria-valuemin="0"
+                          aria-valuemax="1"
+                          aria-valuenow="0.3"
+                        >
+                          <span class="audio-meter-label">Meeting</span>
+                          <span class="audio-meter-track" aria-hidden="true"
+                            ><span class="audio-meter-fill" data-meter="system"></span
+                          ></span>
+                        </div>
+                      </div>
+                      <div class="live-columns">
+                        <section aria-labelledby="live-transcript-title">
+                          <h4 class="panel-title" id="live-transcript-title">Live transcript</h4>
+                          <div
+                            class="transcript-feed"
+                            aria-live="polite"
+                            aria-relevant="additions"
+                            data-live-feed
+                          >
+                            <p class="listening" data-listening>
+                              Listening — speech will appear here as it’s transcribed.
+                            </p>
+                          </div>
+                        </section>
+                        <section aria-labelledby="live-notes-title">
+                          <h4 class="panel-title" id="live-notes-title">Your notes</h4>
+                          <ul class="note-lines" data-live-notes></ul>
+                        </section>
+                      </div>
+                    </section>
+                  </div>
+
+                  <div class="record-pill-dock" inert>
+                    <button
+                      type="button"
+                      class="record-pill record-pill-start"
+                      title="Record (⌘R)"
+                      data-start
+                    >
+                      Start recording <kbd aria-hidden="true">⌘R</kbd>
+                    </button>
+                    <div class="record-pill record-pill-recording" hidden>
+                      <button
+                        type="button"
+                        class="record-pill-live"
+                        aria-label="Recording 00:00, return to live view"
+                        data-show-live
+                      >
+                        <span class="live-dot" aria-hidden="true"></span>
+                        Recording
+                        <span class="record-pill-time" data-clock>00:00</span>
+                      </button>
+                      <button type="button" class="record-pill-stop" data-stop>Stop</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ask-page" hidden>
+                <aside class="ask-chat-list" aria-label="Chats">
+                  <h4 class="ask-chat-list-heading">Chats</h4>
+                  <h5 class="ask-chat-group-heading">Today</h5>
+                  <ul>
+                    <li>
+                      <button
+                        type="button"
+                        class="ask-chat-title"
+                        data-chat="actions"
+                        aria-current="true"
+                      >
+                        <span class="ask-chat-title-text">List my open action items</span>
+                        <span class="ask-chat-when">9:12 AM</span>
+                      </button>
+                    </li>
+                  </ul>
+                  <h5 class="ask-chat-group-heading">Yesterday</h5>
+                  <ul>
+                    <li>
+                      <button type="button" class="ask-chat-title" data-chat="billing">
+                        <span class="ask-chat-title-text">What did Theo say about billing?</span>
+                        <span class="ask-chat-when">5:40 PM</span>
+                      </button>
+                    </li>
+                  </ul>
+                </aside>
+                <section class="ask-conversation" aria-label="Conversation">
+                  <div class="ask-messages" data-conversation="actions">
+                    <div class="ask-message-user"><p>List my open action items</p></div>
+                    <div class="ask-answer">
+                      <p>You have four open action items from your recent meetings:</p>
+                      <ul class="ask-answer-list">
+                        <li>
+                          Write the onboarding v2 rollback plan by Monday<button
+                            type="button"
+                            class="ask-cite"
+                            data-open-meeting="rollout"
+                            aria-label="Source 1: Onboarding v2 rollout"
+                          >
+                            1
+                          </button>
+                        </li>
+                        <li>
+                          Rewrite the annual discount line on the pricing page<button
+                            type="button"
+                            class="ask-cite"
+                            data-open-meeting="rollout"
+                            aria-label="Source 1: Onboarding v2 rollout"
+                          >
+                            1
+                          </button>
+                        </li>
+                        <li>
+                          Send Acme a timeline for SSO<button
+                            type="button"
+                            class="ask-cite"
+                            data-open-meeting="acme"
+                            aria-label="Source 2: Acme renewal call"
+                          >
+                            2
+                          </button>
+                        </li>
+                        <li>
+                          Request API access from the payments vendor<button
+                            type="button"
+                            class="ask-cite"
+                            data-open-meeting="theo"
+                            aria-label="Source 3: 1:1 with Theo"
+                          >
+                            3
+                          </button>
+                        </li>
+                      </ul>
+                      <div class="ask-sources">
+                        <h5 class="ask-sources-label">Sources</h5>
+                        <ul>
+                          <li>
+                            <button type="button" class="ask-source" data-open-meeting="rollout">
+                              <span class="ask-cite" aria-hidden="true">1</span
+                              ><span class="ask-source-title">Onboarding v2 rollout</span
+                              ><span class="ask-source-date">Nov 15</span>
+                            </button>
+                          </li>
+                          <li>
+                            <button type="button" class="ask-source" data-open-meeting="acme">
+                              <span class="ask-cite" aria-hidden="true">2</span
+                              ><span class="ask-source-title">Acme renewal call</span
+                              ><span class="ask-source-date">Nov 14</span>
+                            </button>
+                          </li>
+                          <li>
+                            <button type="button" class="ask-source" data-open-meeting="theo">
+                              <span class="ask-cite" aria-hidden="true">3</span
+                              ><span class="ask-source-title">1:1 with Theo</span
+                              ><span class="ask-source-date">Nov 14</span>
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ask-messages" data-conversation="billing" hidden>
+                    <div class="ask-message-user"><p>What did Theo say about billing?</p></div>
+                    <div class="ask-answer">
+                      <h5 class="ask-answer-heading">Billing migration</h5>
+                      <p>
+                        Theo wants to own the billing migration next quarter<button
+                          type="button"
+                          class="ask-cite"
+                          data-open-meeting="theo"
+                          aria-label="Source 1: 1:1 with Theo"
+                        >
+                          1</button
+                        >. Before he can start, he needs API access from the payments vendor<button
+                          type="button"
+                          class="ask-cite"
+                          data-open-meeting="theo"
+                          aria-label="Source 1: 1:1 with Theo"
+                        >
+                          1</button
+                        >.
+                      </p>
+                      <div class="ask-sources">
+                        <h5 class="ask-sources-label">Sources</h5>
+                        <ul>
+                          <li>
+                            <button type="button" class="ask-source" data-open-meeting="theo">
+                              <span class="ask-cite" aria-hidden="true">1</span
+                              ><span class="ask-source-title">1:1 with Theo</span
+                              ><span class="ask-source-date">Nov 14</span>
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ask-composer-dock" aria-hidden="true">
+                    <div class="ask-composer">
+                      <span class="ask-composer-placeholder">Ask a follow-up…</span>
+                      <span class="ask-send"></span>
+                    </div>
+                    <p class="ask-composer-meta">llama3.2:latest</p>
+                  </div>
+                </section>
               </div>
             </div>
-            <figcaption class="specimen-caption">
-              One meeting on disk. Choose a file to see what’s in it.
-            </figcaption>
-          </figure>
-        </section>
+          </div>
+        </div>
+      </section>
 
-        <section class="note-section is-wide" id="privacy" aria-labelledby="privacy-title">
-          <div class="section-body">
-            <h2 class="page-line" id="privacy-title">What leaves your Mac.</h2>
-            <ul class="page-details">
+      <div class="page-wrap">
+        <section class="privacy" id="privacy" aria-labelledby="privacy-title">
+          <div class="section-head">
+            <h2 class="section-heading" id="privacy-title">What leaves your Mac.</h2>
+            <ul class="details">
               <li>There’s no telemetry, no analytics, no account and no MINT server.</li>
               <li>
                 With local Whisper and Ollama, once the model is downloaded, the only request left
@@ -1493,68 +1709,95 @@ Ask about analytics events</code></pre>
               </li>
             </ul>
           </div>
-          <div class="section-body">
-            <div class="table-scroll" role="region" aria-labelledby="privacy-title" tabindex="0">
-              <table class="privacy-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Destination</th>
-                    <th scope="col">When</th>
-                    <th scope="col">What is sent</th>
-                    <th scope="col">How to avoid it</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">Deepgram</th>
-                    <td>Only with the Deepgram provider, while recording</td>
-                    <td>Your microphone and the call’s audio</td>
-                    <td>Use Local transcription, the default</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Hugging Face</th>
-                    <td>When you press Download for a Whisper model</td>
-                    <td>A request for the model file</td>
-                    <td>It happens once and sends nothing about your meetings</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">OpenAI, Anthropic or Google Gemini</th>
-                    <td>Only if selected: generating notes, Ask, listing models</td>
-                    <td>The transcript, your notes, the AI notes and your question</td>
-                    <td>Use Ollama or a local custom endpoint</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Ollama</th>
-                    <td>If selected</td>
-                    <td>The same, but it stays on your Mac</td>
-                    <td>—</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Your custom endpoint</th>
-                    <td>If selected</td>
-                    <td>The same</td>
-                    <td>Point it at localhost</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">GitHub<br /><code>api.github.com</code></th>
-                    <td>10 seconds after launch, then every 6 hours</td>
-                    <td>A request for the repository’s tags, with the app version in the header</td>
-                    <td>Turn off “Automatically check for updates”</td>
-                  </tr>
-                </tbody>
-              </table>
+
+          <div class="ledger">
+            <div class="ledger-group">
+              <div>
+                <h3>Only if you choose a cloud provider</h3>
+                <p>Your meeting leaves your Mac here, and only here.</p>
+              </div>
+              <dl class="ledger-rows">
+                <div class="ledger-row">
+                  <dt>Deepgram</dt>
+                  <dd>
+                    Your microphone and the call’s audio, while recording, and only with the
+                    Deepgram provider.
+                    <span class="ledger-avoid"
+                      >To avoid it, use Local transcription, the default.</span
+                    >
+                  </dd>
+                </div>
+                <div class="ledger-row">
+                  <dt>OpenAI, Anthropic or Google Gemini</dt>
+                  <dd>
+                    The transcript, your notes, the AI notes and your question, only if selected:
+                    generating notes, Ask, listing models.
+                    <span class="ledger-avoid"
+                      >To avoid it, use Ollama or a local custom endpoint.</span
+                    >
+                  </dd>
+                </div>
+                <div class="ledger-row">
+                  <dt>Your custom endpoint</dt>
+                  <dd>
+                    The same, if selected.
+                    <span class="ledger-avoid">To avoid it, point it at localhost.</span>
+                  </dd>
+                </div>
+              </dl>
             </div>
-            <p>
-              API keys are kept in plain text in the app’s settings, and each one is sent only to
-              the provider it belongs to. This website loads nothing from other sites either.
-            </p>
+
+            <div class="ledger-group">
+              <div>
+                <h3>Stays on your Mac</h3>
+              </div>
+              <dl class="ledger-rows">
+                <div class="ledger-row">
+                  <dt>Ollama</dt>
+                  <dd>The same, if selected, but it stays on your Mac.</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="ledger-group">
+              <div>
+                <h3>Two requests about the app itself</h3>
+                <p>Neither carries anything about your meetings.</p>
+              </div>
+              <dl class="ledger-rows">
+                <div class="ledger-row">
+                  <dt>Hugging Face</dt>
+                  <dd>
+                    A request for the model file, when you press Download for a Whisper model.
+                    <span class="ledger-avoid"
+                      >It happens once and sends nothing about your meetings.</span
+                    >
+                  </dd>
+                </div>
+                <div class="ledger-row">
+                  <dt>GitHub <code>api.github.com</code></dt>
+                  <dd>
+                    A request for the repository’s tags, with the app version in the header, 10
+                    seconds after launch and then every 6 hours.
+                    <span class="ledger-avoid"
+                      >To avoid it, turn off “Automatically check for updates.”</span
+                    >
+                  </dd>
+                </div>
+              </dl>
+            </div>
           </div>
+
+          <p class="after-ledger">
+            API keys are kept in plain text in the app’s settings, and each one is sent only to the
+            provider it belongs to. This website loads nothing from other sites either.
+          </p>
         </section>
 
-        <section class="note-section is-wide" id="install" aria-labelledby="install-title">
-          <div class="section-body">
-            <h2 class="page-line" id="install-title">Install it from source.</h2>
-            <ul class="page-details">
+        <section class="install" id="install" aria-labelledby="install-title">
+          <div>
+            <h2 class="section-heading" id="install-title">Install it from source.</h2>
+            <ul class="details">
               <li>
                 There’s no prebuilt download. You build MINT on your Mac, and it needs no API key.
               </li>
@@ -1564,42 +1807,40 @@ Ask about analytics events</code></pre>
               </li>
             </ul>
           </div>
-          <div class="section-body">
-            <ol class="install-steps">
-              <li>
-                You need macOS 14.2 or later on Apple Silicon, Git, and Node.js 20.19+ or 22.12+.
-              </li>
-              <li>
-                Clone the repository and build the app:
-                <div class="code-block">
-                  <pre><code>git clone https://github.com/ChrisWoo0443/MINT.git
+          <ol class="install-steps">
+            <li>
+              You need macOS 14.2 or later on Apple Silicon, Git, and Node.js 20.19+ or 22.12+.
+            </li>
+            <li>
+              Clone the repository and build the app:
+              <div class="code-block">
+                <pre><code>git clone https://github.com/ChrisWoo0443/MINT.git
 cd MINT
 npm install
 npm run build:mac</code></pre>
-                  <button
-                    type="button"
-                    class="copy"
-                    data-copy="git clone https://github.com/ChrisWoo0443/MINT.git&#10;cd MINT&#10;npm install&#10;npm run build:mac"
-                  >
-                    Copy
-                  </button>
-                </div>
-              </li>
-              <li>
-                Open the <code>.dmg</code> in <code>dist/</code> and drag MINT to Applications.
-                macOS will ask for microphone access the first time you record.
-              </li>
-              <li>
-                On first launch, enter your name and choose a storage folder. Before your first
-                local recording, open Settings → Transcription and download a Whisper model;
-                <code>small.en</code> (466 MB) is the recommended one.
-              </li>
-              <li>
-                To update later, run <code>git pull &amp;&amp; npm run build:mac</code> in the same
-                folder.
-              </li>
-            </ol>
-          </div>
+                <button
+                  type="button"
+                  class="copy"
+                  data-copy="git clone https://github.com/ChrisWoo0443/MINT.git&#10;cd MINT&#10;npm install&#10;npm run build:mac"
+                >
+                  Copy
+                </button>
+              </div>
+            </li>
+            <li>
+              Open the <code>.dmg</code> in <code>dist/</code> and drag MINT to Applications. macOS
+              will ask for microphone access the first time you record.
+            </li>
+            <li>
+              On first launch, enter your name and choose a storage folder. Before your first local
+              recording, open Settings → Transcription and download a Whisper model;
+              <code>small.en</code> (466 MB) is the recommended one.
+            </li>
+            <li>
+              To update later, run <code>git pull &amp;&amp; npm run build:mac</code> in the same
+              folder.
+            </li>
+          </ol>
         </section>
       </div>
     </main>

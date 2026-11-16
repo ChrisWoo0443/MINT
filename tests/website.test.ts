@@ -134,6 +134,60 @@ describe('website landing page', () => {
   it('shows woven notes without JavaScript', () => {
     expect(pages['index.html']).toMatch(/class="[^"]*\bnote-line-details\b/)
   })
+
+  const landingHtml = pages['index.html']
+
+  it('tells one meeting as six chapters, in order', () => {
+    const chapterHeadings = [
+      ...landingHtml.matchAll(
+        /<h2[^>]*class="[^"]*\bchapter-heading\b[^"]*"[^>]*>([\s\S]*?)<\/h2>/g
+      )
+    ].map((headingMatch) => visibleText(headingMatch[1]).replace(/\s+/g, ' ').trim())
+    expect(chapterHeadings).toEqual([
+      'It offers to record.',
+      'It hears both sides.',
+      'You write the lines.',
+      'It fills in the rest.',
+      'Ask it afterwards.',
+      'It’s just a folder.'
+    ])
+  })
+
+  it('quotes the Zoom notification exactly as the app sends it', () => {
+    const handlerSource = readFileSync(join(__dirname, '../src/main/ipc-handlers.ts'), 'utf8')
+    const notificationSource = handlerSource.match(/new Notification\(\{([\s\S]*?)\}\)/)?.[1] ?? ''
+    const notificationTitle = notificationSource.match(/title: '([^']+)'/)?.[1]
+    const notificationBody = notificationSource.match(/body: '([^']+)'/)?.[1]
+    expect(notificationTitle).toBeTruthy()
+    expect(notificationBody).toBeTruthy()
+    expect(visibleText(landingHtml)).toContain(notificationTitle)
+    expect(visibleText(landingHtml)).toContain(notificationBody)
+  })
+
+  it('puts the working app window after the last chapter', () => {
+    expect(landingHtml.lastIndexOf('chapter-heading')).toBeGreaterThan(-1)
+    expect(landingHtml.indexOf('id="app-window"')).toBeGreaterThan(
+      landingHtml.lastIndexOf('chapter-heading')
+    )
+  })
+
+  it('lists every destination in the privacy section without a table', () => {
+    const privacySection =
+      landingHtml.match(/<section[^>]*id="privacy"[\s\S]*?<\/section>/)?.[0] ?? ''
+    const privacyText = visibleText(privacySection)
+    const missingDestinations = [
+      'Deepgram',
+      'Hugging Face',
+      'OpenAI',
+      'Anthropic',
+      'Google Gemini',
+      'Ollama',
+      'custom endpoint',
+      'GitHub'
+    ].filter((destination) => !privacyText.includes(destination))
+    expect(missingDestinations).toEqual([])
+    expect(landingHtml).not.toMatch(/<table\b/)
+  })
 })
 
 describe('website docs', () => {

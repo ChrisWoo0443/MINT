@@ -32,9 +32,16 @@
                                      only shows when JavaScript runs
 
    Landing page only
-     .page-line, ul.page-details     a heading written as a note line, with details
-     .note-section, .specimen        a section and its true-to-app example
-     .app-window                     the working replica (all app classes are scoped to it)
+     .hero, .live-card               the opening and a still drawing of the app's live view
+     .timeline > article.chapter     one moment of a meeting: p.chapter-time, h2.chapter-heading,
+                                     ul.details and a figure holding a .specimen
+       .is-live .starts-live .ends-live
+                                     colour the rail red between the first and last recording dot
+     .section-heading, ul.details    a heading and the app's detail bullets under it
+     .specimen                       a true-to-app example at the app's own 13px
+     .replica-band > .app-window     the working replica (all app classes are scoped to it)
+     .ledger > .ledger-group         what leaves your Mac: dl.ledger-rows of .ledger-row
+     .install                        two columns: why, and ol.install-steps
    ============================================================ */
 
 /* ----- Tokens (light) ----- */
@@ -353,6 +360,14 @@ html:not(.js) .copy {
   background: var(--color-bg-selected);
 }
 
+.site-nav a.nav-install {
+  margin-inline-start: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--color-border-strong);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
 .site-footer {
   margin-top: 96px;
   border-top: 1px solid var(--color-border);
@@ -406,55 +421,35 @@ html:not(.js) .copy {
   color: var(--color-text-tertiary);
 }
 
-/* ----- Landing: headings written as note lines ----- */
-.page-line {
-  position: relative;
-  padding-inline-start: var(--indent);
-  font-size: clamp(1.75rem, 3.2vw, 2rem);
+/* ----- Landing: headings and detail lists ----- */
+.chapter-heading,
+.section-heading {
+  font-size: clamp(1.75rem, 2.9vw, 2.375rem);
   font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-  --bullet: 8px;
+  letter-spacing: -0.022em;
+  line-height: 1.12;
 }
 
-.page-line::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 2px;
-  top: calc(0.5lh - var(--bullet) / 2 + 0.04em);
-  width: var(--bullet);
-  height: var(--bullet);
-  border-radius: 50%;
-  background: currentColor;
-}
-
-h1.page-line {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  letter-spacing: -0.025em;
-  line-height: 1.05;
-  --bullet: 10px;
-}
-
-.page-details {
-  max-width: var(--measure);
-  margin-top: 16px;
-  padding-inline-start: calc(var(--indent) * 2);
+/* The app's detail bullet: what sits under a line you wrote. */
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 56ch;
+  margin-top: 20px;
   list-style: none;
   color: var(--color-text-secondary);
 }
 
-.page-details > li {
+.details > li {
   position: relative;
+  padding-inline-start: var(--indent);
 }
 
-.page-details > li + li {
-  margin-top: 10px;
-}
-
-.page-details > li::before {
+.details > li::before {
   content: '';
   position: absolute;
-  inset-inline-start: calc(var(--indent) * -1 + 2px);
+  inset-inline-start: 2px;
   top: calc(0.5lh - 3.5px);
   width: 7px;
   height: 7px;
@@ -462,30 +457,38 @@ h1.page-line {
   border-radius: 50%;
 }
 
-.page-details a {
-  color: var(--color-link);
+/* ----- Landing: hero ----- */
+.hero {
+  padding-block: 56px 64px;
 }
 
-.page-details code {
-  font-size: 0.88em;
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
 }
 
-/* ----- Landing: opening ----- */
-.opening {
-  padding-block: 72px 40px;
+.hero h1 {
+  font-size: clamp(2.5rem, 4.7vw, 4.125rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.03;
 }
 
-.opening .page-details {
-  font-size: 1.1875rem;
+.hero-lede {
+  max-width: 46ch;
+  margin-top: 24px;
+  font-size: 1.125rem;
+  color: var(--color-text-secondary);
 }
 
-.opening-actions {
+.hero-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
-  margin-top: 32px;
-  padding-inline-start: var(--indent);
+  gap: 12px 22px;
+  margin-top: 28px;
 }
 
 .button-primary {
@@ -500,27 +503,342 @@ h1.page-line {
   text-decoration: none;
 }
 
-.opening-meta {
-  margin-top: 20px;
-  padding-inline-start: var(--indent);
+.hero-meta {
+  margin-top: 18px;
   font-size: 0.8125rem;
   color: var(--color-text-tertiary);
 }
 
-/* ----- Landing: replica frame ----- */
-.replica {
-  padding-block: 24px 24px;
+/* The app's live view, drawn still. The working copy is further down the page. */
+.live-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-window);
+  font-size: 13px;
+  line-height: 1.5;
+  background: var(--color-bg-primary);
+  box-shadow: var(--shadow-pop);
 }
 
-.replica-caption {
+.live-card-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 12px 20px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+}
+
+.live-card-stop {
+  padding: 5px 14px;
+  border-radius: var(--radius-control);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #ffffff;
+  background: var(--color-danger-fill);
+}
+
+.live-card-body {
+  padding: 20px 20px 24px;
+}
+
+.live-card-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.live-card-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 28px;
+}
+
+.live-card .note-lines {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 560px) {
+  .live-card-columns {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .hero {
+    padding-block: 80px 96px;
+  }
+
+  .hero-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 72px;
+  }
+}
+
+/* ----- Landing: one meeting as a timeline -----
+   Narrow: each chapter is a dot and a time above its heading.
+   Wide: the times sit on a rail down the left, red while the meeting records. */
+.timeline {
+  padding-bottom: 40px;
+}
+
+.timeline-intro {
+  margin-bottom: 40px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.chapter {
+  position: relative;
+}
+
+.chapter-time {
+  position: relative;
+  margin-bottom: 10px;
+  padding-inline-start: 22px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--color-text-tertiary);
+}
+
+.chapter-time strong {
+  margin-inline-end: 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+
+.chapter-time::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-text-primary);
+}
+
+.chapter.is-live .chapter-time::before {
+  background: var(--color-record-dot);
+}
+
+.chapter.is-live .chapter-time span {
+  color: var(--color-status-recording);
+}
+
+.chapter-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  padding-bottom: 64px;
+}
+
+.chapter-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .timeline-intro {
+    margin-bottom: 56px;
+    padding-inline-start: 176px;
+  }
+
+  .chapter {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+  }
+
+  .chapter-time {
+    margin-bottom: 0;
+    padding: 9px 30px 0 0;
+    text-align: end;
+  }
+
+  .chapter-time strong {
+    display: block;
+    margin-inline-end: 0;
+  }
+
+  .chapter-time::before {
+    inset-inline: auto -6px;
+    top: 13px;
+    z-index: 1;
+    box-shadow: 0 0 0 5px var(--color-bg-primary);
+  }
+
+  .chapter-time::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: -1px;
+    width: 2px;
+    background: var(--color-border);
+  }
+
+  /* The rail starts at the first dot and stops at the last. */
+  .chapter:first-of-type .chapter-time::after {
+    top: 18px;
+  }
+
+  .chapter:last-of-type .chapter-time::after {
+    bottom: auto;
+    height: 18px;
+  }
+
+  .chapter.is-live .chapter-time::after {
+    background: var(--color-record-dot);
+  }
+
+  /* The few pixels above a dot belong to the stretch before it. */
+  .chapter.starts-live::before,
+  .chapter.ends-live::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 127px;
+    top: 0;
+    width: 2px;
+    height: 19px;
+    background: var(--color-border);
+  }
+
+  .chapter.ends-live::before {
+    background: var(--color-record-dot);
+  }
+
+  .chapter.starts-live .chapter-time::after,
+  .chapter.ends-live .chapter-time::after {
+    top: 18px;
+  }
+
+  .chapter-body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 64px;
+    align-items: start;
+    padding: 0 0 104px 48px;
+  }
+
+  .chapter-body.is-stacked {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding-bottom: 72px;
+  }
+
+  .chapter-head {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 64px;
+    align-items: start;
+  }
+
+  .chapter-head .details {
+    margin-top: 8px;
+  }
+}
+
+/* The macOS notification MINT sends when it spots a Zoom call. */
+.notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: var(--color-bg-elevated);
+}
+
+.notification-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  color: var(--color-on-primary-fill);
+  background: var(--color-primary-fill);
+}
+
+.notification-icon .brand-mark {
+  color: inherit;
+}
+
+.notification strong {
+  display: block;
+  font-weight: 600;
+}
+
+.notification p span {
+  color: var(--color-text-secondary);
+}
+
+.notification-time {
+  margin-inline-start: auto;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.notification-alternative {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 14px;
+  gap: 8px 14px;
+  margin-top: 18px;
   font-size: 0.8125rem;
   color: var(--color-text-tertiary);
+}
+
+/* The record pill outside the app window: same shape, no shadow, not a control. */
+.record-pill-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--color-on-primary-fill);
+  background: var(--color-primary-fill);
+}
+
+.record-pill-sample kbd {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font-size: 11px;
+  color: inherit;
+  background: none;
+  opacity: 0.6;
+}
+
+/* ----- Landing: the working replica, on a tinted band ----- */
+.replica-band {
+  padding-block: 64px 72px;
+  background: var(--color-bg-secondary);
+  border-block: 1px solid var(--color-border);
+}
+
+.replica-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 28px;
+}
+
+.replica-head p {
+  max-width: 60ch;
+  margin-top: 10px;
+  color: var(--color-text-secondary);
 }
 
 .theme-switch {
@@ -541,38 +859,114 @@ h1.page-line {
   background: var(--color-bg-selected);
 }
 
-/* ----- Landing: sections ----- */
-.note-section {
+/* ----- Landing: what leaves your Mac, as a grouped list ----- */
+.privacy {
+  padding-block: 72px;
+}
+
+.section-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
-  padding-block: 72px;
-  border-top: 1px solid var(--color-border);
 }
 
-.note-section:first-of-type {
-  margin-top: 48px;
+.ledger {
+  margin-top: 40px;
+  border-top: 1px solid var(--color-border-strong);
 }
 
-@media (min-width: 900px) {
-  .note-section:not(.is-wide) {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 56px;
-    align-items: start;
-  }
+.ledger-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 28px;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.note-section.is-wide > .section-body + .section-body {
-  padding-inline-start: var(--indent);
+.ledger-group:last-child {
+  border-bottom: 0;
 }
 
-.section-body > p {
-  max-width: var(--measure);
+.ledger-group h3 {
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.ledger-group h3 + p {
+  max-width: 34ch;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  color: var(--color-text-tertiary);
+}
+
+.ledger-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-size: 1rem;
+}
+
+.ledger-row dt {
+  font-weight: 600;
+}
+
+.ledger-row dt code {
+  font-weight: 400;
+}
+
+.ledger-row dd {
+  margin-top: 2px;
   color: var(--color-text-secondary);
 }
 
-.section-body > * + p {
-  margin-top: 16px;
+.ledger-avoid {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.90625rem;
+  color: var(--color-text-tertiary);
+}
+
+.after-ledger {
+  max-width: 70ch;
+  margin-top: 28px;
+  font-size: 1rem;
+  color: var(--color-text-secondary);
+}
+
+/* ----- Landing: install ----- */
+.install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  /* The footer's top margin is the space below. */
+  padding-block: 72px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 900px) {
+  .replica-band {
+    padding-block: 88px 96px;
+  }
+
+  .privacy {
+    padding-block: 96px;
+  }
+
+  .install {
+    padding-block-start: 96px;
+  }
+
+  .section-head,
+  .ledger-group,
+  .install {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 72px;
+    align-items: start;
+  }
+
+  .section-head .details {
+    margin-top: 8px;
+  }
 }
 
 /* ----- Specimens: small pieces of the app at its real 13px ----- */
@@ -801,6 +1195,11 @@ h1.page-line {
   vertical-align: 1px;
   color: var(--color-link);
   background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+}
+
+/* Keeps a citation number on the line of the word it follows. */
+.cited-word {
+  white-space: nowrap;
 }
 
 .ask-answer {
@@ -1060,10 +1459,6 @@ tbody th {
   font-size: inherit;
   background: none;
   white-space: normal;
-}
-
-.privacy-table {
-  min-width: 720px;
 }
 
 /* ----- Install steps and terminal block ----- */
@@ -2223,12 +2618,8 @@ kbd {
     padding-inline-end: 16px;
   }
 
-  .opening {
-    padding-block: 48px 32px;
-  }
-
-  .note-section {
-    padding-block: 56px;
+  .site-nav a.nav-install {
+    display: none;
   }
 
   .specimen {
